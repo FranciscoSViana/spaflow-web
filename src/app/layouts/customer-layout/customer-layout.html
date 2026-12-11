@@ -1,0 +1,43 @@
+<div class="customer-shell">
+
+    <header class="customer-header">
+
+        <div class="sf-container header-content">
+
+            <a class="customer-brand" routerLink="/customer/dashboard">
+
+                SpaFlow
+                <small>Meu bem-estar</small>
+
+            </a>
+
+            <nav aria-label="Menu do cliente">
+
+                <a routerLink="/customer/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+
+                    Minha conta
+
+                </a>
+
+            </nav>
+
+            <app-session-menu context="CUSTOMER">
+            </app-session-menu>
+
+        </div>
+
+    </header>
+
+    <main class="sf-container customer-content">
+        <router-outlet></router-outlet>
+    </main>
+
+    <footer class="customer-footer">
+
+        <p>
+            SpaFlow &copy; {{ currentYear }}
+        </p>
+
+    </footer>
+
+</div>

@@ -1,0 +1,40 @@
+.public-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+}
+
+.public-header {
+    background: var(--sf-surface);
+    border-bottom: 1px solid var(--sf-border);
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sf-space-4);
+    min-height: var(--sf-header-height);
+}
+
+.public-brand {
+    color: var(--sf-primary-dark);
+    font-family: var(--sf-font-heading);
+    font-size: 1.75rem;
+}
+
+.public-content {
+    flex: 1;
+}
+
+.public-footer {
+    padding-block: var(--sf-space-6);
+    background: var(--sf-primary-dark);
+    color: #fff;
+    text-align: center;
+
+    p {
+        margin: 0;
+        font-size: 0.875rem;
+    }
+}

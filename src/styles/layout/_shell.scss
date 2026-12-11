@@ -1,0 +1,45 @@
+.sf-container {
+    width: min(100% - 2rem, var(--sf-content-width));
+    margin-inline: auto;
+}
+
+.sf-card {
+    padding: var(--sf-space-6);
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius-lg);
+    box-shadow: var(--sf-shadow-sm);
+}
+
+.sf-page-header {
+    margin-bottom: var(--sf-space-8);
+}
+
+.sf-page-header p {
+    color: var(--sf-text-muted);
+}
+
+.sf-error-page {
+    display: grid;
+    min-height: 100dvh;
+    place-items: center;
+    padding: var(--sf-space-6);
+}
+
+.sf-error-content {
+    width: min(100%, 480px);
+    text-align: center;
+}
+
+.sf-error-code {
+    color: var(--sf-primary);
+    font-family: var(--sf-font-heading);
+    font-size: clamp(4rem, 12vw, 7rem);
+    line-height: 1;
+}
+
+@media (max-width: 600px) {
+    .sf-card {
+        padding: var(--sf-space-4);
+    }
+}

@@ -1,0 +1,115 @@
+<section class="sf-card account-card">
+
+    <span class="sf-eyebrow">
+        Área do cliente
+    </span>
+
+    <h2>{{ heading }}</h2>
+
+    @if (success(); as message) {
+
+    <p class="success-message" role="status">
+        {{ message }}
+    </p>
+
+    } @else {
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+        @if (action === 'register') {
+
+        <div class="form-field">
+
+            <label for="fullName">Nome completo</label>
+
+            <input id="fullName" type="text" autocomplete="name" formControlName="fullName" required>
+
+        </div>
+
+        }
+
+        @if (requiresEmail) {
+
+        <div class="form-field">
+
+            <label for="email">E-mail</label>
+
+            <input id="email" type="email" autocomplete="email" formControlName="email" required>
+
+        </div>
+
+        }
+
+        @if (requiresToken) {
+
+        <div class="form-field">
+
+            <label for="token">Código de verificação</label>
+
+            <input id="token" type="password" autocomplete="off" formControlName="token" required>
+
+        </div>
+
+        }
+
+        @if (requiresPassword) {
+
+        <div class="form-field">
+
+            <label for="password">Senha</label>
+
+            <input id="password" type="password" autocomplete="new-password" formControlName="password" required>
+
+            <small class="sf-text-muted">
+                Utilize pelo menos 12 caracteres.
+            </small>
+
+            @if (
+            form.controls.password.touched
+            && form.controls.password.invalid
+            ) {
+
+            <small class="field-error">
+                A senha não atende aos requisitos.
+            </small>
+
+            }
+
+        </div>
+
+        <div class="form-field">
+
+            <label for="confirmation">
+                Confirme sua senha
+            </label>
+
+            <input id="confirmation" type="password" autocomplete="new-password" formControlName="confirmation"
+                required>
+
+        </div>
+
+        }
+
+        @if (error(); as message) {
+
+        <p class="error-message" role="alert">
+            {{ message }}
+        </p>
+
+        }
+
+        <button type="submit" class="sf-button sf-button--primary" [disabled]="busy()">
+
+            {{ busy() ? 'Processando...' : 'Continuar' }}
+
+        </button>
+
+    </form>
+
+    }
+
+    <a class="back-link" routerLink="/customer/login">
+        Voltar ao login
+    </a>
+
+</section>

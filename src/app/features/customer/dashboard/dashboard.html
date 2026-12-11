@@ -1,0 +1,67 @@
+<header class="sf-page-header">
+
+    <span class="sf-eyebrow">
+        Meu bem-estar
+    </span>
+
+    <h1 class="sf-heading-serif">
+        Olá, {{ auth.user('CUSTOMER')?.fullName }}
+    </h1>
+
+    <p>
+        Cuide de você e acompanhe sua jornada de bem-estar.
+    </p>
+
+</header>
+
+<div class="dashboard-grid">
+
+    <section class="sf-card">
+
+        <h2>Minha conta</h2>
+
+        <p class="sf-text-muted">
+            {{ auth.user('CUSTOMER')?.email }}
+        </p>
+
+        <p>
+            Sua conta permite acessar diferentes
+            estabelecimentos da plataforma SpaFlow.
+        </p>
+
+    </section>
+
+    <section class="sf-card">
+
+        <h2>Meus agendamentos</h2>
+
+        <p class="sf-text-muted">
+            A consulta de agendamentos será integrada
+            ao portal do cliente.
+        </p>
+
+    </section>
+
+    <section class="sf-card">
+
+        <h2>Meus spas</h2>
+
+        <p class="sf-text-muted">
+            Acompanhe os estabelecimentos com os quais
+            você possui relacionamento.
+        </p>
+
+    </section>
+
+    <section class="sf-card">
+
+        <h2>Meus pagamentos</h2>
+
+        <p class="sf-text-muted">
+            Consulte seu histórico financeiro quando
+            o módulo estiver integrado.
+        </p>
+
+    </section>
+
+</div>

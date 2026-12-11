@@ -1,0 +1,63 @@
+.auth-shell {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100dvh;
+}
+
+.auth-brand {
+    display: flex;
+    align-items: center;
+    padding: clamp(2rem, 6vw, 6rem);
+    background: var(--sf-primary-dark);
+    color: #fff;
+}
+
+.brand-content {
+    max-width: 540px;
+}
+
+.brand-name {
+    display: block;
+    margin-bottom: var(--sf-space-12);
+    font-family: var(--sf-font-heading);
+    font-size: 2.5rem;
+}
+
+.auth-brand h1 {
+    font-family: var(--sf-font-heading);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 400;
+}
+
+.auth-brand p {
+    color: var(--sf-primary-light);
+    font-size: 1.125rem;
+}
+
+.auth-content {
+    display: grid;
+    place-items: center;
+    padding: var(--sf-space-6);
+}
+
+.auth-panel {
+    width: min(100%, 440px);
+}
+
+@media (max-width: 768px) {
+    .auth-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-brand {
+        padding: var(--sf-space-8);
+    }
+
+    .brand-name {
+        margin-bottom: var(--sf-space-6);
+    }
+
+    .auth-brand h1 {
+        font-size: 2rem;
+    }
+}

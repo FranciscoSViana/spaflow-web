@@ -1,0 +1,42 @@
+<div class="session-menu">
+
+    @if (auth.user(context()); as user) {
+
+    <div class="session-identity">
+
+        <strong>{{ user.fullName }}</strong>
+
+        <small>
+            @switch (context()) {
+            @case ('PLATFORM') {
+            Plataforma
+            }
+            @case ('CUSTOMER') {
+            Cliente
+            }
+            @default {
+            Administração
+            }
+            }
+        </small>
+
+    </div>
+
+    }
+
+    <button type="button" class="sf-button sf-button--secondary" [disabled]="auth.busy(context())" (click)="logout()">
+
+        {{ auth.busy(context()) ? 'Saindo...' : 'Sair' }}
+
+    </button>
+
+    @if (logoutError()) {
+
+    <p role="alert" class="logout-error">
+        A sessão local foi encerrada, mas não foi possível
+        confirmar o encerramento no servidor. Tente novamente.
+    </p>
+
+    }
+
+</div>

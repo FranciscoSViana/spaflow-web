@@ -1,0 +1,46 @@
+:root {
+    --sf-primary: #65734b;
+    --sf-primary-dark: #414c32;
+    --sf-primary-light: #e8ecdf;
+
+    --sf-accent: #c5a059;
+
+    --sf-background: #f5f0e6;
+    --sf-surface: #fffdfa;
+    --sf-surface-muted: #eeeadf;
+
+    --sf-text: #292e26;
+    --sf-text-muted: #60675b;
+    --sf-border: #dedfd5;
+
+    --sf-success: #287548;
+    --sf-warning: #946200;
+    --sf-danger: #b42318;
+    --sf-info: #245c92;
+
+    --sf-font-body: 'Segoe UI', Arial, sans-serif;
+    --sf-font-heading: Georgia, 'Times New Roman', serif;
+
+    --sf-space-1: 0.25rem;
+    --sf-space-2: 0.5rem;
+    --sf-space-3: 0.75rem;
+    --sf-space-4: 1rem;
+    --sf-space-5: 1.25rem;
+    --sf-space-6: 1.5rem;
+    --sf-space-8: 2rem;
+    --sf-space-12: 3rem;
+    --sf-space-16: 4rem;
+
+    --sf-radius-sm: 0.375rem;
+    --sf-radius-md: 0.75rem;
+    --sf-radius-lg: 1.25rem;
+
+    --sf-shadow-sm: 0 2px 8px rgb(41 46 38 / 6%);
+    --sf-shadow-md: 0 8px 32px rgb(41 46 38 / 10%);
+
+    --sf-sidebar-width: 260px;
+    --sf-header-height: 72px;
+    --sf-content-width: 1280px;
+
+    --sf-transition: 180ms ease;
+}

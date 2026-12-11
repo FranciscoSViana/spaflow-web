@@ -1,0 +1,15 @@
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,
+            minmax(min(100%, 280px), 1fr));
+    gap: var(--sf-space-5);
+}
+
+.sf-card {
+    min-height: 180px;
+
+    h2 {
+        color: var(--sf-primary-dark);
+        font-family: var(--sf-font-heading);
+    }
+}

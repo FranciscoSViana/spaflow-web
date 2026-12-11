@@ -1,0 +1,45 @@
+<div class="public-shell">
+
+    <header class="public-header">
+
+        <div class="sf-container header-content">
+
+            <a class="public-brand" routerLink="./">
+                Bem-estar
+            </a>
+
+            <nav aria-label="Navegação pública" style="display: flex; align-items: center; gap: 1rem">
+
+                <a routerLink="./">
+                    Início
+                </a>
+
+                <a class="sf-button sf-button--primary" routerLink="login">
+
+                    Minha conta
+
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+    <main class="public-content">
+        <router-outlet></router-outlet>
+    </main>
+
+    <footer class="public-footer">
+
+        <div class="sf-container">
+
+            <p>
+                Tecnologia SpaFlow &copy; {{ currentYear }}
+            </p>
+
+        </div>
+
+    </footer>
+
+</div>

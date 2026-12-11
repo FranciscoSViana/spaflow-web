@@ -1,0 +1,62 @@
+<div class="admin-shell">
+
+    <aside id="admin-sidebar" class="sidebar" [class.sidebar--open]="menuOpen()">
+
+        <a class="brand" routerLink="/admin/dashboard" (click)="closeMenu()">
+
+            SpaFlow
+            <small>Gestão de bem-estar</small>
+
+        </a>
+
+        <nav aria-label="Menu administrativo">
+
+            <span class="navigation-label">
+                Administração
+            </span>
+
+            <a class="navigation-link" routerLink="/admin/dashboard" routerLinkActive="navigation-link--active"
+                ariaCurrentWhenActive="page" (click)="closeMenu()">
+
+                Dashboard
+
+            </a>
+
+        </nav>
+
+    </aside>
+
+    @if (menuOpen()) {
+
+    <button type="button" class="sidebar-backdrop" aria-label="Fechar menu" (click)="closeMenu()">
+    </button>
+
+    }
+
+    <div class="workspace">
+
+        <header class="topbar">
+
+            <button type="button" class="sf-button sf-button--secondary menu-toggle" aria-controls="admin-sidebar"
+                [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">
+
+                Menu
+
+            </button>
+
+            <span class="workspace-title">
+                Área administrativa
+            </span>
+
+            <app-session-menu style="margin-left: auto" context="TENANT">
+            </app-session-menu>
+
+        </header>
+
+        <main class="workspace-content">
+            <router-outlet></router-outlet>
+        </main>
+
+    </div>
+
+</div>

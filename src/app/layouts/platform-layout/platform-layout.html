@@ -1,0 +1,35 @@
+<div class="platform-shell">
+
+    <header class="platform-header">
+
+        <div class="sf-container header-content">
+
+            <a class="platform-brand" routerLink="/platform/overview">
+
+                SpaFlow
+                <small>Plataforma</small>
+
+            </a>
+
+            <nav aria-label="Menu da plataforma">
+
+                <a routerLink="/platform/overview" routerLinkActive="active" ariaCurrentWhenActive="page">
+
+                    Visão geral
+
+                </a>
+
+            </nav>
+
+            <app-session-menu context="PLATFORM">
+            </app-session-menu>
+
+        </div>
+
+    </header>
+
+    <main class="sf-container platform-content">
+        <router-outlet></router-outlet>
+    </main>
+
+</div>

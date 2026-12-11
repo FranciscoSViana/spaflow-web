@@ -1,0 +1,116 @@
+.admin-shell {
+    display: grid;
+    grid-template-columns: var(--sf-sidebar-width) minmax(0, 1fr);
+    min-height: 100dvh;
+}
+
+.sidebar {
+    padding: var(--sf-space-6);
+    background: var(--sf-primary-dark);
+    color: #fff;
+}
+
+.brand {
+    display: block;
+    margin-bottom: var(--sf-space-12);
+    font-family: var(--sf-font-heading);
+    font-size: 2rem;
+
+    small {
+        display: block;
+        font-family: var(--sf-font-body);
+        font-size: 0.75rem;
+        color: var(--sf-primary-light);
+    }
+}
+
+.navigation-label {
+    display: block;
+    margin-bottom: var(--sf-space-3);
+    color: var(--sf-primary-light);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+
+.navigation-link {
+    display: block;
+    padding: var(--sf-space-3);
+    border-radius: var(--sf-radius-sm);
+
+    &:hover,
+    &--active {
+        background: var(--sf-primary);
+    }
+}
+
+.sidebar :focus-visible {
+    outline-color: #fff;
+}
+
+.workspace {
+    min-width: 0;
+}
+
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--sf-space-4);
+    min-height: var(--sf-header-height);
+    padding-inline: var(--sf-space-8);
+    background: var(--sf-surface);
+    border-bottom: 1px solid var(--sf-border);
+}
+
+.workspace-title {
+    font-weight: 600;
+}
+
+.workspace-content {
+    padding: var(--sf-space-8);
+}
+
+.menu-toggle,
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    .admin-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 30;
+        width: min(85vw, var(--sf-sidebar-width));
+        overflow-y: auto;
+        transform: translateX(-100%);
+        visibility: hidden;
+        transition: transform var(--sf-transition);
+
+        &--open {
+            transform: translateX(0);
+            visibility: visible;
+        }
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+    }
+
+    .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgb(0 0 0 / 40%);
+        border: 0;
+    }
+
+    .topbar,
+    .workspace-content {
+        padding: var(--sf-space-4);
+    }
+}

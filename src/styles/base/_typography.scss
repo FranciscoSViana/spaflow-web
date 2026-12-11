@@ -1,0 +1,40 @@
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    margin: 0 0 var(--sf-space-4);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+h1 {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+h2 {
+    font-size: clamp(1.375rem, 3vw, 1.75rem);
+}
+
+p {
+    margin: 0 0 var(--sf-space-4);
+}
+
+.sf-heading-serif {
+    font-family: var(--sf-font-heading);
+}
+
+.sf-eyebrow {
+    display: block;
+    margin-bottom: var(--sf-space-3);
+    color: var(--sf-primary-dark);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+}
+
+.sf-text-muted {
+    color: var(--sf-text-muted);
+}

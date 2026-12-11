@@ -1,0 +1,29 @@
+.session-menu {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sf-space-3);
+}
+
+.session-identity {
+    display: grid;
+    font-size: 0.875rem;
+
+    small {
+        font-size: 0.75rem;
+        opacity: 0.8;
+    }
+}
+
+.logout-error {
+    flex-basis: 100%;
+    max-width: 360px;
+    margin: 0;
+    font-size: 0.75rem;
+}
+
+@media (max-width: 600px) {
+    .session-identity {
+        display: none;
+    }
+}

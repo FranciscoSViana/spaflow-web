@@ -1,0 +1,161 @@
+<section class="sf-card login-card">
+
+    <span class="sf-eyebrow">
+        @switch (context) {
+        @case ('PLATFORM') {
+        Administração global
+        }
+        @case ('CUSTOMER') {
+        Área do cliente
+        }
+        @default {
+        Área administrativa
+        }
+        }
+    </span>
+
+    <h2>{{ heading }}</h2>
+
+    <p class="sf-text-muted">
+        {{ description }}
+    </p>
+
+    @if (initializing()) {
+
+    <p role="status" class="session-status">
+        Verificando sessão...
+    </p>
+
+    } @else {
+
+    @if (
+    context === 'TENANT'
+    && auth.tenantSelection();
+    as selection
+    ) {
+
+    <div class="tenant-selection">
+
+        <h3>Selecione seu estabelecimento</h3>
+
+        <p class="sf-text-muted">
+            Sua conta possui acesso a mais de um spa.
+        </p>
+
+        @for (
+        tenant of selection.tenants;
+        track tenant.tenantId
+        ) {
+
+        <button type="button" class="tenant-option" [disabled]="auth.busy(context)"
+            (click)="selectTenant(tenant.tenantId)">
+
+            <strong>{{ tenant.name }}</strong>
+
+            <small>{{ tenant.slug }}</small>
+
+        </button>
+
+        }
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="auth.busy(context)"
+            (click)="cancelSelection()">
+
+            Voltar
+
+        </button>
+
+    </div>
+
+    } @else {
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+        <div class="form-field">
+
+            <label for="email">E-mail</label>
+
+            <input id="email" type="email" formControlName="email" autocomplete="username" placeholder="seu@email.com"
+                required>
+
+            @if (
+            form.controls.email.touched
+            && form.controls.email.invalid
+            ) {
+            <small class="field-error">
+                Informe um e-mail válido.
+            </small>
+            }
+
+        </div>
+
+        <div class="form-field">
+
+            <label for="password">Senha</label>
+
+            <div class="password-field">
+
+                <input id="password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+                    autocomplete="current-password" required>
+
+                <button type="button" class="password-toggle" [attr.aria-pressed]="showPassword()"
+                    (click)="togglePassword()">
+
+                    {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+
+                </button>
+
+            </div>
+
+            @if (
+            form.controls.password.touched
+            && form.controls.password.invalid
+            ) {
+            <small class="field-error">
+                Informe sua senha.
+            </small>
+            }
+
+        </div>
+
+        <button type="submit" class="sf-button sf-button--primary submit-button" [disabled]="auth.busy(context)">
+
+            {{ auth.busy(context) ? 'Entrando...' : 'Entrar' }}
+
+        </button>
+
+    </form>
+
+    @if (context === 'CUSTOMER') {
+
+    <div class="account-links">
+
+        <a routerLink="/customer/forgot-password">
+            Esqueci minha senha
+        </a>
+
+        <a routerLink="/customer/register">
+            Criar minha conta
+        </a>
+
+        <a routerLink="/customer/resend-verification">
+            Reenviar verificação
+        </a>
+
+    </div>
+
+    }
+
+    }
+
+    @if (errorMessage(); as message) {
+
+    <div class="login-error" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    }
+
+</section>

@@ -1,0 +1,42 @@
+.platform-shell {
+    min-height: 100dvh;
+}
+
+.platform-header {
+    background: var(--sf-primary-dark);
+    color: #fff;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--sf-space-4);
+    min-height: var(--sf-header-height);
+    padding-block: var(--sf-space-3);
+}
+
+.platform-brand {
+    font-family: var(--sf-font-heading);
+    font-size: 1.75rem;
+
+    small {
+        display: block;
+        font-family: var(--sf-font-body);
+        font-size: 0.75rem;
+    }
+}
+
+.platform-content {
+    padding-block: var(--sf-space-8);
+}
+
+.active {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+}
+
+.platform-header :focus-visible {
+    outline-color: #fff;
+}
