@@ -7,17 +7,35 @@
             <a class="platform-brand" routerLink="/platform/overview">
 
                 SpaFlow
+
                 <small>Plataforma</small>
 
             </a>
 
             <nav aria-label="Menu da plataforma">
 
-                <a routerLink="/platform/overview" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <a routerLink="/platform/overview" routerLinkActive="active" ariaCurrentWhenActive="page"
+                    [routerLinkActiveOptions]="{ exact: true }">
 
                     Visão geral
 
                 </a>
+
+                <a routerLink="/platform/tenants" routerLinkActive="active" ariaCurrentWhenActive="page">
+
+                    Estabelecimentos
+
+                </a>
+
+                @if (canManageAccess()) {
+
+                <a routerLink="/platform/access" routerLinkActive="active" ariaCurrentWhenActive="page">
+
+                    Gestão de acessos
+
+                </a>
+
+                }
 
             </nav>
 
@@ -29,7 +47,9 @@
     </header>
 
     <main class="sf-container platform-content">
+
         <router-outlet></router-outlet>
+
     </main>
 
 </div>

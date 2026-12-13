@@ -1,0 +1,301 @@
+<section class="access-page">
+
+    <nav class="access-navigation" aria-label="Gestão de acessos">
+
+        <a routerLink="/platform/access">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="/platform/access/roles">
+            Papéis globais
+        </a>
+
+        <a routerLink="/platform/access/permissions">
+            Permissões globais
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1>Usuários globais</h1>
+
+            <p>
+                Consulte usuários e gerencie seus papéis administrativos.
+            </p>
+
+        </div>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="loading() || saving()"
+            (click)="load()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <p class="access-error" role="alert">
+        {{ message }}
+    </p>
+
+    }
+
+    @if (success(); as message) {
+
+    <p class="access-success" role="status">
+        {{ message }}
+    </p>
+
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando usuários globais...
+    </p>
+
+    }
+
+    @if (result(); as response) {
+
+    <section class="sf-card access-panel">
+
+        <div class="access-toolbar">
+
+            <span>
+                {{ response.totalElements }} usuários
+            </span>
+
+            <label>
+
+                Registros por página
+
+                <select #pageSize [value]="size()" [disabled]="loading() || saving()"
+                    (change)="changePageSize(pageSize.value)">
+
+                    @for (option of pageSizes; track option) {
+
+                    <option [value]="option">
+                        {{ option }}
+                    </option>
+
+                    }
+
+                </select>
+
+            </label>
+
+        </div>
+
+        @if (users().length === 0) {
+
+        <p>Nenhum usuário encontrado.</p>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+                    Usuários administrativos globais
+                </caption>
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Usuário</th>
+                        <th scope="col">Papel</th>
+                        <th scope="col">Cadastro</th>
+                        <th scope="col">Vínculo</th>
+                        <th scope="col">E-mail verificado</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (user of users(); track user.id) {
+
+                    <tr>
+
+                        <td>
+
+                            <strong>{{ user.fullName }}</strong>
+
+                            <small>{{ user.email }}</small>
+
+                        </td>
+
+                        <td>{{ user.membershipRole }}</td>
+
+                        <td>{{ user.userStatus }}</td>
+
+                        <td>{{ user.membershipStatus }}</td>
+
+                        <td>
+                            {{ user.emailVerified ? 'Sim' : 'Não' }}
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="sf-button sf-button--secondary" [disabled]="!canAssign(user)"
+                                (click)="openAssignment(user)">
+
+                                Alterar papel
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        <div class="access-pagination">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!canPrevious()"
+                (click)="previous()">
+
+                Anterior
+
+            </button>
+
+            <span>
+
+                Página
+                {{ response.totalPages === 0 ? 0 : page() + 1 }}
+                de {{ response.totalPages }}
+
+            </span>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!canNext()" (click)="next()">
+
+                Próxima
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+    @if (selectedUser(); as user) {
+
+    <section class="sf-card access-panel" aria-labelledby="assignment-title">
+
+        <h2 id="assignment-title">
+            Alterar papel global
+        </h2>
+
+        <p>
+
+            Usuário: <strong>{{ user.fullName }}</strong>
+
+        </p>
+
+        <p>
+
+            Papel atual: {{ user.membershipRole }}
+
+        </p>
+
+        @if (assignableRoles().length === 0) {
+
+        <p>
+            Nenhum papel disponível para atribuição.
+        </p>
+
+        } @else {
+
+        <label for="global-role">
+            Novo papel
+        </label>
+
+        <select id="global-role" [formControl]="roleControl">
+
+            <option value="">
+                Selecione um papel
+            </option>
+
+            @for (role of assignableRoles(); track role.id) {
+
+            <option [value]="role.id">
+                {{ role.displayName }} — {{ role.code }}
+            </option>
+
+            }
+
+        </select>
+
+        @if (confirmation()) {
+
+        <div class="access-warning" role="status">
+
+            Confirme a atribuição do papel
+            <strong>{{ selectedRoleName() }}</strong>
+            ao usuário {{ user.fullName }}.
+
+        </div>
+
+        <div class="access-actions">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="saving()"
+                (click)="cancelConfirmation()">
+
+                Voltar
+
+            </button>
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="saving()"
+                (click)="confirmAssignment()">
+
+                {{ saving() ? 'Salvando...' : 'Confirmar alteração' }}
+
+            </button>
+
+        </div>
+
+        } @else {
+
+        <button type="button" class="sf-button sf-button--primary" [disabled]="roleControl.invalid || saving()"
+            (click)="requestConfirmation()">
+
+            Revisar alteração
+
+        </button>
+
+        }
+
+        }
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="saving()" (click)="closeAssignment()">
+
+            Cancelar
+
+        </button>
+
+    </section>
+
+    }
+
+</section>

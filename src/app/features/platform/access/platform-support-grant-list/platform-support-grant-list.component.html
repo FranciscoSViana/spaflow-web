@@ -1,0 +1,628 @@
+<section class="access-page" aria-labelledby="support-grants-title">
+
+    <nav class="access-navigation" aria-label="Localização da página">
+
+        <a routerLink="/platform/overview">
+            Plataforma
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <a routerLink="/platform/access">
+            Gestão de acessos
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <span aria-current="page">
+            Acessos de suporte
+        </span>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Segurança da plataforma
+            </span>
+
+            <h1 id="support-grants-title" class="sf-heading-serif">
+
+                Acessos de suporte
+
+            </h1>
+
+            <p class="sf-text-muted">
+
+                Administre concessões temporárias
+                de acesso aos estabelecimentos.
+
+            </p>
+
+        </div>
+
+        <div class="access-actions">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="locked()" (click)="reload()">
+
+                Atualizar
+
+            </button>
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="!canCreate() || creating()"
+                (click)="openCreate()">
+
+                Nova concessão
+
+            </button>
+
+        </div>
+
+    </header>
+
+    <aside class="support-notice">
+
+        <strong>Princípio do menor privilégio</strong>
+
+        <p>
+
+            Uma concessão temporária não atribui
+            automaticamente permissões administrativas.
+            O beneficiário permanece sujeito às
+            autorizações específicas do estabelecimento.
+
+        </p>
+
+    </aside>
+
+    @if (error(); as message) {
+
+    <div class="access-error" role="alert">
+
+        {{ message }}
+
+    </div>
+
+    }
+
+    @if (success(); as message) {
+
+    <div class="access-success" role="status">
+
+        {{ message }}
+
+    </div>
+
+    }
+
+    @if (uncertain()) {
+
+    <div class="access-warning" role="alert">
+
+        <strong>
+            Reconciliação necessária
+        </strong>
+
+        <p>
+
+            Não execute novamente uma operação
+            cujo resultado ainda seja desconhecido.
+
+        </p>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="locked()" (click)="reload()">
+
+            Consultar estado
+
+        </button>
+
+    </div>
+
+    }
+
+    @if (creating()) {
+
+    <section class="sf-card access-panel" aria-labelledby="create-support-title">
+
+        <h2 id="create-support-title">
+            Nova concessão
+        </h2>
+
+        <form class="support-form" [formGroup]="createForm" (ngSubmit)="prepareCreate()">
+
+            <div class="support-field">
+
+                <label for="support-user-id">
+                    Identificador do beneficiário
+                </label>
+
+                <input id="support-user-id" type="text" formControlName="userId" maxlength="36" autocomplete="off"
+                    required>
+
+            </div>
+
+            <div class="support-field">
+
+                <label for="support-tenant-id">
+                    Identificador do estabelecimento
+                </label>
+
+                <input id="support-tenant-id" type="text" formControlName="tenantId" maxlength="36" autocomplete="off"
+                    required>
+
+            </div>
+
+            <div class="support-field">
+
+                <label for="support-duration">
+                    Validade em horas
+                </label>
+
+                <input id="support-duration" type="number" formControlName="durationHours" min="1" max="24" step="1"
+                    required>
+
+                <small>
+                    Validade máxima de 24 horas.
+                </small>
+
+            </div>
+
+            <div class="support-field support-field--full">
+
+                <label for="support-reason">
+                    Justificativa
+                </label>
+
+                <textarea id="support-reason" formControlName="reason" maxlength="500" rows="4" required>
+                </textarea>
+
+                <small>
+
+                    {{
+                    createForm.controls.reason.value.length
+                    }}/500 caracteres
+
+                </small>
+
+            </div>
+
+            <div class="access-actions support-field--full">
+
+                <button type="button" class="sf-button sf-button--secondary"
+                    [disabled]="executing() || !!confirmation()" (click)="closeCreate()">
+
+                    Cancelar
+
+                </button>
+
+                <button type="submit" class="sf-button sf-button--primary"
+                    [disabled]="!canCreate() || createForm.invalid">
+
+                    Revisar concessão
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    }
+
+    @if (confirmation(); as pending) {
+
+    <section class="sf-card support-confirmation" aria-labelledby="support-confirmation-title">
+
+        <h2 id="support-confirmation-title">
+            Confirmar operação
+        </h2>
+
+        @if (pending.operation.type === 'CREATE') {
+
+        <p>
+            Confirme os dados da concessão temporária.
+        </p>
+
+        <dl class="support-details">
+
+            <dt>Beneficiário</dt>
+
+            <dd>
+                {{ pending.operation.request.userId }}
+            </dd>
+
+            <dt>Estabelecimento</dt>
+
+            <dd>
+                {{ pending.operation.request.tenantId }}
+            </dd>
+
+            <dt>Expiração (UTC)</dt>
+
+            <dd>
+
+                {{
+                pending.operation.request.expiresAt
+                | date:'dd/MM/yyyy HH:mm:ss':'UTC'
+                }}
+
+            </dd>
+
+            <dt>Justificativa</dt>
+
+            <dd>
+                {{ pending.operation.request.reason }}
+            </dd>
+
+        </dl>
+
+        } @else {
+
+        <p>
+
+            Confirme a revogação da concessão abaixo.
+            O acesso concedido por ela será interrompido.
+
+        </p>
+
+        <dl class="support-details">
+
+            <dt>Concessão</dt>
+
+            <dd>
+                {{ pending.operation.grant.id }}
+            </dd>
+
+            <dt>Beneficiário</dt>
+
+            <dd>
+                {{ pending.operation.grant.userId }}
+            </dd>
+
+            <dt>Estabelecimento</dt>
+
+            <dd>
+                {{ pending.operation.grant.tenantId }}
+            </dd>
+
+        </dl>
+
+        }
+
+        <div class="access-actions">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="executing()"
+                (click)="cancelConfirmation()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="executing() || !sessionValid()"
+                (click)="confirmOperation()">
+
+                {{
+                executing()
+                ? 'Processando...'
+                : 'Confirmar operação'
+                }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+    <section class="sf-card access-panel" aria-labelledby="support-filter-title">
+
+        <h2 id="support-filter-title">
+            Filtros
+        </h2>
+
+        <form class="support-form" [formGroup]="filters" (ngSubmit)="applyFilters()">
+
+            <div class="support-field">
+
+                <label for="filter-support-user">
+                    Beneficiário
+                </label>
+
+                <input id="filter-support-user" type="text" formControlName="userId" maxlength="36"
+                    placeholder="UUID do usuário">
+
+            </div>
+
+            <div class="support-field">
+
+                <label for="filter-support-tenant">
+                    Estabelecimento
+                </label>
+
+                <input id="filter-support-tenant" type="text" formControlName="tenantId" maxlength="36"
+                    placeholder="UUID do estabelecimento">
+
+            </div>
+
+            <div class="support-field">
+
+                <label for="filter-support-status">
+                    Situação
+                </label>
+
+                <select id="filter-support-status" formControlName="status">
+
+                    <option value="">
+                        Todas
+                    </option>
+
+                    <option value="ACTIVE">
+                        Ativas
+                    </option>
+
+                    <option value="EXPIRED">
+                        Expiradas
+                    </option>
+
+                    <option value="REVOKED">
+                        Revogadas
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="access-actions support-field--full">
+
+                <button type="submit" class="sf-button sf-button--primary" [disabled]="locked() || uncertain()">
+
+                    Consultar
+
+                </button>
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="locked() || uncertain()"
+                    (click)="clearFilters()">
+
+                    Limpar filtros
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <section class="sf-card access-panel" aria-labelledby="support-history-title" [attr.aria-busy]="loading()">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <h2 id="support-history-title">
+                    Histórico de concessões
+                </h2>
+
+                <p class="sf-text-muted">
+
+                    {{ totalElements() }}
+                    registro(s) encontrado(s).
+
+                </p>
+
+            </div>
+
+            <div class="support-field">
+
+                <label for="support-page-size">
+                    Registros por página
+                </label>
+
+                <select id="support-page-size" [value]="size()" [disabled]="locked() || uncertain()"
+                    (change)="changePageSize($any($event.target).value)">
+
+                    @for (option of pageSizes; track option) {
+
+                    <option [value]="option">
+                        {{ option }}
+                    </option>
+
+                    }
+
+                </select>
+
+            </div>
+
+        </div>
+
+        @if (loading()) {
+
+        <p role="status">
+            Consultando concessões...
+        </p>
+
+        } @else if (result()) {
+
+        @if (grants().length === 0) {
+
+        <p class="sf-text-muted">
+            Nenhuma concessão encontrada.
+        </p>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+
+                    Histórico de acessos temporários
+                    de suporte.
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Beneficiário</th>
+
+                        <th scope="col">Estabelecimento</th>
+
+                        <th scope="col">Justificativa</th>
+
+                        <th scope="col">Concedente</th>
+
+                        <th scope="col">Criação (UTC)</th>
+
+                        <th scope="col">Expiração (UTC)</th>
+
+                        <th scope="col">Revogação (UTC)</th>
+
+                        <th scope="col">Situação</th>
+
+                        <th scope="col">Ações</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (grant of grants(); track grant.id) {
+
+                    <tr>
+
+                        <td class="support-identifier">
+                            {{ grant.userId }}
+                        </td>
+
+                        <td class="support-identifier">
+                            {{ grant.tenantId }}
+                        </td>
+
+                        <td class="support-reason">
+                            {{ grant.reason }}
+                        </td>
+
+                        <td class="support-identifier">
+                            {{ grant.grantedBy }}
+                        </td>
+
+                        <td>
+
+                            {{
+                            grant.createdAt
+                            | date:'dd/MM/yyyy HH:mm':'UTC'
+                            }}
+
+                        </td>
+
+                        <td>
+
+                            {{
+                            grant.expiresAt
+                            | date:'dd/MM/yyyy HH:mm':'UTC'
+                            }}
+
+                        </td>
+
+                        <td>
+
+                            @if (grant.revokedAt) {
+
+                            {{
+                            grant.revokedAt
+                            | date:'dd/MM/yyyy HH:mm':'UTC'
+                            }}
+
+                            } @else {
+
+                            —
+
+                            }
+
+                        </td>
+
+                        <td>
+
+                            <span class="support-status" [class.support-status--active]="grant.status === 'ACTIVE'"
+                                [class.support-status--expired]="grant.status === 'EXPIRED'"
+                                [class.support-status--revoked]="grant.status === 'REVOKED'">
+
+                                {{ statusLabel(grant.status) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            @if (grant.status === 'ACTIVE') {
+
+                            <button type="button" class="support-revoke-button" [disabled]="!canRevoke(grant)"
+                                (click)="prepareRevoke(grant)">
+
+                                Revogar
+
+                            </button>
+
+                            } @else {
+
+                            —
+
+                            }
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        <nav class="access-pagination" aria-label="Paginação das concessões">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!canPrevious()"
+                (click)="previous()">
+
+                Anterior
+
+            </button>
+
+            <span>
+
+                Página
+
+                {{ totalPages() === 0 ? 0 : page() + 1 }}
+
+                de
+
+                {{ totalPages() }}
+
+            </span>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!canNext()" (click)="next()">
+
+                Próxima
+
+            </button>
+
+        </nav>
+
+        }
+
+    </section>
+
+</section>

@@ -36,6 +36,16 @@ type AccountAction =
   | 'forgot-password'
   | 'reset-password';
 
+const nonBlank: ValidatorFn = control => {
+
+  const value = control.value;
+
+  return typeof value === 'string'
+    && value.trim().length > 0
+    ? null
+    : { required: true };
+};
+
 const passwordPolicy: ValidatorFn = control => {
 
   const password = String(control.value ?? '');
@@ -87,7 +97,7 @@ export class CustomerAccount {
     if (this.action === 'register') {
 
       controls.fullName.setValidators([
-        Validators.required,
+        nonBlank,
         Validators.maxLength(150)
       ]);
     }
@@ -116,7 +126,7 @@ export class CustomerAccount {
     if (this.requiresToken) {
 
       controls.token.setValidators([
-        Validators.required,
+        nonBlank,
         Validators.maxLength(512)
       ]);
     }

@@ -1,0 +1,178 @@
+<section class="configuration-page" aria-labelledby="domains-title">
+
+    <header class="page-header">
+
+        <div>
+            <span class="sf-eyebrow">Administração global</span>
+
+            <h1 id="domains-title" class="sf-heading-serif">
+                Domínios personalizados
+            </h1>
+
+            <p class="sf-text-muted">
+                Consulte e cadastre os domínios do estabelecimento.
+            </p>
+        </div>
+
+        <a class="sf-button sf-button--secondary" [routerLink]="['/platform/tenants', tenantId()]">
+            Voltar aos detalhes
+        </a>
+
+    </header>
+
+    <nav class="configuration-nav" aria-label="Configurações">
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'settings']">
+            Configurações gerais
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'booking-policy']">
+            Agendamento
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'domains']" aria-current="page">
+            Domínios
+        </a>
+
+    </nav>
+
+    <div class="sf-card configuration-card" [attr.aria-busy]="loading() || saving()">
+
+        @if (loading()) {
+        <p role="status">Carregando domínios...</p>
+        }
+
+        @if (error(); as message) {
+        <div class="feedback feedback--error" role="alert">
+            {{ message }}
+        </div>
+        }
+
+        @if (success()) {
+        <div class="feedback feedback--success" role="status">
+            Domínio cadastrado com sucesso.
+        </div>
+        }
+
+        @if (uncertain()) {
+        <p role="alert">
+            Não foi possível confirmar o cadastro.
+            Atualize a listagem antes de tentar novamente.
+        </p>
+        }
+
+        @if (loaded()) {
+
+        <h2>Cadastrar domínio</h2>
+
+        <p class="sf-text-muted">
+            Informe somente o hostname, sem protocolo, porta ou caminho.
+            O cadastro não verifica a propriedade nem ativa o domínio.
+        </p>
+
+        <form [formGroup]="form" (ngSubmit)="register()">
+
+            <div class="field">
+
+                <label for="hostname">Hostname</label>
+
+                <input id="hostname" formControlName="hostname" maxlength="253" placeholder="www.exemplo.com.br"
+                    autocomplete="off" spellcheck="false" required>
+
+                @if (form.controls.hostname.touched
+                && form.controls.hostname.invalid) {
+
+                <small class="field-error">
+                    Informe um hostname válido.
+                </small>
+
+                }
+
+            </div>
+
+            <div class="form-actions">
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="loading() || saving()"
+                    (click)="reload()">
+                    Atualizar listagem
+                </button>
+
+                <button type="submit" class="sf-button sf-button--primary"
+                    [disabled]="saving() || uncertain() || form.invalid">
+                    {{ saving() ? 'Cadastrando...' : 'Cadastrar domínio' }}
+                </button>
+
+            </div>
+
+        </form>
+
+        <h2>Domínios cadastrados</h2>
+
+        @if (domains().length === 0) {
+
+        <p role="status">Nenhum domínio cadastrado.</p>
+
+        } @else {
+
+        <div class="table-container" role="region" aria-label="Domínios cadastrados" tabindex="0">
+
+            <table>
+
+                <caption>Domínios do estabelecimento</caption>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Hostname</th>
+                        <th scope="col">Verificação</th>
+                        <th scope="col">Principal</th>
+                        <th scope="col">Cadastro (UTC)</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (domain of domains(); track domain.id) {
+
+                    <tr>
+
+                        <th scope="row">{{ domain.hostname }}</th>
+
+                        <td>
+                            <span class="domain-status" [class.domain-status--verified]="domain.verifiedAt !== null">
+
+                                {{ domain.verifiedAt
+                                ? 'Verificado'
+                                : 'Não verificado' }}
+
+                            </span>
+                        </td>
+
+                        <td>{{ domain.primary ? 'Sim' : 'Não' }}</td>
+
+                        <td>
+                            {{ domain.createdAt | date:'dd/MM/yyyy HH:mm':'UTC' }}
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        } @else if (!loading()) {
+
+        <button type="button" class="sf-button sf-button--secondary" (click)="reload()">
+            Tentar novamente
+        </button>
+
+        }
+
+    </div>
+
+</section>

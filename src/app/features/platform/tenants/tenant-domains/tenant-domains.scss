@@ -1,0 +1,56 @@
+@use '../tenant-settings/tenant-settings';
+
+.table-container {
+    overflow-x: auto;
+    margin-top: 1rem;
+
+    &:focus-visible {
+        outline: 2px solid #65734b;
+        outline-offset: 2px;
+    }
+}
+
+table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    font-size: .9rem;
+
+    caption {
+        text-align: left;
+        padding: .75rem 0;
+        color: #65734b;
+    }
+
+    th,
+    td {
+        padding: 1rem;
+        border-bottom: 1px solid #e5e5dc;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    thead {
+        background: #f5f0e6;
+        color: #34382d;
+    }
+
+    tbody tr:hover {
+        background: #faf9f5;
+    }
+}
+
+.domain-status {
+    display: inline-block;
+    padding: .35rem .65rem;
+    border-radius: 1rem;
+    font-size: .8rem;
+    background: #f4ebd9;
+    color: #72551c;
+    white-space: nowrap;
+}
+
+.domain-status--verified {
+    background: #edf4e8;
+    color: #38542d;
+}

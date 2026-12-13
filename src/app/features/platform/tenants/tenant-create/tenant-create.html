@@ -1,0 +1,317 @@
+<section class="tenant-create-page" aria-labelledby="tenant-create-title">
+
+    <nav class="breadcrumb" aria-label="Localização da página">
+
+        <a routerLink="/platform/overview">
+            Plataforma
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <a routerLink="/platform/tenants">
+            Estabelecimentos
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <span aria-current="page">
+            Novo estabelecimento
+        </span>
+
+    </nav>
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1 id="tenant-create-title" class="sf-heading-serif">
+
+                Novo estabelecimento
+
+            </h1>
+
+            <p class="sf-text-muted">
+
+                Cadastre um novo estabelecimento
+                na plataforma SpaFlow.
+
+            </p>
+
+        </div>
+
+        <a class="sf-button sf-button--secondary" routerLink="/platform/tenants">
+
+            Voltar para estabelecimentos
+
+        </a>
+
+    </header>
+
+    <div class="sf-card create-card" [attr.aria-busy]="busy()">
+
+        @if (created(); as establishment) {
+
+        <div class="success-panel">
+
+            <div role="status">
+
+                <h2>Estabelecimento cadastrado</h2>
+
+                <p>
+                    {{ establishment.name }}
+                    foi cadastrado com sucesso.
+                </p>
+
+                <p>
+                    O provisionamento de acesso poderá
+                    ser realizado na página de detalhes.
+                </p>
+
+            </div>
+
+            @if (navigationError(); as failure) {
+
+            <p class="form-error" role="alert">
+                {{ failure }}
+            </p>
+
+            }
+
+            <div class="form-actions">
+
+                <button type="button" class="sf-button sf-button--primary" (click)="openDetails()">
+
+                    Abrir detalhes
+
+                </button>
+
+                <a class="sf-button sf-button--secondary" routerLink="/platform/tenants">
+
+                    Ir para estabelecimentos
+
+                </a>
+
+            </div>
+
+        </div>
+
+        } @else {
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+            <div class="form-header">
+
+                <h2>Informações cadastrais</h2>
+
+                <p>
+                    Os campos abaixo são obrigatórios.
+                </p>
+
+            </div>
+
+            @if (error(); as failure) {
+
+            <div class="form-error" role="alert">
+
+                {{ failure }}
+
+            </div>
+
+            }
+
+            <div class="form-fields">
+
+                <div class="form-field">
+
+                    <label for="tenant-name">
+                        Nome do estabelecimento
+                    </label>
+
+                    <input id="tenant-name" type="text" formControlName="name" maxlength="150"
+                        autocomplete="organization" placeholder="Ex.: Spa da Lu" aria-describedby="tenant-name-help"
+                        [attr.aria-invalid]="
+                form.controls.name.touched
+                && form.controls.name.invalid
+              ">
+
+                    <small id="tenant-name-help">
+
+                        Nome utilizado para identificar
+                        o estabelecimento.
+
+                    </small>
+
+                    @if (
+                    form.controls.name.touched
+                    && form.controls.name.invalid
+                    ) {
+
+                    <span class="field-error">
+
+                        Informe um nome válido
+                        com até 150 caracteres.
+
+                    </span>
+
+                    }
+
+                </div>
+
+                <div class="form-field">
+
+                    <label for="tenant-slug">
+                        Slug
+                    </label>
+
+                    <div class="slug-control">
+
+                        <input id="tenant-slug" type="text" formControlName="slug" maxlength="100" autocomplete="off"
+                            autocapitalize="none" spellcheck="false" placeholder="spa-da-lu"
+                            aria-describedby="tenant-slug-help" [attr.aria-invalid]="
+                  form.controls.slug.touched
+                  && form.controls.slug.invalid
+                " (input)="markSlugEdited()">
+
+                        <button type="button" class="sf-button sf-button--secondary"
+                            [disabled]="busy() || uncertainOutcome()" (click)="regenerateSlug()">
+
+                            Gerar slug
+
+                        </button>
+
+                    </div>
+
+                    <small id="tenant-slug-help">
+
+                        Utilize letras minúsculas,
+                        números e hífens.
+
+                    </small>
+
+                    @if (form.controls.slug.value) {
+
+                    <div class="slug-preview">
+
+                        <span>Identificador público</span>
+
+                        <code>
+                  {{ form.controls.slug.value }}
+                </code>
+
+                    </div>
+
+                    }
+
+                    @if (
+                    form.controls.slug.touched
+                    && form.controls.slug.invalid
+                    ) {
+
+                    <span class="field-error">
+
+                        Informe um slug válido,
+                        sem espaços, com até 100 caracteres.
+
+                    </span>
+
+                    }
+
+                </div>
+
+                <div class="form-field">
+
+                    <label for="tenant-timezone">
+                        Fuso horário
+                    </label>
+
+                    <select id="tenant-timezone" formControlName="timezone" aria-describedby="tenant-timezone-help"
+                        [attr.aria-invalid]="
+                form.controls.timezone.touched
+                && form.controls.timezone.invalid
+              ">
+
+                        @for (
+                        timezone of timezones;
+                        track timezone.value
+                        ) {
+
+                        <option [value]="timezone.value">
+
+                            {{ timezone.label }}
+                            — {{ timezone.value }}
+
+                        </option>
+
+                        }
+
+                    </select>
+
+                    <small id="tenant-timezone-help">
+
+                        Define a referência de horário
+                        do estabelecimento.
+
+                    </small>
+
+                    @if (
+                    form.controls.timezone.touched
+                    && form.controls.timezone.invalid
+                    ) {
+
+                    <span class="field-error">
+
+                        Selecione um fuso horário válido.
+
+                    </span>
+
+                    }
+
+                </div>
+
+            </div>
+
+            <aside class="information-panel">
+
+                <h3>Provisionamento de acesso</h3>
+
+                <p>
+
+                    Após o cadastro, será possível
+                    executar o provisionamento de acesso
+                    na página de detalhes do estabelecimento.
+
+                </p>
+
+            </aside>
+
+            <footer class="form-actions">
+
+                <a class="sf-button sf-button--secondary" routerLink="/platform/tenants">
+
+                    {{ uncertainOutcome()
+                    ? 'Consultar estabelecimentos'
+                    : 'Cancelar' }}
+
+                </a>
+
+                <button type="submit" class="sf-button sf-button--primary" [disabled]="busy() || uncertainOutcome()">
+
+                    {{ busy()
+                    ? 'Cadastrando...'
+                    : 'Cadastrar estabelecimento' }}
+
+                </button>
+
+            </footer>
+
+        </form>
+
+        }
+
+    </div>
+
+</section>

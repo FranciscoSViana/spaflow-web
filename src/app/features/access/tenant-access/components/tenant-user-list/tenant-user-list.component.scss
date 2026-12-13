@@ -1,0 +1,264 @@
+@use '../../tenant-access-page';
+
+.access-eyebrow {
+    display: block;
+    color: #65734b;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.075em;
+}
+
+.access-tenant-identifier {
+    display: block;
+    margin-top: 0.75rem;
+    color: #596052;
+    overflow-wrap: anywhere;
+}
+
+.access-surface {
+    background: #ffffff;
+    border: 1px solid #dfe4d7;
+    border-radius: 0.875rem;
+    box-shadow: 0 4px 16px rgb(52 56 45 / 4%);
+}
+
+.access-subpanel {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem;
+    background: #ffffff;
+    border: 1px solid #dfe4d7;
+    border-radius: 0.75rem;
+
+    >p {
+        margin: 0;
+    }
+}
+
+.access-muted {
+    color: #596052;
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.access-page-size {
+    width: 10rem;
+}
+
+.access-loading {
+    margin: 0;
+    padding: 1rem;
+    background: #f1f4ec;
+    border-radius: 0.5rem;
+    color: #425132;
+    line-height: 1.6;
+}
+
+.access-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    border: 1px dashed #c6cebc;
+    border-radius: 0.75rem;
+    text-align: center;
+
+    p {
+        margin: 0;
+        color: #596052;
+    }
+}
+
+.access-row-selected {
+    background: #f1f4ec;
+
+    td:first-child {
+        box-shadow: inset 3px 0 #65734b;
+    }
+}
+
+.access-resource-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.access-resource-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid #e1e5db;
+
+    &:first-child {
+        padding-top: 0;
+    }
+
+    &:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+    >div {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    strong {
+        overflow-wrap: anywhere;
+    }
+
+    .access-status {
+        justify-self: start;
+    }
+}
+
+.access-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease;
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.access-button--primary {
+    background: #65734b;
+    border-color: #65734b;
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+        background: #52613e;
+        border-color: #52613e;
+    }
+}
+
+.access-button--secondary {
+    background: #ffffff;
+    border-color: #bfc8b4;
+    color: #425132;
+
+    &:hover:not(:disabled) {
+        background: #f1f4ec;
+        border-color: #65734b;
+    }
+}
+
+.access-button--danger {
+    background: #ffffff;
+    border-color: #d9a4a0;
+    color: #842b25;
+
+    &:hover:not(:disabled) {
+        background: #fff1f0;
+        border-color: #842b25;
+    }
+}
+
+.access-confirmation {
+    background: #fff8e8;
+    border: 1px solid #d6bc80;
+    border-radius: 0.875rem;
+
+    h2 {
+        color: #71501e;
+    }
+
+    p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .access-actions {
+        justify-content: flex-end;
+    }
+}
+
+.access-warning {
+    p {
+        margin-block: 0.75rem;
+    }
+}
+
+.access-error {
+    p {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 900px) {
+    .access-subpanel {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 680px) {
+    .access-page-size {
+        width: 100%;
+    }
+
+    .access-resource-item {
+        align-items: stretch;
+        flex-direction: column;
+
+        >button {
+            width: 100%;
+        }
+    }
+
+    .access-header>button {
+        width: 100%;
+    }
+
+    .access-pagination {
+        gap: 0.75rem;
+
+        >span {
+            flex-basis: 100%;
+            order: -1;
+            text-align: center;
+        }
+
+        >button {
+            flex: 1 1 0;
+        }
+    }
+
+    .access-confirmation {
+        .access-actions {
+            flex-direction: column;
+
+            >button {
+                width: 100%;
+            }
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .access-button {
+        transition: none;
+    }
+}

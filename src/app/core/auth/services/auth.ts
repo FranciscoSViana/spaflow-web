@@ -80,6 +80,9 @@ export class AuthService {
   private readonly selectionState =
     signal<TenantSelectionResponse | null>(null);
 
+  private readonly allowedCsrfDestinations =
+    this.createAllowedCsrfDestinations();
+
   readonly tenantSelection =
     this.selectionState.asReadonly();
 
@@ -153,6 +156,8 @@ export class AuthService {
         this.selectionState.set(null);
       }
 
+      const generation = this.generation(context);
+
       this.updateSession(context, {
         busy: true
       });
@@ -172,13 +177,38 @@ export class AuthService {
 
         tap(response => {
 
+          this.assertCurrentGeneration(
+            context,
+            generation
+          );
+
+          if (!response || typeof response !== 'object') {
+            throw new Error(
+              'Resposta de autenticação inválida.'
+            );
+          }
+
           if (isTenantSelection(response)) {
 
             if (
               context !== 'TENANT'
               || request.tenantId
-              || !response.selectionToken
+              || !this.nonBlank(response.selectionToken)
+              || !Array.isArray(response.tenants)
               || response.tenants.length < 2
+              || !response.tenants.every(tenant =>
+                tenant !== null
+                && typeof tenant === 'object'
+                && this.nonBlank(tenant.tenantId)
+                && this.nonBlank(tenant.name)
+                && this.nonBlank(tenant.slug)
+                && CONTEXT_ROLES.TENANT.includes(tenant.role)
+              )
+              || new Set(
+                response.tenants.map(
+                  tenant => tenant.tenantId.toLowerCase()
+                )
+              ).size !== response.tenants.length
               || !this.validExpiration(response.expiresAt)
             ) {
               throw new Error(
@@ -198,7 +228,13 @@ export class AuthService {
         }),
 
         catchError(error => {
-          this.clearSession(context);
+
+          if (
+            this.generation(context) === generation
+          ) {
+            this.clearSession(context);
+          }
+
           return throwError(() => error);
         }),
 
@@ -244,6 +280,8 @@ export class AuthService {
         );
       }
 
+      const generation = this.generation(context);
+
       const request: SelectTenantRequest = {
         selectionToken: selection.selectionToken,
         tenantId
@@ -259,6 +297,12 @@ export class AuthService {
       ).pipe(
 
         tap(response => {
+
+          this.assertCurrentGeneration(
+            context,
+            generation
+          );
+
           this.applySession(
             context,
             response,
@@ -269,7 +313,13 @@ export class AuthService {
         }),
 
         catchError(error => {
-          this.clearSession(context);
+
+          if (
+            this.generation(context) === generation
+          ) {
+            this.clearSession(context);
+          }
+
           return throwError(() => error);
         }),
 
@@ -456,6 +506,15 @@ export class AuthService {
     body: unknown
   ): Observable<T> {
 
+    if (!this.isAllowedCsrfDestination(url)) {
+
+      return throwError(() =>
+        new Error(
+          'Destino CSRF não autorizado.'
+        )
+      );
+    }
+
     return this.http.get<CsrfResponse>(
       `${environment.apiUrl}/auth/csrf`,
       {
@@ -466,7 +525,10 @@ export class AuthService {
       switchMap(csrf => {
 
         if (
-          !csrf.token
+          !csrf
+          || !this.nonBlank(csrf.token)
+          || /[\r\n]/.test(csrf.token)
+          || typeof csrf.headerName !== 'string'
           || ![
             'x-xsrf-token',
             'x-csrf-token'
@@ -499,26 +561,33 @@ export class AuthService {
     newSession = true
   ): void {
 
+    if (!response || typeof response !== 'object') {
+      throw new Error(
+        'Resposta de autenticação inválida.'
+      );
+    }
+
     const tenantId = response.tenantId ?? null;
 
     if (
-      !response.accessToken
+      !this.nonBlank(response.accessToken)
+      || /\s/.test(response.accessToken)
       || response.tokenType !== 'Bearer'
-      || !response.userId
-      || !response.email
-      || !response.fullName
+      || !this.nonBlank(response.userId)
+      || !this.nonBlank(response.email)
+      || !this.nonBlank(response.fullName)
       || !CONTEXT_ROLES[context].includes(response.role)
       || (
         context !== 'TENANT'
         && response.context !== context
       )
       || (
-        response.context
+        response.context !== undefined
         && response.context !== context
       )
       || (
         context === 'TENANT'
-          ? !tenantId
+          ? !this.nonBlank(tenantId)
           : tenantId !== null
       )
     ) {
@@ -579,11 +648,96 @@ export class AuthService {
       + AUTH_CONTEXT_ROUTES[context].endpoint;
   }
 
+  private createAllowedCsrfDestinations():
+    ReadonlySet<string> {
+
+    const allowed = new Set<string>();
+
+    const contexts: AuthenticationContext[] = [
+      'PLATFORM',
+      'TENANT',
+      'CUSTOMER'
+    ];
+
+    const authenticationOperations = [
+      'login',
+      'refresh',
+      'logout'
+    ];
+
+    for (const context of contexts) {
+
+      const base = this.baseUrl(context);
+
+      for (const operation of authenticationOperations) {
+
+        allowed.add(
+          `${base}/${operation}`
+        );
+      }
+    }
+
+    allowed.add(
+      `${this.baseUrl('TENANT')}/select-tenant`
+    );
+
+    const customerBase =
+      this.baseUrl('CUSTOMER');
+
+    const customerAccountOperations = [
+      'register',
+      'verify-email',
+      'resend-verification',
+      'forgot-password',
+      'reset-password'
+    ];
+
+    for (const operation of customerAccountOperations) {
+
+      allowed.add(
+        `${customerBase}/${operation}`
+      );
+    }
+
+    return allowed;
+  }
+
+  private isAllowedCsrfDestination(
+    url: string
+  ): boolean {
+
+    return typeof url === 'string'
+      && this.allowedCsrfDestinations.has(url);
+  }
+
   private validExpiration(value: string): boolean {
+
+    if (!this.nonBlank(value)) {
+      return false;
+    }
+
     const expiresAt = Date.parse(value);
 
     return Number.isFinite(expiresAt)
       && expiresAt > Date.now();
+  }
+
+  private nonBlank(value: unknown): value is string {
+
+    return typeof value === 'string'
+      && value.trim().length > 0;
+  }
+
+  private assertCurrentGeneration(
+    context: AuthenticationContext,
+    generation: number
+  ): void {
+
+    if (this.generation(context) !== generation) {
+      throw new Error(
+        'A sessão foi substituída.'
+      );
+    }
   }
 
   private operationUnavailable(): Observable<never> {

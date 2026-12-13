@@ -1,0 +1,165 @@
+<section class="access-overview-page" aria-labelledby="access-overview-title">
+
+    <nav class="breadcrumb" aria-label="Localização da página">
+
+        <a routerLink="/platform/overview">
+            Plataforma
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <span aria-current="page">
+            Gestão de acessos
+        </span>
+
+    </nav>
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Segurança e administração
+            </span>
+
+            <h1 id="access-overview-title" class="sf-heading-serif">
+
+                Gestão de acessos
+
+            </h1>
+
+            <p class="sf-text-muted">
+
+                Administre usuários, papéis e permissões
+                da plataforma e dos estabelecimentos.
+
+            </p>
+
+        </div>
+
+        <a class="sf-button sf-button--secondary" routerLink="/platform/overview">
+
+            Voltar para visão geral
+
+        </a>
+
+    </header>
+
+    <section class="access-notice" aria-labelledby="access-notice-title">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração restrita
+            </span>
+
+            <h2 id="access-notice-title">
+                Segurança e isolamento
+            </h2>
+
+            <p>
+
+                Os acessos globais e os acessos dos
+                estabelecimentos possuem escopos distintos.
+
+                As operações administrativas estão sujeitas
+                à autorização do servidor e à rastreabilidade.
+
+            </p>
+
+        </div>
+
+        <span class="access-context">
+            PLATFORM_OWNER
+        </span>
+
+    </section>
+
+    <section class="access-grid" aria-label="Áreas de gestão de acessos">
+
+        @for (section of sections; track section.title) {
+
+        <article class="sf-card access-card">
+
+            <span class="sf-eyebrow">
+                Controle de acesso
+            </span>
+
+            <h2>{{ section.title }}</h2>
+
+            <p class="sf-text-muted">
+                {{ section.description }}
+            </p>
+
+            <ul class="capability-list">
+
+                @for (
+                capability of section.capabilities;
+                track capability
+                ) {
+
+                <li>{{ capability }}</li>
+
+                }
+
+            </ul>
+
+            @if (section.links.length > 0) {
+
+            <div class="access-card-actions">
+
+                @for (
+                link of section.links;
+                track link.route
+                ) {
+
+                <a class="sf-button sf-button--secondary" [routerLink]="link.route">
+
+                    {{ link.label }}
+
+                </a>
+
+                }
+
+            </div>
+
+            } @else {
+
+            <p class="implementation-status">
+                Interface em desenvolvimento
+            </p>
+
+            }
+
+        </article>
+
+        }
+
+    </section>
+
+    <section class="sf-card tenant-navigation" aria-labelledby="tenant-navigation-title">
+
+        <div>
+
+            <h2 id="tenant-navigation-title">
+                Estabelecimentos cadastrados
+            </h2>
+
+            <p class="sf-text-muted">
+
+                Consulte os estabelecimentos disponíveis
+                na plataforma.
+
+            </p>
+
+        </div>
+
+        <a class="sf-button sf-button--primary" routerLink="/platform/tenants">
+
+            Consultar estabelecimentos
+
+        </a>
+
+    </section>
+
+</section>

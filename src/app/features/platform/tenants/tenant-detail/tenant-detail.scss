@@ -1,0 +1,289 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.tenant-detail-page {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #62685c;
+
+    a {
+        color: #465638;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    h1 {
+        margin-block: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.detail-card {
+    min-width: 0;
+}
+
+.detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #e5e7df;
+
+    h2 {
+        margin: 0;
+        font-size: 1.15rem;
+    }
+}
+
+.status-label {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 1rem;
+    background: #eceee9;
+    color: #43483e;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.status-label--active {
+    background: #e3ecdc;
+    color: #35532c;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-block: 1.5rem;
+}
+
+.detail-field {
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    min-width: 0;
+
+    dt {
+        color: #62685c;
+        font-size: 0.875rem;
+    }
+
+    dd {
+        margin: 0;
+        color: #34382d;
+        font-weight: 500;
+        overflow-wrap: anywhere;
+    }
+}
+
+.detail-field--full {
+    grid-column: 1 / -1;
+}
+
+.identifier {
+    font-family: monospace;
+    font-size: 0.875rem;
+    padding: 0.75rem;
+    background: #f3f4ef;
+    border-radius: 0.375rem;
+}
+
+.detail-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e5e7df;
+}
+
+.state-panel {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1rem;
+    min-height: 240px;
+    padding: 2rem;
+    text-align: center;
+
+    h2 {
+        margin: 0 0 0.75rem;
+        font-size: 1.15rem;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+.loading-spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid #e0e5d9;
+    border-top-color: #65734b;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+// ======================================================
+// Estilos compartilhados pelos cards administrativos
+// ======================================================
+
+.configuration-card,
+.provisioning-card {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.configuration-header,
+.provisioning-header {
+
+    h2 {
+        margin: 0.5rem 0;
+        font-size: 1.15rem;
+        color: #34382d;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+.configuration-actions,
+.provisioning-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+// ======================================================
+// Provisionamento de acesso
+// ======================================================
+
+.confirmation-panel {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border: 1px solid #e1e5da;
+    border-radius: 0.5rem;
+    background: #f6f7f2;
+
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+        color: #465638;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+}
+
+.provisioning-success {
+    padding: 1rem;
+    border: 1px solid #cbdcc0;
+    border-radius: 0.5rem;
+    background: #edf4e8;
+    color: #35532c;
+    line-height: 1.6;
+}
+
+.provisioning-error {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid #e8bcb8;
+    border-radius: 0.5rem;
+    background: #fff3f2;
+    color: #8b302a;
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+// ======================================================
+// Animações
+// ======================================================
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ======================================================
+// Acessibilidade
+// ======================================================
+
+@media (prefers-reduced-motion: reduce) {
+
+    .loading-spinner {
+        animation: none;
+    }
+}
+
+// ======================================================
+// Responsividade
+// ======================================================
+
+@media (max-width: 640px) {
+
+    .page-header {
+        flex-direction: column;
+    }
+
+    .detail-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail-footer {
+        justify-content: flex-start;
+    }
+
+    .state-panel {
+        padding: 1.25rem;
+    }
+
+    .configuration-actions,
+    .provisioning-actions {
+        flex-direction: column;
+        align-items: stretch;
+
+        .sf-button {
+            justify-content: center;
+            text-align: center;
+        }
+    }
+}

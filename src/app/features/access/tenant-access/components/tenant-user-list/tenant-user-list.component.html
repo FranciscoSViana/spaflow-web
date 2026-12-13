@@ -1,0 +1,1026 @@
+<section class="tenant-access-page">
+
+    <nav class="access-navigation" aria-label="Navegação da gestão de acessos">
+
+        <a routerLink="../">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="../roles">
+            Papéis
+        </a>
+
+        <a routerLink="../permissions">
+            Permissões
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="access-eyebrow">
+                ADMINISTRAÇÃO DO ESTABELECIMENTO
+            </span>
+
+            <h1>Usuários e acessos</h1>
+
+            <p>
+                Consulte os usuários vinculados ao estabelecimento,
+                gerencie papéis e configure exceções individuais
+                de permissões.
+            </p>
+
+            @if (tenantId(); as currentTenantId) {
+
+            <small class="access-tenant-identifier">
+
+                Estabelecimento:
+
+                <span class="access-code">
+                    {{ currentTenantId }}
+                </span>
+
+            </small>
+
+            }
+
+        </div>
+
+        <button type="button" class="access-button access-button--secondary" [disabled]="
+                !tenantId()
+                || loading()
+                || interactionLocked()
+            " (click)="reload()">
+
+            Atualizar dados
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="access-error" role="alert">
+
+        {{ message }}
+
+    </div>
+
+    }
+
+    @if (success(); as message) {
+
+    <div class="access-success" role="status" aria-live="polite">
+
+        {{ message }}
+
+    </div>
+
+    }
+
+    @if (operationError(); as message) {
+
+    <div class="access-error" role="alert">
+
+        {{ message }}
+
+    </div>
+
+    }
+
+    @if (uncertain()) {
+
+    <div class="access-warning" role="alert">
+
+        <strong>
+            Atualização obrigatória
+        </strong>
+
+        <p>
+            É necessário confirmar o estado atual dos dados
+            antes de realizar outra alteração administrativa.
+        </p>
+
+        <button type="button" class="access-button access-button--secondary"
+            [disabled]="loading() || interactionLocked()" (click)="reload()">
+
+            Reconsultar dados
+
+        </button>
+
+    </div>
+
+    }
+
+    @if (tenantId()) {
+
+    <section class="access-panel access-surface" aria-labelledby="tenant-users-heading" [attr.aria-busy]="loading()">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <h2 id="tenant-users-heading">
+                    Usuários do estabelecimento
+                </h2>
+
+                @if (pageResponse()) {
+
+                <p class="access-muted">
+
+                    {{ totalElements() }}
+                    usuário(s) encontrado(s).
+
+                </p>
+
+                }
+
+            </div>
+
+            <label class="access-page-size">
+
+                Registros por página
+
+                <select #pageSize [value]="size()" [disabled]="
+                            loading()
+                            || interactionLocked()
+                            || uncertain()
+                        " (change)="changePageSize(pageSize.value)">
+
+                    @for (option of pageSizes; track option) {
+
+                    <option [value]="option">
+
+                        {{ option }}
+
+                    </option>
+
+                    }
+
+                </select>
+
+            </label>
+
+        </div>
+
+        @if (loading()) {
+
+        <p class="access-loading" role="status" aria-live="polite">
+
+            Carregando usuários e catálogos de acesso...
+
+        </p>
+
+        } @else if (pageResponse()) {
+
+        @if (users().length === 0) {
+
+        <div class="access-empty">
+
+            <h3>Nenhum usuário encontrado</h3>
+
+            <p>
+                Não existem usuários disponíveis
+                nesta página.
+            </p>
+
+        </div>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+
+                    Usuários vinculados ao estabelecimento
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Usuário</th>
+
+                        <th scope="col">Conta</th>
+
+                        <th scope="col">Vínculo</th>
+
+                        <th scope="col">Papel do vínculo</th>
+
+                        <th scope="col">Ações</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (user of users(); track user.id) {
+
+                    <tr [class.access-row-selected]="
+                                            selectedUser()?.id === user.id
+                                        ">
+
+                        <td>
+
+                            <strong>
+
+                                {{ user.fullName }}
+
+                            </strong>
+
+                            <small>
+
+                                {{ user.email }}
+
+                            </small>
+
+                            <small>
+
+                                @if (user.emailVerified) {
+
+                                E-mail verificado
+
+                                } @else {
+
+                                E-mail não verificado
+
+                                }
+
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            <span class="access-status" [class.access-status--deny]="
+                                                    user.userStatus !== 'ACTIVE'
+                                                ">
+
+                                @switch (user.userStatus) {
+
+                                @case ('ACTIVE') {
+                                Ativa
+                                }
+
+                                @case ('BLOCKED') {
+                                Bloqueada
+                                }
+
+                                @case ('DISABLED') {
+                                Desativada
+                                }
+
+                                }
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <span class="access-status" [class.access-status--deny]="
+                                                    user.membershipStatus
+                                                        !== 'ACTIVE'
+                                                ">
+
+                                @switch (user.membershipStatus) {
+
+                                @case ('ACTIVE') {
+                                Ativo
+                                }
+
+                                @case ('SUSPENDED') {
+                                Suspenso
+                                }
+
+                                @case ('REVOKED') {
+                                Revogado
+                                }
+
+                                }
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <span class="access-code">
+
+                                {{ user.membershipRole }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="
+                                                    access-button
+                                                    access-button--secondary
+                                                " [attr.aria-label]="
+                                                    'Consultar acessos de '
+                                                    + user.fullName
+                                                " [attr.aria-pressed]="
+                                                    selectedUser()?.id === user.id
+                                                " [disabled]="
+                                                    interactionLocked()
+                                                    || uncertain()
+                                                " (click)="selectUser(user.id)">
+
+                                Consultar acessos
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        <nav class="access-pagination" aria-label="Paginação de usuários">
+
+            <button type="button" class="access-button access-button--secondary" [disabled]="
+                            !hasPreviousPage()
+                            || loading()
+                            || interactionLocked()
+                            || uncertain()
+                        " (click)="previousPage()">
+
+                Anterior
+
+            </button>
+
+            <span aria-live="polite">
+
+                Página
+
+                {{ totalPages() === 0 ? 0 : page() + 1 }}
+
+                de
+
+                {{ totalPages() }}
+
+            </span>
+
+            <button type="button" class="access-button access-button--secondary" [disabled]="
+                            !hasNextPage()
+                            || loading()
+                            || interactionLocked()
+                            || uncertain()
+                        " (click)="nextPage()">
+
+                Próxima
+
+            </button>
+
+        </nav>
+
+        }
+
+    </section>
+
+    }
+
+    @if (selectedUser(); as user) {
+
+    <section class="access-panel access-surface" aria-labelledby="tenant-user-detail-heading"
+        [attr.aria-busy]="detailLoading() || executing()">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <span class="access-eyebrow">
+                    DETALHAMENTO DE ACESSOS
+                </span>
+
+                <h2 id="tenant-user-detail-heading">
+
+                    {{ user.fullName }}
+
+                </h2>
+
+                <p class="access-muted">
+
+                    {{ user.email }}
+
+                </p>
+
+            </div>
+
+            <button type="button" class="access-button access-button--secondary"
+                [disabled]="interactionLocked() || uncertain()" (click)="closeDetails()">
+
+                Fechar detalhes
+
+            </button>
+
+        </div>
+
+        @if (detailLoading()) {
+
+        <p class="access-loading" role="status" aria-live="polite">
+
+            Consultando papéis e permissões do usuário...
+
+        </p>
+
+        }
+
+        @if (detailError(); as message) {
+
+        <div class="access-error" role="alert">
+
+            <p>{{ message }}</p>
+
+            <button type="button" class="access-button access-button--secondary" [disabled]="interactionLocked()"
+                (click)="reloadDetails()">
+
+                Consultar novamente
+
+            </button>
+
+        </div>
+
+        }
+
+        @if (detailsReady()) {
+
+        @if (user.membershipStatus !== 'ACTIVE') {
+
+        <div class="access-warning" role="status">
+
+            O vínculo deste usuário não está ativo.
+            As alterações administrativas estão
+            indisponíveis nesta interface.
+
+        </div>
+
+        }
+
+        <div class="access-grid">
+
+            <section class="access-subpanel" aria-labelledby="assigned-roles-heading">
+
+                <h3 id="assigned-roles-heading">
+                    Papéis atribuídos
+                </h3>
+
+                @if (assignedRoles().length === 0) {
+
+                <p class="access-muted">
+
+                    Nenhum papel atribuído.
+
+                </p>
+
+                } @else {
+
+                <ul class="access-resource-list">
+
+                    @for (
+                    role of assignedRoles();
+                    track role.id
+                    ) {
+
+                    <li class="access-resource-item">
+
+                        <div>
+
+                            <strong>
+
+                                {{ role.displayName }}
+
+                            </strong>
+
+                            <small class="access-code">
+
+                                {{ role.code }}
+
+                            </small>
+
+                            @if (role.protectedRole) {
+
+                            <span class="
+                                                        access-status
+                                                        access-status--protected
+                                                    ">
+
+                                Papel protegido
+
+                            </span>
+
+                            }
+
+                        </div>
+
+                        @if (role.code !== 'TENANT_OWNER') {
+
+                        <button type="button" class="
+                                                    access-button
+                                                    access-button--danger
+                                                " [disabled]="!canRemoveRole(role)" [attr.aria-label]="
+                                                    'Remover papel '
+                                                    + role.displayName
+                                                " (click)="prepareRemoval(role.id)">
+
+                            Remover
+
+                        </button>
+
+                        } @else {
+
+                        <small class="access-muted">
+
+                            Remoção indisponível
+
+                        </small>
+
+                        }
+
+                    </li>
+
+                    }
+
+                </ul>
+
+                }
+
+            </section>
+
+            <section class="access-subpanel" aria-labelledby="assign-role-heading">
+
+                <h3 id="assign-role-heading">
+                    Atribuir papel
+                </h3>
+
+                <p class="access-muted">
+
+                    Selecione um papel disponível
+                    neste estabelecimento.
+
+                </p>
+
+                @if (availableRoles().length === 0) {
+
+                <p class="access-muted">
+
+                    Não existem outros papéis
+                    disponíveis para atribuição.
+
+                </p>
+
+                } @else {
+
+                <form class="access-form" [formGroup]="assignmentForm" (ngSubmit)="prepareAssignment()">
+
+                    <label for="tenant-assignment-role">
+
+                        Papel
+
+                        <select id="tenant-assignment-role" formControlName="roleId" required>
+
+                            <option value="">
+
+                                Selecione um papel
+
+                            </option>
+
+                            @for (
+                            role of availableRoles();
+                            track role.id
+                            ) {
+
+                            <option [value]="role.id">
+
+                                {{ role.displayName }}
+                                ({{ role.code }})
+
+                            </option>
+
+                            }
+
+                        </select>
+
+                    </label>
+
+                    @if (
+                    assignmentForm.controls.roleId.touched
+                    && assignmentForm.controls.roleId.invalid
+                    ) {
+
+                    <small class="access-field-error">
+
+                        Selecione um papel válido.
+
+                    </small>
+
+                    }
+
+                    <button type="submit" class="access-button access-button--primary" [disabled]="
+                                        !canManageRoles()
+                                        || assignmentForm.invalid
+                                    ">
+
+                        Atribuir papel
+
+                    </button>
+
+                </form>
+
+                }
+
+            </section>
+
+        </div>
+
+        @if (userPermissions(); as details) {
+
+        <section class="access-subpanel" aria-labelledby="configured-permissions-heading">
+
+            <h3 id="configured-permissions-heading">
+
+                Permissões atribuídas pelos papéis
+
+            </h3>
+
+            <p class="access-muted">
+
+                Estas são as permissões configuradas
+                por meio dos papéis atribuídos.
+                Elas não representam necessariamente
+                as permissões efetivas do usuário.
+
+            </p>
+
+            @if (details.assignedPermissions.length === 0) {
+
+            <p class="access-muted">
+
+                Nenhuma permissão atribuída por papéis.
+
+            </p>
+
+            } @else {
+
+            <div class="access-table-wrapper">
+
+                <table class="access-table">
+
+                    <caption class="access-visually-hidden">
+
+                        Permissões atribuídas pelos papéis
+
+                    </caption>
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Permissão</th>
+
+                            <th scope="col">Descrição</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @for (
+                        permission of details.assignedPermissions;
+                        track permission.code
+                        ) {
+
+                        <tr>
+
+                            <td class="access-code">
+
+                                {{ permission.code }}
+
+                            </td>
+
+                            <td>
+
+                                {{ permission.description }}
+
+                            </td>
+
+                        </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            }
+
+        </section>
+
+        <section class="access-subpanel" aria-labelledby="permission-overrides-heading">
+
+            <h3 id="permission-overrides-heading">
+
+                Exceções individuais
+
+            </h3>
+
+            <p class="access-muted">
+
+                Exceções ALLOW e DENY são configurações
+                individuais de autorização.
+                O backend determina o resultado efetivo.
+
+            </p>
+
+            @if (details.overrides.length === 0) {
+
+            <p class="access-muted">
+
+                Nenhuma exceção individual configurada.
+
+            </p>
+
+            } @else {
+
+            <div class="access-table-wrapper">
+
+                <table class="access-table">
+
+                    <caption class="access-visually-hidden">
+
+                        Exceções individuais configuradas
+
+                    </caption>
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Permissão</th>
+
+                            <th scope="col">Descrição</th>
+
+                            <th scope="col">Efeito</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @for (
+                        override of details.overrides;
+                        track override.permissionCode
+                        ) {
+
+                        <tr>
+
+                            <td class="access-code">
+
+                                {{ override.permissionCode }}
+
+                            </td>
+
+                            <td>
+
+                                {{ override.description }}
+
+                            </td>
+
+                            <td>
+
+                                <span class="access-status" [class.access-status--allow]="
+                                                            override.effect === 'ALLOW'
+                                                        " [class.access-status--deny]="
+                                                            override.effect === 'DENY'
+                                                        ">
+
+                                    {{ override.effect }}
+
+                                </span>
+
+                            </td>
+
+                        </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            }
+
+        </section>
+
+        }
+
+        <section class="access-subpanel" aria-labelledby="configure-override-heading">
+
+            <h3 id="configure-override-heading">
+
+                Configurar exceção individual
+
+            </h3>
+
+            @if (user.membershipRole === 'TENANT_OWNER') {
+
+            <div class="access-warning">
+
+                As exceções individuais do proprietário
+                do estabelecimento não podem ser
+                modificadas.
+
+            </div>
+
+            } @else {
+
+            <p class="access-muted">
+
+                Se já existir uma exceção para a permissão
+                selecionada, seu efeito será atualizado.
+
+            </p>
+
+            <form class="access-form" [formGroup]="overrideForm" (ngSubmit)="prepareOverride()">
+
+                <div class="access-grid">
+
+                    <label for="tenant-override-permission">
+
+                        Permissão
+
+                        <select id="tenant-override-permission" formControlName="permission" required>
+
+                            <option value="">
+
+                                Selecione uma permissão
+
+                            </option>
+
+                            @for (
+                            permission of permissions();
+                            track permission.code
+                            ) {
+
+                            <option [value]="permission.code">
+
+                                {{ permission.description }}
+                                ({{ permission.code }})
+
+                            </option>
+
+                            }
+
+                        </select>
+
+                    </label>
+
+                    <label for="tenant-override-effect">
+
+                        Efeito
+
+                        <select id="tenant-override-effect" formControlName="effect" required>
+
+                            <option value="ALLOW">
+
+                                ALLOW — Permitir
+
+                            </option>
+
+                            <option value="DENY">
+
+                                DENY — Negar
+
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                </div>
+
+                @if (
+                overrideForm.controls.permission.touched
+                && overrideForm.controls.permission.invalid
+                ) {
+
+                <small class="access-field-error">
+
+                    Selecione uma permissão válida.
+
+                </small>
+
+                }
+
+                <div class="access-actions">
+
+                    <button type="submit" class="access-button access-button--primary" [disabled]="
+                                        !canManageOverrides()
+                                        || overrideForm.invalid
+                                    ">
+
+                        Configurar exceção
+
+                    </button>
+
+                </div>
+
+            </form>
+
+            }
+
+        </section>
+
+        }
+
+    </section>
+
+    }
+
+    @if (confirmation()) {
+
+    <section class="access-panel access-confirmation" role="region" aria-labelledby="access-confirmation-heading"
+        [attr.aria-busy]="executing()">
+
+        <h2 id="access-confirmation-heading">
+
+            Confirmar alteração administrativa
+
+        </h2>
+
+        <p aria-live="polite">
+
+            {{ confirmationMessage() }}
+
+        </p>
+
+        <p>
+
+            Esta alteração modifica as configurações de acesso
+            do usuário no estabelecimento selecionado.
+
+        </p>
+
+        @if (executing()) {
+
+        <p role="status" aria-live="polite">
+
+            Executando operação. Aguarde...
+
+        </p>
+
+        }
+
+        <div class="access-actions">
+
+            <button type="button" class="access-button access-button--secondary" [disabled]="executing()"
+                (click)="cancelConfirmation()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="access-button access-button--primary" [disabled]="executing() || uncertain()"
+                (click)="confirmOperation()">
+
+                @if (executing()) {
+
+                Processando...
+
+                } @else {
+
+                Confirmar alteração
+
+                }
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+</section>

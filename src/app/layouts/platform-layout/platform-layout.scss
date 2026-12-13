@@ -28,6 +28,24 @@
     }
 }
 
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+
+    a {
+        padding-block: 0.5rem;
+        font-size: 0.9rem;
+        text-decoration: none;
+    }
+
+    a:hover {
+        text-decoration: underline;
+        text-underline-offset: 6px;
+    }
+}
+
 .platform-content {
     padding-block: var(--sf-space-8);
 }
@@ -39,4 +57,23 @@
 
 .platform-header :focus-visible {
     outline-color: #fff;
+}
+
+@media (max-width: 640px) {
+
+    .header-content {
+        align-items: flex-start;
+    }
+
+    nav {
+        order: 3;
+        width: 100%;
+        gap: 1rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .platform-content {
+        padding-block: 1.5rem;
+    }
 }

@@ -1,0 +1,282 @@
+<section class="access-page">
+
+    <nav class="access-navigation" aria-label="Gestão de acessos">
+
+        <a routerLink="/platform/access">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="/platform/access/users">
+            Usuários globais
+        </a>
+
+        <a routerLink="/platform/access/permissions">
+            Permissões globais
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1>Papéis globais</h1>
+
+            <p>
+                Consulte os papéis administrativos
+                e suas permissões configuradas.
+            </p>
+
+        </div>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="loading()" (click)="load()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <p class="access-error" role="alert">
+        {{ message }}
+    </p>
+
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando papéis globais...
+    </p>
+
+    } @else if (!error()) {
+
+    <section class="sf-card access-panel">
+
+        <h2>Papéis cadastrados</h2>
+
+        @if (roles().length === 0) {
+
+        <p>Nenhum papel encontrado.</p>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+                    Papéis administrativos globais
+                </caption>
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Nome</th>
+                        <th scope="col">Código</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Proteção</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (role of roles(); track role.id) {
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ role.displayName }}
+                            </strong>
+                        </td>
+
+                        <td>{{ role.code }}</td>
+
+                        <td>
+
+                            {{ role.systemRole
+                            ? 'Sistema'
+                            : 'Personalizado' }}
+
+                        </td>
+
+                        <td>
+
+                            {{ role.protectedRole
+                            ? 'Protegido'
+                            : 'Não protegido' }}
+
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="sf-button sf-button--secondary"
+                                [attr.aria-expanded]="selectedRole()?.id === role.id" (click)="selectRole(role)">
+
+                                Ver permissões
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+    </section>
+
+    }
+
+    @if (selectedRole(); as role) {
+
+    <section class="sf-card access-panel" aria-labelledby="role-detail-title">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <h2 id="role-detail-title">
+                    {{ role.displayName }}
+                </h2>
+
+                <p>{{ role.code }}</p>
+
+            </div>
+
+            <button type="button" class="sf-button sf-button--secondary" (click)="closeDetail()">
+
+                Fechar
+
+            </button>
+
+        </div>
+
+        @if (role.protectedRole) {
+
+        <p class="access-warning">
+
+            Este papel é protegido pelo sistema.
+
+        </p>
+
+        }
+
+        @if (detailLoading()) {
+
+        <p role="status">
+            Carregando permissões...
+        </p>
+
+        }
+
+        @if (detailError(); as message) {
+
+        <p class="access-error" role="alert">
+            {{ message }}
+        </p>
+
+        <button type="button" class="sf-button sf-button--secondary" (click)="reloadDetail()">
+
+            Consultar novamente
+
+        </button>
+
+        }
+
+        @if (detail(); as response) {
+
+        <h3>Permissões configuradas</h3>
+
+        <p>
+
+            {{ response.permissions.length }}
+            permissões vinculadas ao papel.
+
+        </p>
+
+        @if (response.permissions.length === 0) {
+
+        <p>
+            Nenhuma permissão configurada.
+        </p>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+                    Permissões configuradas no papel
+                </caption>
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Escopo</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    permission of response.permissions;
+                    track permission.code
+                    ) {
+
+                    <tr>
+
+                        <td>{{ permission.code }}</td>
+
+                        <td>{{ permission.description }}</td>
+
+                        <td>{{ permission.scope }}</td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        <p class="access-warning">
+
+            As permissões apresentadas correspondem
+            à configuração do papel e não representam
+            necessariamente todas as autorizações efetivas
+            de um usuário.
+
+        </p>
+
+        }
+
+    </section>
+
+    }
+
+</section>

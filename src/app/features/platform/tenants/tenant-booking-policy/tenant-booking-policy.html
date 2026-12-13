@@ -1,0 +1,133 @@
+<section class="configuration-page" aria-labelledby="policy-title">
+
+    <header class="page-header">
+
+        <div>
+            <span class="sf-eyebrow">Administração global</span>
+
+            <h1 id="policy-title" class="sf-heading-serif">
+                Política de agendamento
+            </h1>
+
+            <p class="sf-text-muted">
+                Configure os prazos e limites aplicáveis aos clientes.
+            </p>
+        </div>
+
+        <a class="sf-button sf-button--secondary" [routerLink]="['/platform/tenants', tenantId()]">
+            Voltar aos detalhes
+        </a>
+
+    </header>
+
+    <nav class="configuration-nav" aria-label="Configurações">
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'settings']">
+            Configurações gerais
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'booking-policy']" aria-current="page">
+            Agendamento
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'domains']">
+            Domínios
+        </a>
+
+    </nav>
+
+    <div class="sf-card configuration-card" [attr.aria-busy]="loading() || saving()">
+
+        @if (loading()) {
+        <p role="status">Carregando política de agendamento...</p>
+        }
+
+        @if (error(); as message) {
+        <div class="feedback feedback--error" role="alert">
+            {{ message }}
+        </div>
+        }
+
+        @if (success()) {
+        <div class="feedback feedback--success" role="status">
+            Política de agendamento atualizada com sucesso.
+        </div>
+        }
+
+        @if (uncertain()) {
+        <p role="alert">
+            Não foi possível confirmar o resultado da atualização.
+            Recarregue a política antes de salvar novamente.
+        </p>
+        }
+
+        @if (loaded()) {
+
+        <form [formGroup]="form" (ngSubmit)="save()">
+
+            <h2>Regras de antecedência e limites</h2>
+
+            <p class="sf-text-muted">
+                Administradores podem realizar exceções quando autorizados
+                pelo backend, mantendo a rastreabilidade.
+            </p>
+
+            <div class="form-grid">
+
+                @for (field of fields; track field.key) {
+
+                <div class="field">
+
+                    <label [for]="field.key">
+                        {{ field.label }}
+                    </label>
+
+                    <input [id]="field.key" type="number" [formControlName]="field.key" [min]="field.min"
+                        [max]="field.max" step="1" required>
+
+                    <small class="sf-text-muted">
+                        Limites: {{ field.min }} a {{ field.max }}.
+                    </small>
+
+                    @if (form.controls[field.key].touched
+                    && form.controls[field.key].invalid) {
+
+                    <small class="field-error">
+                        Informe um número inteiro dentro dos limites.
+                    </small>
+
+                    }
+
+                </div>
+
+                }
+
+            </div>
+
+            <div class="form-actions">
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="loading() || saving()"
+                    (click)="reload()">
+                    Recarregar política
+                </button>
+
+                <button type="submit" class="sf-button sf-button--primary"
+                    [disabled]="saving() || uncertain() || form.invalid">
+                    {{ saving() ? 'Salvando...' : 'Salvar alterações' }}
+                </button>
+
+            </div>
+
+        </form>
+
+        } @else if (!loading()) {
+
+        <button type="button" class="sf-button sf-button--secondary" (click)="reload()">
+            Tentar novamente
+        </button>
+
+        }
+
+    </div>
+
+</section>

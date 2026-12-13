@@ -1,0 +1,150 @@
+@use '../../tenant-access-page';
+
+.access-tenant-identifier {
+    display: block;
+    margin-top: 0.75rem;
+    color: #596052;
+    overflow-wrap: anywhere;
+}
+
+.access-muted {
+    margin-block: 0.5rem;
+    color: #596052;
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.access-search {
+    width: min(100%, 20rem);
+}
+
+.access-subpanel {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid #dfe4d7;
+    border-radius: 0.75rem;
+    background: #ffffff;
+}
+
+.access-loading {
+    margin: 0;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: #f1f4ec;
+    color: #425132;
+}
+
+.access-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding: 2rem 1rem;
+    border: 1px dashed #c6cebc;
+    border-radius: 0.75rem;
+    text-align: center;
+
+    p {
+        margin: 0;
+        color: #596052;
+    }
+}
+
+.access-row-selected {
+    background: #f1f4ec;
+
+    td:first-child {
+        box-shadow: inset 3px 0 #65734b;
+    }
+}
+
+.access-button-danger {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.65rem 1rem;
+    border: 1px solid #d9a4a0;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    color: #842b25;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+        background: #fff1f0;
+        border-color: #842b25;
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.access-confirmation {
+    background: #fff8e8;
+    border: 1px solid #d6bc80;
+    border-radius: 0.875rem;
+
+    h2 {
+        color: #71501e;
+    }
+
+    p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .access-actions {
+        justify-content: flex-end;
+    }
+}
+
+.access-warning {
+    p {
+        margin-block: 0.75rem;
+    }
+}
+
+.access-error {
+    p {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 900px) {
+
+    .access-subpanel {
+        padding: 1rem;
+    }
+}
+
+@media (max-width: 680px) {
+
+    .access-search {
+        width: 100%;
+    }
+
+    .access-header>.access-actions {
+        width: 100%;
+    }
+
+    .access-button-danger {
+        width: 100%;
+    }
+
+    .access-confirmation {
+
+        .access-actions {
+            flex-direction: column;
+
+            >button {
+                width: 100%;
+            }
+        }
+    }
+}

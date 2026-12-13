@@ -1,0 +1,314 @@
+<section class="tenant-access-page">
+
+    <nav class="access-navigation" aria-label="Navegação da gestão de acessos">
+
+        <a routerLink="../">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="../users">
+            Usuários
+        </a>
+
+        <a routerLink="../roles">
+            Papéis
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração do estabelecimento
+            </span>
+
+            <h1>Catálogo de permissões</h1>
+
+            <p>
+                Consulte as permissões administrativas disponíveis
+                para os papéis e usuários do estabelecimento.
+            </p>
+
+            @if (tenantId(); as currentTenantId) {
+
+            <small class="access-tenant-identifier">
+
+                Estabelecimento:
+
+                <span class="access-code">
+                    {{ currentTenantId }}
+                </span>
+
+            </small>
+
+            }
+
+        </div>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="!sessionValid() || loading()"
+            (click)="reload()">
+
+            Atualizar catálogo
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="access-error" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (sessionValid()) {
+
+    <section class="access-information" aria-labelledby="permission-information-heading">
+
+        <h2 id="permission-information-heading">
+
+            Sobre as permissões
+
+        </h2>
+
+        <p>
+            As permissões deste catálogo são definidas pelo
+            SpaFlow e não podem ser criadas ou excluídas
+            nesta interface.
+        </p>
+
+        <p>
+            Para configurar acessos, utilize a gestão de
+            papéis ou as exceções individuais dos usuários.
+        </p>
+
+        <div class="access-information-links">
+
+            <a routerLink="../roles">
+                Gerenciar papéis
+            </a>
+
+            <a routerLink="../users">
+                Gerenciar acessos dos usuários
+            </a>
+
+        </div>
+
+    </section>
+
+    @if (loaded()) {
+
+    <div class="access-summary">
+
+        <article class="sf-card access-summary-card">
+
+            <span>Permissões disponíveis</span>
+
+            <strong>
+                {{ totalPermissions() }}
+            </strong>
+
+        </article>
+
+        <article class="sf-card access-summary-card">
+
+            <span>Grupos de permissões</span>
+
+            <strong>
+                {{ groups().length }}
+            </strong>
+
+        </article>
+
+        <article class="sf-card access-summary-card">
+
+            <span>Escopo administrativo</span>
+
+            <strong class="access-summary-scope">
+                TENANT
+            </strong>
+
+        </article>
+
+    </div>
+
+    }
+
+    <section class="sf-card access-panel" aria-labelledby="permission-catalog-heading" [attr.aria-busy]="loading()">
+
+        <h2 id="permission-catalog-heading">
+
+            Permissões disponíveis
+
+        </h2>
+
+        @if (loading()) {
+
+        <p class="access-loading" role="status">
+
+            Carregando catálogo de permissões...
+
+        </p>
+
+        } @else if (loaded()) {
+
+        <div class="access-filter-grid">
+
+            <label for="permission-search">
+
+                Pesquisar permissão
+
+                <input #searchInput id="permission-search" type="search" [value]="search()"
+                    placeholder="Código ou descrição" (input)="changeSearch(searchInput.value)">
+
+            </label>
+
+            <label for="permission-group">
+
+                Grupo
+
+                <select #groupSelect id="permission-group" [value]="selectedGroup()"
+                    (change)="changeGroup(groupSelect.value)">
+
+                    <option value="">
+
+                        Todos os grupos
+
+                    </option>
+
+                    @for (group of groups(); track group) {
+
+                    <option [value]="group">
+
+                        {{ group }}
+
+                    </option>
+
+                    }
+
+                </select>
+
+            </label>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!search() && !selectedGroup()"
+                (click)="clearFilters()">
+
+                Limpar filtros
+
+            </button>
+
+        </div>
+
+        <p class="access-muted" role="status" aria-live="polite">
+
+            Exibindo {{ filteredPermissions().length }}
+            de {{ totalPermissions() }} permissões.
+
+        </p>
+
+        @if (filteredPermissions().length === 0) {
+
+        <div class="access-empty">
+
+            <h3>Nenhuma permissão encontrada</h3>
+
+            <p>
+
+                Nenhuma permissão corresponde
+                aos filtros selecionados.
+
+            </p>
+
+        </div>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+
+                    Catálogo de permissões do estabelecimento
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Código</th>
+
+                        <th scope="col">Descrição</th>
+
+                        <th scope="col">Grupo</th>
+
+                        <th scope="col">Escopo</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    permission of filteredPermissions();
+                    track permission.code
+                    ) {
+
+                    <tr>
+
+                        <td class="access-code">
+
+                            {{ permission.code }}
+
+                        </td>
+
+                        <td>
+
+                            {{ permission.description }}
+
+                        </td>
+
+                        <td>
+
+                            <span class="access-group">
+
+                                {{ getPermissionGroup(permission) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <span class="access-status">
+
+                                {{ permission.scope }}
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        }
+
+    </section>
+
+    }
+
+</section>

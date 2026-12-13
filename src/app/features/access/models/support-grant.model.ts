@@ -1,0 +1,32 @@
+export type SupportGrantStatus =
+
+    | 'ACTIVE'
+
+    | 'EXPIRED'
+
+    | 'REVOKED';
+
+export interface SupportGrant {
+
+    readonly id: string;
+
+    readonly userId: string;
+
+    readonly tenantId: string;
+
+    readonly grantedBy: string;
+
+    readonly reason: string;
+
+    readonly expiresAt: string;
+
+    readonly revokedAt: string | null;
+
+    readonly createdAt: string;
+
+    readonly status: SupportGrantStatus;
+}
+
+export const MAX_SUPPORT_GRANT_REASON_LENGTH = 500;
+
+export const MAX_SUPPORT_GRANT_DURATION_HOURS = 24;

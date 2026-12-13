@@ -1,0 +1,235 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.tenant-create-page {
+    display: grid;
+    gap: 1.5rem;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    color: #62685c;
+
+    a {
+        color: #465638;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    h1 {
+        margin-block: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.create-card {
+    width: 100%;
+    max-width: 900px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.form-header {
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #e5e7df;
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.15rem;
+        color: #34382d;
+    }
+
+    p {
+        margin: 0;
+        color: #62685c;
+        font-size: 0.875rem;
+    }
+}
+
+.form-fields {
+    display: grid;
+    gap: 1.5rem;
+    margin-block: 1.5rem;
+}
+
+.form-field {
+    display: grid;
+    gap: 0.625rem;
+    min-width: 0;
+
+    label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #34382d;
+    }
+
+    input,
+    select {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid #cdd2c6;
+        border-radius: 0.5rem;
+        background: #fff;
+        color: #34382d;
+        font: inherit;
+        transition:
+            border-color 150ms ease,
+            box-shadow 150ms ease;
+
+        &:focus-visible {
+            outline: 2px solid #65734b;
+            outline-offset: 2px;
+            border-color: #65734b;
+        }
+
+        &:disabled {
+            background: #f3f4ef;
+            cursor: not-allowed;
+        }
+
+        &[aria-invalid='true'] {
+            border-color: #a83c35;
+        }
+    }
+
+    small {
+        font-size: 0.8rem;
+        line-height: 1.5;
+        color: #62685c;
+    }
+}
+
+.slug-control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.slug-preview {
+    display: grid;
+    gap: 0.4rem;
+    padding: 0.875rem;
+    border-radius: 0.5rem;
+    background: #f3f4ef;
+
+    span {
+        font-size: 0.75rem;
+        color: #62685c;
+    }
+
+    code {
+        color: #465638;
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.field-error {
+    font-size: 0.8rem;
+    color: #a12d27;
+}
+
+.form-error {
+    margin-block: 1rem;
+    padding: 1rem;
+    border: 1px solid #e8bcb8;
+    border-radius: 0.5rem;
+    background: #fff3f2;
+    color: #8b302a;
+    line-height: 1.6;
+}
+
+.information-panel {
+    padding: 1.25rem;
+    margin-block: 1.5rem;
+    border: 1px solid #e1e5da;
+    border-radius: 0.5rem;
+    background: #f6f7f2;
+
+    h3 {
+        margin: 0 0 0.5rem;
+        font-size: 0.95rem;
+        color: #465638;
+    }
+
+    p {
+        margin: 0;
+        color: #62685c;
+        font-size: 0.875rem;
+        line-height: 1.6;
+    }
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e5e7df;
+}
+
+.success-panel {
+    display: grid;
+    gap: 1rem;
+
+    h2 {
+        margin: 0;
+        color: #35532c;
+    }
+
+    p {
+        line-height: 1.6;
+    }
+}
+
+@media (max-width: 640px) {
+
+    .page-header {
+        flex-direction: column;
+    }
+
+    .slug-control {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: stretch;
+
+        .sf-button {
+            justify-content: center;
+            text-align: center;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    input,
+    select {
+        transition: none;
+    }
+}

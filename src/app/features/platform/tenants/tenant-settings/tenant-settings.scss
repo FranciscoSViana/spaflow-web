@@ -1,0 +1,149 @@
+:host {
+    display: block;
+}
+
+.configuration-page {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin-inline: auto;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    h1 {
+        margin: .5rem 0;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+.configuration-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    border-bottom: 1px solid #deded4;
+
+    a {
+        color: #65734b;
+        padding: .75rem .25rem;
+        text-decoration: none;
+
+        &[aria-current='page'] {
+            font-weight: 600;
+            border-bottom: 2px solid #65734b;
+        }
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+.configuration-card {
+    padding: clamp(1rem, 3vw, 2rem);
+    min-width: 0;
+
+    h2 {
+        font-size: 1.15rem;
+        color: #34382d;
+        margin: 1.5rem 0 1rem;
+    }
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-width: 0;
+
+    label {
+        color: #34382d;
+        font-size: .9rem;
+        font-weight: 600;
+    }
+
+    input,
+    select {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: .7rem .85rem;
+        border: 1px solid #c9cbbf;
+        border-radius: .5rem;
+        background: #fff;
+        color: #34382d;
+        font: inherit;
+
+        &:focus-visible {
+            outline: 2px solid #65734b;
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            background: #f3f3ef;
+        }
+    }
+}
+
+.field--full {
+    grid-column: 1 / -1;
+}
+
+.field-error {
+    color: #9b2929;
+}
+
+.feedback {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border-radius: .5rem;
+    overflow-wrap: anywhere;
+}
+
+.feedback--error {
+    background: #fff1f0;
+    color: #8e2525;
+}
+
+.feedback--success {
+    background: #edf4e8;
+    color: #38542d;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #deded4;
+}
+
+@media (max-width: 640px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-actions {
+        flex-direction: column;
+
+        button {
+            width: 100%;
+        }
+    }
+}

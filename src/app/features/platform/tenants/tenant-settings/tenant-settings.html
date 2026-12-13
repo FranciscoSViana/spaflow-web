@@ -1,0 +1,195 @@
+<section class="configuration-page" aria-labelledby="settings-title">
+
+    <header class="page-header">
+        <div>
+            <span class="sf-eyebrow">Administração global</span>
+
+            <h1 id="settings-title" class="sf-heading-serif">
+                Configurações do estabelecimento
+            </h1>
+
+            <p class="sf-text-muted">
+                Gerencie a identidade, os contatos e a política de pagamento.
+            </p>
+        </div>
+
+        <a class="sf-button sf-button--secondary" [routerLink]="['/platform/tenants', tenantId()]">
+            Voltar aos detalhes
+        </a>
+    </header>
+
+    <nav class="configuration-nav" aria-label="Configurações">
+        <a [routerLink]="['/platform/tenants', tenantId(), 'settings']" aria-current="page">
+            Configurações gerais
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'booking-policy']">
+            Agendamento
+        </a>
+
+        <a [routerLink]="['/platform/tenants', tenantId(), 'domains']">
+            Domínios
+        </a>
+    </nav>
+
+    <div class="sf-card configuration-card" [attr.aria-busy]="loading() || saving()">
+
+        @if (loading()) {
+        <p role="status">Carregando configurações...</p>
+        }
+
+        @if (error(); as message) {
+        <div class="feedback feedback--error" role="alert">
+            {{ message }}
+        </div>
+        }
+
+        @if (success()) {
+        <div class="feedback feedback--success" role="status">
+            Configurações atualizadas com sucesso.
+        </div>
+        }
+
+        @if (uncertain()) {
+        <p role="alert">
+            Não foi possível confirmar o resultado da atualização.
+            Consulte os dados atuais antes de salvar novamente.
+        </p>
+        }
+
+        @if (loaded()) {
+
+        <form [formGroup]="form" (ngSubmit)="save()">
+
+            <h2>Identidade visual</h2>
+
+            <div class="form-grid">
+
+                <div class="field field--full">
+                    <label for="public-name">Nome público</label>
+                    <input id="public-name" formControlName="publicName" maxlength="150" required>
+
+                    @if (form.controls.publicName.touched
+                    && form.controls.publicName.invalid) {
+                    <small class="field-error">
+                        Informe um nome público válido.
+                    </small>
+                    }
+                </div>
+
+                <div class="field field--full">
+                    <label for="logo-url">URL do logotipo</label>
+                    <input id="logo-url" type="url" formControlName="logoUrl" maxlength="2048" placeholder="https://">
+
+                    @if (form.controls.logoUrl.touched
+                    && form.controls.logoUrl.invalid) {
+                    <small class="field-error">
+                        Informe uma URL HTTPS válida.
+                    </small>
+                    }
+                </div>
+
+                <div class="field">
+                    <label for="primary-color">Cor primária</label>
+                    <input id="primary-color" formControlName="primaryColor" maxlength="7" placeholder="#65734B">
+
+                    @if (form.controls.primaryColor.touched
+                    && form.controls.primaryColor.invalid) {
+                    <small class="field-error">Utilize #RRGGBB.</small>
+                    }
+                </div>
+
+                <div class="field">
+                    <label for="secondary-color">Cor secundária</label>
+                    <input id="secondary-color" formControlName="secondaryColor" maxlength="7" placeholder="#B89A57">
+
+                    @if (form.controls.secondaryColor.touched
+                    && form.controls.secondaryColor.invalid) {
+                    <small class="field-error">Utilize #RRGGBB.</small>
+                    }
+                </div>
+
+            </div>
+
+            <h2>Contato</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="whatsapp">WhatsApp</label>
+                    <input id="whatsapp" type="tel" formControlName="whatsappPhone" maxlength="20">
+                </div>
+
+                <div class="field">
+                    <label for="contact-email">E-mail de contato</label>
+                    <input id="contact-email" type="email" formControlName="contactEmail" maxlength="254">
+
+                    @if (form.controls.contactEmail.touched
+                    && form.controls.contactEmail.invalid) {
+                    <small class="field-error">Informe um e-mail válido.</small>
+                    }
+                </div>
+
+            </div>
+
+            <h2>Pagamentos e confirmação</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="payment-policy">Política de pagamento</label>
+
+                    <select id="payment-policy" formControlName="paymentPolicy">
+
+                        <option value="NONE">Sem pagamento antecipado</option>
+                        <option value="DEPOSIT">Pagamento de sinal</option>
+                        <option value="FULL">Pagamento integral</option>
+
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="pending-ttl">
+                        Expiração de agendamento pendente (minutos)
+                    </label>
+
+                    <input id="pending-ttl" type="number" formControlName="pendingTtlMinutes" min="5" max="1440"
+                        step="1" required>
+
+                    @if (form.controls.pendingTtlMinutes.touched
+                    && form.controls.pendingTtlMinutes.invalid) {
+                    <small class="field-error">
+                        Informe um número inteiro entre 5 e 1440.
+                    </small>
+                    }
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="loading() || saving()"
+                    (click)="reload()">
+                    Recarregar configurações
+                </button>
+
+                <button type="submit" class="sf-button sf-button--primary"
+                    [disabled]="saving() || uncertain() || form.invalid">
+                    {{ saving() ? 'Salvando...' : 'Salvar alterações' }}
+                </button>
+
+            </div>
+
+        </form>
+
+        } @else if (!loading()) {
+
+        <button type="button" class="sf-button sf-button--secondary" (click)="reload()">
+            Tentar novamente
+        </button>
+
+        }
+
+    </div>
+
+</section>

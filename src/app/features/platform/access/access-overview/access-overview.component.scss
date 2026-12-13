@@ -1,0 +1,200 @@
+:host {
+    display: block;
+}
+
+.access-overview-page {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    font-size: 0.875rem;
+    color: #596052;
+
+    a {
+        color: #52613e;
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    h1 {
+        margin-block: 0.5rem 0.75rem;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+.access-notice {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid #d7dfcc;
+    border-radius: 1rem;
+    background-color: #f1f4ec;
+    color: #34382d;
+
+    >div {
+        flex: 1 1 20rem;
+    }
+
+    h2 {
+        margin-block: 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.7;
+    }
+}
+
+.access-context {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d7dfcc;
+    border-radius: 0.5rem;
+    background-color: #ffffff;
+    color: #425132;
+    font-size: 0.75rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.access-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.access-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 1.5rem;
+
+    h2 {
+        margin-block: 0.75rem;
+        font-size: 1.2rem;
+        line-height: 1.4;
+        color: #34382d;
+    }
+
+    p {
+        line-height: 1.6;
+    }
+}
+
+.capability-list {
+    display: grid;
+    gap: 0.75rem;
+    padding-inline-start: 1.25rem;
+    margin-block: 1rem 1.5rem;
+    color: #34382d;
+
+    li {
+        font-size: 0.9rem;
+        line-height: 1.5;
+
+        &::marker {
+            color: #65734b;
+        }
+    }
+}
+
+.access-card-actions {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7e0;
+
+    a {
+        text-align: center;
+    }
+}
+
+.implementation-status {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7e0;
+    color: #596052;
+    font-size: 0.8rem;
+}
+
+.tenant-navigation {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.5rem;
+
+    h2 {
+        margin-block: 0 0.5rem;
+        font-size: 1.2rem;
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+a:focus-visible {
+    outline: 2px solid #52613e;
+    outline-offset: 4px;
+}
+
+@media (max-width: 1024px) {
+    .access-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .access-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .page-header,
+    .tenant-navigation {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .access-card,
+    .access-notice,
+    .tenant-navigation {
+        padding: 1.125rem;
+    }
+
+    .page-header a,
+    .tenant-navigation a {
+        text-align: center;
+    }
+}

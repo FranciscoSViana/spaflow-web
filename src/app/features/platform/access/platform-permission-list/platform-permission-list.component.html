@@ -1,0 +1,161 @@
+<section class="access-page">
+
+    <nav class="access-navigation" aria-label="Gestão de acessos">
+
+        <a routerLink="/platform/access">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="/platform/access/users">
+            Usuários globais
+        </a>
+
+        <a routerLink="/platform/access/roles">
+            Papéis globais
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1>Permissões globais</h1>
+
+            <p>
+
+                Consulte o catálogo de permissões
+                administrativas da plataforma.
+
+            </p>
+
+        </div>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="loading()" (click)="load()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <p class="access-error" role="alert">
+        {{ message }}
+    </p>
+
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando catálogo de permissões...
+    </p>
+
+    } @else if (!error()) {
+
+    <section class="sf-card access-panel">
+
+        <div class="access-toolbar">
+
+            <div class="permission-search">
+
+                <label for="permission-search">
+                    Pesquisar permissão
+                </label>
+
+                <input #searchInput id="permission-search" type="search" maxlength="200" autocomplete="off"
+                    placeholder="Código ou descrição" [value]="search()" (input)="changeSearch(searchInput.value)">
+
+            </div>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="!search()" (click)="clearSearch()">
+
+                Limpar pesquisa
+
+            </button>
+
+        </div>
+
+        <p role="status">
+
+            {{ filteredPermissions().length }}
+            de {{ permissions().length }} permissões.
+
+        </p>
+
+        @if (permissions().length === 0) {
+
+        <p>
+            Nenhuma permissão cadastrada.
+        </p>
+
+        } @else if (filteredPermissions().length === 0) {
+
+        <p>
+            Nenhuma permissão corresponde à pesquisa.
+        </p>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+                    Catálogo de permissões globais
+                </caption>
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Código</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Escopo</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    permission of filteredPermissions();
+                    track permission.code
+                    ) {
+
+                    <tr>
+
+                        <td class="permission-code">
+                            {{ permission.code }}
+                        </td>
+
+                        <td>
+                            {{ permission.description }}
+                        </td>
+
+                        <td>
+                            {{ permission.scope }}
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+    </section>
+
+    }
+
+</section>

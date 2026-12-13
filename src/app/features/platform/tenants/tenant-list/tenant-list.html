@@ -1,0 +1,264 @@
+<section class="tenant-page" aria-labelledby="tenant-page-title">
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1 id="tenant-page-title" class="sf-heading-serif">
+
+                Estabelecimentos
+
+            </h1>
+
+            <p class="sf-text-muted">
+
+                Consulte e acompanhe os estabelecimentos
+                cadastrados na plataforma SpaFlow.
+
+            </p>
+
+        </div>
+
+        <a class="sf-button sf-button--primary" routerLink="/platform/tenants/new">
+
+            Novo estabelecimento
+
+        </a>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="loading()" (click)="reload()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    <div class="sf-card tenant-card" [attr.aria-busy]="loading()">
+
+        @if (loading()) {
+
+        <div class="state-panel" role="status">
+
+            <span class="loading-spinner" aria-hidden="true">
+            </span>
+
+            <p>Carregando estabelecimentos...</p>
+
+        </div>
+
+        } @else if (error(); as failure) {
+
+        <div class="state-panel">
+
+            <div role="alert">
+
+                <h2>Não foi possível carregar</h2>
+
+                <p>{{ failure.message }}</p>
+
+            </div>
+
+            @if (failure.retryable) {
+
+            <button type="button" class="sf-button sf-button--secondary" (click)="reload()">
+
+                Tentar novamente
+
+            </button>
+
+            }
+
+        </div>
+
+        } @else if (result()) {
+
+        <div class="table-toolbar">
+
+            <p class="result-count" role="status">
+
+                {{ totalElements() }}
+                estabelecimento(s) encontrado(s)
+
+            </p>
+
+            <div class="page-size-control">
+
+                <label for="tenant-page-size">
+                    Por página
+                </label>
+
+                <select id="tenant-page-size" [value]="pageSize()" (change)="changePageSize($event)">
+
+                    @for (size of pageSizes; track size) {
+
+                    <option [value]="size">
+
+                        {{ size }}
+
+                    </option>
+
+                    }
+
+                </select>
+
+            </div>
+
+        </div>
+
+        @if (tenants().length === 0) {
+
+        <div class="state-panel" role="status">
+
+            <h2>Nenhum estabelecimento encontrado</h2>
+
+            <p>
+                Não existem estabelecimentos
+                nesta página.
+            </p>
+
+        </div>
+
+        } @else {
+
+        <div class="table-scroll" role="region" aria-label="Tabela de estabelecimentos" tabindex="0">
+
+            <table class="tenant-table">
+
+                <caption class="sr-only">
+
+                    Estabelecimentos cadastrados
+                    na plataforma
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">
+                            Estabelecimento
+                        </th>
+
+                        <th scope="col">
+                            Slug
+                        </th>
+
+                        <th scope="col">
+                            Fuso horário
+                        </th>
+
+                        <th scope="col">
+                            Situação
+                        </th>
+
+                        <th scope="col">
+                            Ações
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    tenant of tenants();
+                    track tenant.id
+                    ) {
+
+                    <tr>
+
+                        <th scope="row">
+                            {{ tenant.name }}
+                        </th>
+
+                        <td>{{ tenant.slug }}</td>
+
+                        <td>{{ tenant.timezone }}</td>
+
+                        <td>
+
+                            <span class="status-label" [class.status-label--active]="
+                        tenant.status === 'ACTIVE'
+                      ">
+
+                                {{ statusLabel(tenant.status) }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <a class="detail-link" [routerLink]="[
+                        '/platform/tenants',
+                        tenant.id
+                      ]" [attr.aria-label]="
+                        'Ver detalhes de ' + tenant.name
+                      ">
+
+                                Detalhes
+
+                            </a>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        <footer class="pagination">
+
+            <p>
+
+                Exibindo {{ firstElement() }}
+                a {{ lastElement() }}
+                de {{ totalElements() }}
+
+            </p>
+
+            <nav class="pagination-actions" aria-label="Paginação de estabelecimentos">
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="!canGoPrevious()"
+                    (click)="previousPage()">
+
+                    Anterior
+
+                </button>
+
+                <span aria-live="polite">
+
+                    Página
+                    {{ totalPages() === 0 ? 0 : page() + 1 }}
+                    de {{ totalPages() }}
+
+                </span>
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="!canGoNext()"
+                    (click)="nextPage()">
+
+                    Próxima
+
+                </button>
+
+            </nav>
+
+        </footer>
+
+        }
+
+    </div>
+
+</section>

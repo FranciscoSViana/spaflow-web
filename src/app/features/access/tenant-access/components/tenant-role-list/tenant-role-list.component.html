@@ -1,0 +1,752 @@
+<section class="tenant-access-page">
+
+    <nav class="access-navigation" aria-label="Navegação da gestão de acessos">
+
+        <a routerLink="../">
+            Gestão de acessos
+        </a>
+
+        <a routerLink="../users">
+            Usuários
+        </a>
+
+        <a routerLink="../permissions">
+            Permissões
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração do estabelecimento
+            </span>
+
+            <h1>Papéis e permissões</h1>
+
+            <p>
+                Gerencie os papéis administrativos e as permissões
+                associadas a cada papel do estabelecimento.
+            </p>
+
+            @if (tenantId(); as currentTenantId) {
+
+            <small class="access-tenant-identifier">
+
+                Estabelecimento:
+
+                <span class="access-code">
+                    {{ currentTenantId }}
+                </span>
+
+            </small>
+
+            }
+
+        </div>
+
+        <div class="access-actions">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="
+                    !sessionValid()
+                    || loading()
+                    || interactionLocked()
+                " (click)="reload()">
+
+                Atualizar
+
+            </button>
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="
+                    !canCreateRole()
+                    || creatingRole()
+                " (click)="openCreateRole()">
+
+                Novo papel
+
+            </button>
+
+        </div>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="access-error" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (sessionValid()) {
+
+    @if (success(); as message) {
+
+    <div class="access-success" role="status">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (operationError(); as message) {
+
+    <div class="access-error" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (uncertain()) {
+
+    <div class="access-warning" role="alert">
+
+        <strong>
+            Atualização obrigatória
+        </strong>
+
+        <p>
+            Consulte novamente os dados antes de realizar
+            outra alteração administrativa.
+        </p>
+
+        <button type="button" class="sf-button sf-button--secondary" [disabled]="loading() || interactionLocked()"
+            (click)="reload()">
+
+            Reconsultar dados
+
+        </button>
+
+    </div>
+
+    }
+
+    @if (creatingRole()) {
+
+    <section class="sf-card access-panel" aria-labelledby="create-role-heading">
+
+        <h2 id="create-role-heading">
+            Criar papel personalizado
+        </h2>
+
+        <p class="access-muted">
+            Crie um papel específico para as necessidades
+            administrativas deste estabelecimento.
+        </p>
+
+        <form class="access-form" [formGroup]="createRoleForm" (ngSubmit)="prepareCreateRole()">
+
+            <div class="access-grid">
+
+                <div class="access-field">
+
+                    <label for="tenant-role-code">
+                        Código do papel
+                    </label>
+
+                    <input id="tenant-role-code" type="text" formControlName="code" maxlength="80" autocomplete="off"
+                        placeholder="RECEPTIONIST" aria-describedby="role-code-help" required>
+
+                    <small id="role-code-help" class="access-muted">
+
+                        Utilize letras, números e
+                        underscores. O código será
+                        convertido para maiúsculas.
+
+                    </small>
+
+                    @if (
+                    createRoleForm.controls.code.touched
+                    && createRoleForm.controls.code.invalid
+                    ) {
+
+                    <small class="access-field-error">
+
+                        Informe um código válido.
+
+                    </small>
+
+                    }
+
+                </div>
+
+                <div class="access-field">
+
+                    <label for="tenant-role-name">
+                        Nome do papel
+                    </label>
+
+                    <input id="tenant-role-name" type="text" formControlName="name" maxlength="120" autocomplete="off"
+                        placeholder="Recepcionista" required>
+
+                    @if (
+                    createRoleForm.controls.name.touched
+                    && createRoleForm.controls.name.invalid
+                    ) {
+
+                    <small class="access-field-error">
+
+                        Informe o nome do papel.
+
+                    </small>
+
+                    }
+
+                </div>
+
+            </div>
+
+            <div class="access-actions">
+
+                <button type="button" class="sf-button sf-button--secondary" [disabled]="interactionLocked()"
+                    (click)="closeCreateRole()">
+
+                    Cancelar
+
+                </button>
+
+                <button type="submit" class="sf-button sf-button--primary" [disabled]="
+                                !canCreateRole()
+                                || createRoleForm.invalid
+                            ">
+
+                    Revisar criação
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    }
+
+    <section class="sf-card access-panel" aria-labelledby="tenant-roles-heading" [attr.aria-busy]="loading()">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <h2 id="tenant-roles-heading">
+                    Papéis do estabelecimento
+                </h2>
+
+                @if (catalogReady()) {
+
+                <p class="access-muted">
+                    {{ roles().length }} papel(is) cadastrado(s).
+                </p>
+
+                }
+
+            </div>
+
+            <label class="access-search">
+
+                Pesquisar papéis
+
+                <input #roleSearch type="search" [value]="search()" placeholder="Nome ou código"
+                    (input)="changeSearch(roleSearch.value)">
+
+            </label>
+
+        </div>
+
+        @if (loading()) {
+
+        <p role="status" class="access-loading">
+
+            Carregando papéis e permissões...
+
+        </p>
+
+        } @else if (catalogReady()) {
+
+        @if (filteredRoles().length === 0) {
+
+        <div class="access-empty">
+
+            <h3>Nenhum papel encontrado</h3>
+
+            <p>
+                Não existem papéis correspondentes
+                à pesquisa realizada.
+            </p>
+
+        </div>
+
+        } @else {
+
+        <div class="access-table-wrapper">
+
+            <table class="access-table">
+
+                <caption class="access-visually-hidden">
+                    Papéis administrativos do estabelecimento
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Nome</th>
+
+                        <th scope="col">Código</th>
+
+                        <th scope="col">Origem</th>
+
+                        <th scope="col">Proteção</th>
+
+                        <th scope="col">Ações</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    role of filteredRoles();
+                    track role.id
+                    ) {
+
+                    <tr [class.access-row-selected]="
+                                            selectedRole()?.id === role.id
+                                        ">
+
+                        <td>
+                            <strong>
+                                {{ role.displayName }}
+                            </strong>
+                        </td>
+
+                        <td class="access-code">
+                            {{ role.code }}
+                        </td>
+
+                        <td>
+
+                            <span class="access-status">
+
+                                {{
+                                role.systemRole
+                                ? 'Sistema'
+                                : 'Personalizado'
+                                }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            @if (
+                            role.protectedRole
+                            || role.code === 'TENANT_OWNER'
+                            ) {
+
+                            <span class="
+                                                        access-status
+                                                        access-status--protected
+                                                    ">
+
+                                Protegido
+
+                            </span>
+
+                            } @else {
+
+                            <span class="access-status">
+                                Configurável
+                            </span>
+
+                            }
+
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="sf-button sf-button--secondary" [disabled]="
+                                                    interactionLocked()
+                                                    || uncertain()
+                                                " [attr.aria-pressed]="
+                                                    selectedRole()?.id === role.id
+                                                " [attr.aria-label]="
+                                                    'Consultar permissões de '
+                                                    + role.displayName
+                                                " (click)="selectRole(role.id)">
+
+                                Consultar permissões
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+        }
+
+    </section>
+
+    @if (selectedRole(); as role) {
+
+    <section class="sf-card access-panel" aria-labelledby="role-details-heading"
+        [attr.aria-busy]="detailLoading() || executing()">
+
+        <div class="access-toolbar">
+
+            <div>
+
+                <span class="sf-eyebrow">
+                    Detalhamento do papel
+                </span>
+
+                <h2 id="role-details-heading">
+                    {{ role.displayName }}
+                </h2>
+
+                <p class="access-code">
+                    {{ role.code }}
+                </p>
+
+            </div>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="
+                            interactionLocked()
+                            || uncertain()
+                        " (click)="closeDetails()">
+
+                Fechar detalhes
+
+            </button>
+
+        </div>
+
+        @if (!isEditableRole(role)) {
+
+        <div class="access-warning" role="status">
+
+            Este papel é protegido.
+            Suas permissões podem ser consultadas,
+            mas não podem ser modificadas.
+
+        </div>
+
+        }
+
+        @if (detailLoading()) {
+
+        <p class="access-loading" role="status">
+
+            Consultando permissões atribuídas...
+
+        </p>
+
+        }
+
+        @if (detailError(); as message) {
+
+        <div class="access-error" role="alert">
+
+            <p>{{ message }}</p>
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="interactionLocked()"
+                (click)="reloadDetails()">
+
+                Consultar novamente
+
+            </button>
+
+        </div>
+
+        }
+
+        @if (detailsReady()) {
+
+        <section class="access-subpanel" aria-labelledby="assigned-permissions-heading">
+
+            <div class="access-toolbar">
+
+                <div>
+
+                    <h3 id="assigned-permissions-heading">
+                        Permissões atribuídas
+                    </h3>
+
+                    <p class="access-muted">
+
+                        {{ assignedPermissions().length }}
+                        permissão(ões) configurada(s).
+
+                    </p>
+
+                </div>
+
+                <label class="access-search">
+
+                    Pesquisar permissões
+
+                    <input #assignedSearch type="search" [value]="permissionSearch()" placeholder="Código ou descrição"
+                        (input)="
+                                        changePermissionSearch(
+                                            assignedSearch.value
+                                        )
+                                    ">
+
+                </label>
+
+            </div>
+
+            @if (
+            filteredAssignedPermissions().length === 0
+            ) {
+
+            <p class="access-muted">
+
+                Nenhuma permissão encontrada.
+
+            </p>
+
+            } @else {
+
+            <div class="access-table-wrapper">
+
+                <table class="access-table">
+
+                    <caption class="access-visually-hidden">
+                        Permissões atribuídas ao papel
+                    </caption>
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">Código</th>
+
+                            <th scope="col">Descrição</th>
+
+                            <th scope="col">Ações</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @for (
+                        permission of filteredAssignedPermissions();
+                        track permission.code
+                        ) {
+
+                        <tr>
+
+                            <td class="access-code">
+
+                                {{ permission.code }}
+
+                            </td>
+
+                            <td>
+
+                                {{ permission.description }}
+
+                            </td>
+
+                            <td>
+
+                                @if (isEditableRole(role)) {
+
+                                <button type="button" class="access-button-danger" [disabled]="
+                                                                !canChangePermissions()
+                                                            " [attr.aria-label]="
+                                                                'Remover permissão '
+                                                                + permission.description
+                                                            " (click)="
+                                                                prepareRemovePermission(
+                                                                    permission.code
+                                                                )
+                                                            ">
+
+                                    Remover
+
+                                </button>
+
+                                } @else {
+
+                                <small class="access-muted">
+                                    Protegida
+                                </small>
+
+                                }
+
+                            </td>
+
+                        </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            }
+
+        </section>
+
+        @if (isEditableRole(role)) {
+
+        <section class="access-subpanel" aria-labelledby="add-permission-heading">
+
+            <h3 id="add-permission-heading">
+
+                Adicionar permissão
+
+            </h3>
+
+            <p class="access-muted">
+
+                A alteração poderá afetar todos
+                os usuários que possuem este papel.
+
+            </p>
+
+            @if (availablePermissions().length === 0) {
+
+            <p class="access-muted">
+
+                Todas as permissões disponíveis
+                já estão atribuídas.
+
+            </p>
+
+            } @else {
+
+            <label for="role-permission-select">
+
+                Permissão disponível
+
+            </label>
+
+            <select id="role-permission-select" [formControl]="permissionControl">
+
+                <option value="">
+                    Selecione uma permissão
+                </option>
+
+                @for (
+                permission of availablePermissions();
+                track permission.code
+                ) {
+
+                <option [value]="permission.code">
+
+                    {{ permission.description }}
+                    ({{ permission.code }})
+
+                </option>
+
+                }
+
+            </select>
+
+            <div class="access-actions">
+
+                <button type="button" class="sf-button sf-button--primary" [disabled]="
+                                            !canChangePermissions()
+                                            || permissionControl.invalid
+                                        " (click)="prepareAddPermission()">
+
+                    Adicionar permissão
+
+                </button>
+
+            </div>
+
+            }
+
+        </section>
+
+        }
+
+        }
+
+    </section>
+
+    }
+
+    @if (confirmation()) {
+
+    <section class="access-panel access-confirmation" aria-labelledby="role-confirmation-heading"
+        [attr.aria-busy]="executing()">
+
+        <h2 id="role-confirmation-heading">
+            Confirmar alteração administrativa
+        </h2>
+
+        <p>
+            {{ confirmationMessage() }}
+        </p>
+
+        @if (
+        confirmation()?.operation?.type
+        === 'CHANGE_ROLE_PERMISSION'
+        ) {
+
+        <p>
+            Esta alteração poderá modificar os acessos
+            de todos os usuários vinculados ao papel.
+        </p>
+
+        }
+
+        @if (executing()) {
+
+        <p role="status">
+            Executando operação. Aguarde...
+        </p>
+
+        }
+
+        <div class="access-actions">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="executing()"
+                (click)="cancelConfirmation()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="executing() || uncertain()"
+                (click)="confirmOperation()">
+
+                {{
+                executing()
+                ? 'Processando...'
+                : 'Confirmar alteração'
+                }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+    }
+
+</section>

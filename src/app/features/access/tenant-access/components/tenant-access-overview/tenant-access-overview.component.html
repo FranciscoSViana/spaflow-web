@@ -1,0 +1,138 @@
+<section class="tenant-access-page" aria-labelledby="tenant-access-title">
+
+    <nav class="access-navigation" aria-label="Navegação da gestão de acessos">
+
+        <a [routerLink]="backLink()">
+            Voltar para administração
+        </a>
+
+    </nav>
+
+    <header class="access-header">
+
+        <div>
+
+            <span class="access-eyebrow">
+                ADMINISTRAÇÃO DO ESTABELECIMENTO
+            </span>
+
+            <h1 id="tenant-access-title">
+                Gestão de acessos
+            </h1>
+
+            <p>
+                Gerencie usuários, papéis e permissões
+                do estabelecimento selecionado.
+            </p>
+
+            @if (tenantId(); as currentTenantId) {
+
+            <small class="access-tenant-identifier">
+
+                Estabelecimento:
+
+                <span class="access-code">
+                    {{ currentTenantId }}
+                </span>
+
+            </small>
+
+            }
+
+        </div>
+
+    </header>
+
+    @if (!authorized()) {
+
+    <div class="access-error" role="alert">
+
+        <strong>
+            Acesso indisponível
+        </strong>
+
+        <p>
+            Não foi possível validar a sessão administrativa
+            ou o estabelecimento selecionado.
+        </p>
+
+        <p>
+            Retorne à administração e verifique
+            suas permissões de acesso.
+        </p>
+
+    </div>
+
+    } @else {
+
+    <div class="access-security-notice">
+
+        <strong>
+            Controle de acesso por estabelecimento
+        </strong>
+
+        <p>
+            As consultas e alterações realizadas nesta área
+            são restritas ao estabelecimento identificado.
+        </p>
+
+        <p>
+            As permissões configuradas não representam,
+            isoladamente, todas as permissões efetivas
+            de um usuário.
+        </p>
+
+    </div>
+
+    <div class="access-overview-grid">
+
+        @for (section of sections; track section.route) {
+
+        <article class="access-surface overview-card">
+
+            <header>
+
+                <h2>
+                    {{ section.title }}
+                </h2>
+
+                <p>
+                    {{ section.description }}
+                </p>
+
+            </header>
+
+            <ul class="overview-capabilities">
+
+                @for (
+                capability of section.capabilities;
+                track capability
+                ) {
+
+                <li>
+                    {{ capability }}
+                </li>
+
+                }
+
+            </ul>
+
+            <footer class="overview-actions">
+
+                <a class="access-button access-button--primary" [routerLink]="[section.route]">
+
+                    {{ section.action }}
+
+                </a>
+
+            </footer>
+
+        </article>
+
+        }
+
+    </div>
+
+    }
+
+</section>

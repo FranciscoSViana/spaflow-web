@@ -1,0 +1,407 @@
+<section class="tenant-detail-page" aria-labelledby="tenant-detail-title">
+
+    <nav class="breadcrumb" aria-label="Localização da página">
+
+        <a routerLink="/platform/overview">
+            Plataforma
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <a routerLink="/platform/tenants">
+            Estabelecimentos
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <span aria-current="page">Detalhes</span>
+
+    </nav>
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="sf-eyebrow">
+                Administração global
+            </span>
+
+            <h1 id="tenant-detail-title" class="sf-heading-serif">
+
+                {{ tenant()?.name ?? 'Detalhes do estabelecimento' }}
+
+            </h1>
+
+            <p class="sf-text-muted">
+                Informações cadastrais do estabelecimento.
+            </p>
+
+        </div>
+
+        <a class="sf-button sf-button--secondary" routerLink="/platform/tenants">
+
+            Voltar para estabelecimentos
+
+        </a>
+
+    </header>
+
+    <div class="sf-card detail-card" [attr.aria-busy]="loading()">
+
+        @if (loading()) {
+
+        <div class="state-panel" role="status">
+
+            <span class="loading-spinner" aria-hidden="true">
+            </span>
+
+            <p>Carregando estabelecimento...</p>
+
+        </div>
+
+        } @else if (error(); as failure) {
+
+        <div class="state-panel">
+
+            <div role="alert">
+
+                <h2>Não foi possível carregar</h2>
+
+                <p>{{ failure.message }}</p>
+
+            </div>
+
+            @if (failure.retryable) {
+
+            <button type="button" class="sf-button sf-button--secondary" (click)="reload()">
+
+                Tentar novamente
+
+            </button>
+
+            }
+
+        </div>
+
+        } @else if (tenant(); as establishment) {
+
+        <div class="detail-header">
+
+            <h2>Informações gerais</h2>
+
+            <span class="status-label" [class.status-label--active]="
+                    establishment.status === 'ACTIVE'
+                ">
+
+                {{ statusLabel(establishment.status) }}
+
+            </span>
+
+        </div>
+
+        <dl class="detail-grid">
+
+            <div class="detail-field">
+
+                <dt>Nome</dt>
+
+                <dd>{{ establishment.name }}</dd>
+
+            </div>
+
+            <div class="detail-field">
+
+                <dt>Slug</dt>
+
+                <dd>{{ establishment.slug }}</dd>
+
+            </div>
+
+            <div class="detail-field">
+
+                <dt>Fuso horário</dt>
+
+                <dd>{{ establishment.timezone }}</dd>
+
+            </div>
+
+            <div class="detail-field">
+
+                <dt>Situação</dt>
+
+                <dd>
+                    {{ statusLabel(establishment.status) }}
+                </dd>
+
+            </div>
+
+            <div class="detail-field">
+
+                <dt>Data de criação (UTC)</dt>
+
+                <dd>
+                    {{
+                    establishment.createdAt
+                    | date:'dd/MM/yyyy HH:mm':'UTC'
+                    }}
+                </dd>
+
+            </div>
+
+            <div class="detail-field">
+
+                <dt>Última atualização (UTC)</dt>
+
+                <dd>
+                    {{
+                    establishment.updatedAt
+                    | date:'dd/MM/yyyy HH:mm':'UTC'
+                    }}
+                </dd>
+
+            </div>
+
+            <div class="detail-field detail-field--full">
+
+                <dt>Identificador do estabelecimento</dt>
+
+                <dd class="identifier">
+                    {{ establishment.id }}
+                </dd>
+
+            </div>
+
+        </dl>
+
+        <div class="detail-footer">
+
+            <button type="button" class="sf-button sf-button--secondary" [disabled]="provisioning()" (click)="reload()">
+
+                Atualizar informações
+
+            </button>
+
+        </div>
+
+        }
+
+    </div>
+
+    @if (tenant(); as establishment) {
+
+    <section class="sf-card configuration-card" aria-labelledby="configuration-title">
+
+        <div class="configuration-header">
+
+            <span class="sf-eyebrow">
+                Administração do estabelecimento
+            </span>
+
+            <h2 id="configuration-title">
+                Configurações e domínios
+            </h2>
+
+            <p class="sf-text-muted">
+
+                Gerencie a identidade, as regras de agendamento
+                e os domínios personalizados.
+
+            </p>
+
+        </div>
+
+        <nav class="configuration-actions" aria-label="Administração do estabelecimento">
+
+            <a class="sf-button sf-button--secondary" [routerLink]="[
+                    '/platform/tenants',
+                    establishment.id,
+                    'settings'
+                ]">
+
+                Configurações gerais
+
+            </a>
+
+            <a class="sf-button sf-button--secondary" [routerLink]="[
+                    '/platform/tenants',
+                    establishment.id,
+                    'booking-policy'
+                ]">
+
+                Política de agendamento
+
+            </a>
+
+            <a class="sf-button sf-button--secondary" [routerLink]="[
+                    '/platform/tenants',
+                    establishment.id,
+                    'domains'
+                ]">
+
+                Domínios personalizados
+
+            </a>
+
+        </nav>
+
+    </section>
+
+    @if (canManageAccess()) {
+
+    <section class="sf-card configuration-card" aria-labelledby="access-management-title">
+
+        <div class="configuration-header">
+
+            <span class="sf-eyebrow">
+                Segurança e autorização
+            </span>
+
+            <h2 id="access-management-title">
+                Gestão de acessos
+            </h2>
+
+            <p class="sf-text-muted">
+
+                Gerencie usuários, papéis, permissões
+                e exceções individuais deste estabelecimento.
+
+            </p>
+
+        </div>
+
+        <nav class="configuration-actions" aria-label="Gestão de acessos do estabelecimento">
+
+            <a class="sf-button sf-button--primary" [routerLink]="[
+                    '/platform/tenants',
+                    establishment.id,
+                    'access'
+                ]">
+
+                Gerenciar acessos
+
+            </a>
+
+        </nav>
+
+    </section>
+
+    }
+
+    <section class="sf-card provisioning-card" aria-labelledby="provisioning-title" [attr.aria-busy]="provisioning()">
+
+        <div class="provisioning-header">
+
+            <span class="sf-eyebrow">
+                Controle de acesso
+            </span>
+
+            <h2 id="provisioning-title">
+                Provisionamento de acesso
+            </h2>
+
+            <p class="sf-text-muted">
+
+                Execute a reconciliação da estrutura
+                de acesso deste estabelecimento.
+
+            </p>
+
+        </div>
+
+        @if (provisioningSuccess()) {
+
+        <div class="provisioning-success" role="status">
+
+            Provisionamento concluído com sucesso.
+
+        </div>
+
+        }
+
+        @if (provisioningError(); as failure) {
+
+        <div class="provisioning-error" role="alert">
+
+            <p>{{ failure.message }}</p>
+
+            <p>
+
+                Não é necessário cadastrar
+                novamente o estabelecimento.
+
+            </p>
+
+            @if (failure.retryable) {
+
+            <p>
+
+                Verifique o resultado da operação
+                antes de executá-la novamente.
+
+            </p>
+
+            }
+
+        </div>
+
+        }
+
+        @if (provisioningConfirmation()) {
+
+        <div class="confirmation-panel">
+
+            <h3>Confirmar provisionamento</h3>
+
+            <p>
+
+                Deseja executar o provisionamento
+                de acesso para
+
+                <strong>
+                    {{ establishment.name }}
+                </strong>?
+
+            </p>
+
+            <div class="provisioning-actions">
+
+                <button type="button" class="sf-button sf-button--secondary" (click)="cancelProvisioningConfirmation()">
+
+                    Cancelar
+
+                </button>
+
+                <button type="button" class="sf-button sf-button--primary" (click)="provisionAccess()">
+
+                    Confirmar provisionamento
+
+                </button>
+
+            </div>
+
+        </div>
+
+        } @else if (!provisioningSuccess()) {
+
+        <div class="provisioning-actions">
+
+            <button type="button" class="sf-button sf-button--primary" [disabled]="provisioning()"
+                (click)="requestProvisioning()">
+
+                {{
+                provisioning()
+                ? 'Provisionando...'
+                : 'Provisionar acesso'
+                }}
+
+            </button>
+
+        </div>
+
+        }
+
+    </section>
+
+    }
+
+</section>
