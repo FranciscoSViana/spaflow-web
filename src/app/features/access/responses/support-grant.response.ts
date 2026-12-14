@@ -2,6 +2,10 @@ import {
     SupportGrant
 } from '../models/support-grant.model';
 
+import {
+    SupportGrantPermissionCatalog
+} from '../models/support-grant-permission.model';
+
 export interface SupportGrantPageResponse {
 
     readonly content: readonly SupportGrant[];
@@ -14,3 +18,6 @@ export interface SupportGrantPageResponse {
 
     readonly totalPages: number;
 }
+
+export type SupportGrantPermissionCatalogResponse =
+    SupportGrantPermissionCatalog;

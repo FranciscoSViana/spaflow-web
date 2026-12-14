@@ -1,0 +1,138 @@
+<section class="tenant-summary" aria-labelledby="tenant-summary-title">
+
+    <header class="summary-header">
+
+        <div>
+
+            <h2 id="tenant-summary-title">
+                Situação dos estabelecimentos
+            </h2>
+
+            <p>
+                Distribuição por estado operacional.
+            </p>
+
+        </div>
+
+        <button type="button" [disabled]="loading() || !sessionValid()" (click)="reload()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (!sessionValid()) {
+
+    <p role="alert">
+
+        Sessão administrativa indisponível.
+
+    </p>
+
+    } @else {
+
+    @if (loading()) {
+
+    <p role="status" aria-live="polite">
+
+        Consultando estabelecimentos...
+
+    </p>
+    }
+
+    @if (error(); as message) {
+
+    <p class="summary-error" role="alert">
+
+        {{ message }}
+
+    </p>
+    }
+
+    @if (summary(); as data) {
+
+    <div class="summary-total">
+
+        <strong>
+            {{ data.total | number:'1.0-0' }}
+        </strong>
+
+        <span>
+            Estabelecimentos cadastrados
+        </span>
+
+    </div>
+
+    @if (data.total > 0) {
+
+    <div class="distribution-bar" aria-hidden="true">
+
+        @for (
+        indicator of indicators();
+        track indicator.status
+        ) {
+
+        <div [class]="indicator.status" [style.width.%]="indicator.percentage">
+
+        </div>
+        }
+
+    </div>
+    }
+
+    <div class="summary-indicators">
+
+        @for (
+        indicator of indicators();
+        track indicator.status
+        ) {
+
+        <article class="summary-indicator">
+
+            <span class="status-marker" [ngClass]="indicator.status" aria-hidden="true">
+
+            </span>
+
+            <span>
+                {{ indicator.label }}
+            </span>
+
+            <strong>
+                {{ indicator.value | number:'1.0-0' }}
+            </strong>
+
+            <span class="percentage">
+
+                {{
+                indicator.percentage
+                | number:'1.1-1'
+                }}%
+
+            </span>
+
+        </article>
+        }
+
+    </div>
+
+    }
+
+    <footer class="summary-footer">
+
+        <a routerLink="/platform/tenants">
+
+            Gerenciar estabelecimentos
+
+        </a>
+
+        <a routerLink="/platform/audit">
+
+            Consultar auditoria global
+
+        </a>
+
+    </footer>
+    }
+
+</section>

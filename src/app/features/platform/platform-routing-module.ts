@@ -1,6 +1,4 @@
-import {
-  NgModule
-} from '@angular/core';
+import { NgModule } from '@angular/core';
 
 import {
   RouterModule,
@@ -63,6 +61,10 @@ import {
   PlatformSupportGrantListComponent
 } from './access/platform-support-grant-list/platform-support-grant-list.component';
 
+import {
+  PlatformAuditComponent
+} from './monitoring/components/platform-audit/platform-audit.component';
+
 const routes: Routes = [
 
   {
@@ -70,101 +72,152 @@ const routes: Routes = [
     pathMatch: 'full',
     redirectTo: 'overview'
   },
+
   {
     path: 'overview',
     component: Overview,
     title: 'Plataforma | SpaFlow'
   },
+
   {
-    path: 'access',
+    path: 'audit',
+    component: PlatformAuditComponent,
+
     canActivate: [
       roleGuard
     ],
+
+    data: {
+
+      context: 'PLATFORM',
+
+      authenticationContext: 'PLATFORM',
+
+      roles: ['PLATFORM_OWNER']
+    },
+
+    title: 'Auditoria global | SpaFlow'
+  },
+
+  {
+    path: 'access',
+
+    canActivate: [
+      roleGuard
+    ],
+
     canActivateChild: [
       roleGuard
     ],
+
     data: {
+
       context: 'PLATFORM',
+
       roles: ['PLATFORM_OWNER']
     },
+
     children: [
+
       {
         path: '',
         pathMatch: 'full',
         component: AccessOverviewComponent,
         title: 'Gestão de acessos | SpaFlow'
       },
+
       {
         path: 'users',
         component: PlatformUserListComponent,
         title: 'Usuários globais | SpaFlow'
       },
+
       {
         path: 'roles',
         component: PlatformRoleListComponent,
         title: 'Papéis globais | SpaFlow'
       },
+
       {
         path: 'permissions',
         component: PlatformPermissionListComponent,
         title: 'Permissões globais | SpaFlow'
       },
+
       {
         path: 'support-grants',
         component: PlatformSupportGrantListComponent,
+
         canDeactivate: [
           accessPendingOperationGuard
         ],
+
         title: 'Acessos de suporte | SpaFlow'
       }
     ]
   },
+
   {
     path: 'tenants',
     component: TenantList,
     title: 'Estabelecimentos | SpaFlow'
   },
+
   {
     path: 'tenants/new',
     component: TenantCreate,
     title: 'Novo estabelecimento | SpaFlow'
   },
+
   {
     path: 'tenants/:tenantId/settings',
     component: TenantSettings,
     title: 'Configurações do estabelecimento | SpaFlow'
   },
+
   {
     path: 'tenants/:tenantId/booking-policy',
     component: TenantBookingPolicy,
     title: 'Política de agendamento | SpaFlow'
   },
+
   {
     path: 'tenants/:tenantId/domains',
     component: TenantDomains,
     title: 'Domínios personalizados | SpaFlow'
   },
+
   {
     path: 'tenants/:tenantId/access',
+
     canActivate: [
       roleGuard
     ],
+
     canActivateChild: [
       roleGuard
     ],
+
     runGuardsAndResolvers: 'always',
+
     data: {
+
       context: 'PLATFORM',
+
       authenticationContext: 'PLATFORM',
+
       roles: ['PLATFORM_OWNER']
     },
+
     loadChildren: () =>
+
       import(
         '../access/tenant-access/tenant-access-module'
       ).then(
         module => module.TenantAccessModule
       )
   },
+
   {
     path: 'tenants/:tenantId',
     component: TenantDetail,
@@ -173,10 +226,14 @@ const routes: Routes = [
 ];
 
 @NgModule({
+
   imports: [
+
     RouterModule.forChild(routes)
   ],
+
   exports: [
+
     RouterModule
   ]
 })

@@ -21,13 +21,19 @@ import {
 
 import {
     Observable,
-    Subscription
+    Subscription,
+    take
 } from 'rxjs';
 
 import {
     SupportGrant,
     SupportGrantStatus
 } from '../../../access/models/support-grant.model';
+
+import {
+    MAX_SUPPORT_GRANT_PERMISSIONS,
+    SupportGrantPermissionCatalog
+} from '../../../access/models/support-grant-permission.model';
 
 import {
     CreateSupportGrantRequest,
@@ -47,8 +53,14 @@ import {
 } from '../../../access/validators/access-request.validator';
 
 import {
+    isCreatedSupportGrantResponse,
     normalizeCreateSupportGrantRequest
 } from '../../../access/validators/support-grant.validator';
+
+import {
+    isSupportGrantSelectionAllowed,
+    normalizeSupportGrantPermissionCatalog
+} from '../../../access/validators/support-grant-permission.validator';
 
 import {
     PlatformAccessSessionService,
@@ -69,17 +81,15 @@ type SupportOperation =
         readonly grant: SupportGrant;
     };
 
-type SupportOperationResponse =
-    SupportGrant | void;
-
-type SupportReconciliationResponse =
-    SupportGrant | SupportGrantPageResponse;
-
 interface SupportConfirmation {
-
     readonly session: PlatformAccessSessionSnapshot;
-
     readonly operation: SupportOperation;
+}
+
+interface SupportReconciliation {
+    readonly confirmation: SupportConfirmation;
+    readonly startedAt: number;
+    readonly grantId: string | null;
 }
 
 @Component({
@@ -91,14 +101,13 @@ interface SupportConfirmation {
 export class PlatformSupportGrantListComponent
     implements OnInit {
 
-    private readonly service =
-        inject(SupportGrantService);
+    private readonly service = inject(SupportGrantService);
 
-    private readonly sessions =
-        inject(PlatformAccessSessionService);
+    private readonly sessions = inject(
+        PlatformAccessSessionService
+    );
 
-    private readonly destroyRef =
-        inject(DestroyRef);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly session =
         signal<PlatformAccessSessionSnapshot | null>(null);
@@ -107,11 +116,17 @@ export class PlatformSupportGrantListComponent
 
     private writeSubscription?: Subscription;
 
+    private catalogSubscription?: Subscription;
+
     private revision = 0;
+
+    private catalogRevision = 0;
+
+    private initialized = false;
 
     private destroyed = false;
 
-    private initialized = false;
+    private reconciliation: SupportReconciliation | null = null;
 
     readonly loading = signal(false);
 
@@ -121,15 +136,30 @@ export class PlatformSupportGrantListComponent
 
     readonly creating = signal(false);
 
+    readonly catalogLoading = signal(false);
+
+    readonly catalogError = signal<string | null>(null);
+
     readonly error = signal<string | null>(null);
 
     readonly success = signal<string | null>(null);
+
+    readonly catalog =
+        signal<SupportGrantPermissionCatalog>([]);
+
+    readonly selectedPermissionCodes =
+        signal<readonly string[]>([]);
 
     readonly result =
         signal<SupportGrantPageResponse | null>(null);
 
     readonly confirmation =
         signal<SupportConfirmation | null>(null);
+
+    readonly reconciledGrant =
+        signal<SupportGrant | null>(null);
+
+    readonly maxPermissions = MAX_SUPPORT_GRANT_PERMISSIONS;
 
     readonly page = signal(0);
 
@@ -147,27 +177,22 @@ export class PlatformSupportGrantListComponent
             nonNullable: true
         }),
 
-        status: new FormControl<
-            SupportGrantStatus | ''
-        >('', {
-            nonNullable: true
-        })
+        status: new FormControl<SupportGrantStatus | ''>(
+            '',
+            { nonNullable: true }
+        )
     });
 
     readonly createForm = new FormGroup({
 
         userId: new FormControl('', {
             nonNullable: true,
-            validators: [
-                Validators.required
-            ]
+            validators: [Validators.required]
         }),
 
         tenantId: new FormControl('', {
             nonNullable: true,
-            validators: [
-                Validators.required
-            ]
+            validators: [Validators.required]
         }),
 
         durationHours: new FormControl(2, {
@@ -193,20 +218,14 @@ export class PlatformSupportGrantListComponent
         size: 20
     };
 
-    private reconciliationQuery:
-        SupportGrantQueryRequest | null = null;
-
-    private reconciliationGrantId:
-        string | null = null;
-
     readonly sessionValid = computed(() =>
-        this.sessions.isCurrent(
-            this.session()
-        )
+        this.sessions.isCurrent(this.session())
     );
 
     readonly grants = computed(() =>
-        this.result()?.content ?? []
+        this.sessionValid()
+            ? this.result()?.content ?? []
+            : []
     );
 
     readonly totalElements = computed(() =>
@@ -224,9 +243,25 @@ export class PlatformSupportGrantListComponent
         || !this.sessionValid()
     );
 
+    readonly catalogAvailable = computed(() =>
+        this.sessionValid()
+        && !this.catalogLoading()
+        && this.catalogError() === null
+        && this.catalog().length > 0
+    );
+
+    readonly selectionValid = computed(() =>
+        this.catalogAvailable()
+        && isSupportGrantSelectionAllowed(
+            this.selectedPermissionCodes(),
+            this.catalog()
+        )
+    );
+
     readonly canCreate = computed(() =>
         !this.locked()
         && !this.uncertain()
+        && this.catalogAvailable()
     );
 
     readonly canPrevious = computed(() =>
@@ -249,23 +284,23 @@ export class PlatformSupportGrantListComponent
 
             untracked(() => {
 
-                if (!this.initialized) {
+                if (this.destroyed) {
                     return;
                 }
 
-                if (
-                    this.sessions.isCurrent(
-                        this.session()
-                    )
-                ) {
+                const previous = this.session();
+
+                if (this.sameSnapshot(previous, current)) {
                     return;
                 }
 
                 this.invalidateSession();
 
-                if (current) {
-                    this.session.set(current);
+                this.session.set(current);
+
+                if (this.initialized && current) {
                     this.load();
+                    this.loadCatalog();
                 }
             });
         });
@@ -273,29 +308,31 @@ export class PlatformSupportGrantListComponent
         effect(() => {
 
             const disabled =
-                this.locked()
-                || this.uncertain();
+                this.locked() || this.uncertain();
 
-            if (disabled) {
+            untracked(() => {
 
-                this.createForm.disable({
-                    emitEvent: false
-                });
+                if (disabled) {
 
-                this.filters.disable({
-                    emitEvent: false
-                });
+                    this.filters.disable({
+                        emitEvent: false
+                    });
 
-            } else {
+                    this.createForm.disable({
+                        emitEvent: false
+                    });
 
-                this.createForm.enable({
-                    emitEvent: false
-                });
+                } else {
 
-                this.filters.enable({
-                    emitEvent: false
-                });
-            }
+                    this.filters.enable({
+                        emitEvent: false
+                    });
+
+                    this.createForm.enable({
+                        emitEvent: false
+                    });
+                }
+            });
         });
 
         this.destroyRef.onDestroy(() => {
@@ -308,30 +345,27 @@ export class PlatformSupportGrantListComponent
 
     ngOnInit(): void {
 
-        this.session.set(
-            this.sessions.capture()
-        );
-
-        this.initialized = true;
-
-        if (!this.sessionValid()) {
-
-            this.error.set(
-                'Sessão administrativa indisponível.'
-            );
-
+        if (this.initialized) {
             return;
         }
 
-        this.load();
+        this.initialized = true;
+
+        const current = this.sessions.capture();
+
+        this.session.set(current);
+
+        if (current) {
+
+            this.load();
+
+            this.loadCatalog();
+        }
     }
 
     reload(): void {
 
-        if (
-            this.locked()
-            || !this.sessionValid()
-        ) {
+        if (this.locked()) {
             return;
         }
 
@@ -342,26 +376,104 @@ export class PlatformSupportGrantListComponent
             return;
         }
 
+        this.error.set(null);
+
+        this.success.set(null);
+
         this.load();
+
+        this.loadCatalog();
     }
 
-    applyFilters(): void {
+    retryCatalog(): void {
 
         if (
-            this.locked()
-            || this.uncertain()
+            !this.sessionValid()
+            || this.catalogLoading()
+            || this.executing()
+            || this.confirmation() !== null
         ) {
             return;
         }
 
-        const values =
-            this.filters.getRawValue();
+        this.loadCatalog();
+    }
 
-        const userId =
-            values.userId.trim();
+    isPermissionSelected(code: string): boolean {
 
-        const tenantId =
-            values.tenantId.trim();
+        return this.selectedPermissionCodes().includes(code);
+    }
+
+    permissionDescription(code: string): string {
+
+        return this.catalog()
+            .find(permission => permission.code === code)
+            ?.description ?? code;
+    }
+
+    canTogglePermission(code: string): boolean {
+
+        if (
+            !this.creating()
+            || !this.canCreate()
+            || !this.catalog().some(
+                permission => permission.code === code
+            )
+        ) {
+            return false;
+        }
+
+        return this.isPermissionSelected(code)
+            || this.selectedPermissionCodes().length
+            < this.maxPermissions;
+    }
+
+    togglePermission(
+        code: string,
+        selected: boolean
+    ): void {
+
+        if (!this.canTogglePermission(code)) {
+            return;
+        }
+
+        const current = this.selectedPermissionCodes();
+
+        if (selected && !current.includes(code)) {
+
+            this.selectedPermissionCodes.set(
+                Object.freeze([...current, code].sort())
+            );
+
+        } else if (!selected) {
+
+            this.selectedPermissionCodes.set(
+                Object.freeze(
+                    current.filter(value => value !== code)
+                )
+            );
+        }
+    }
+
+    clearPermissionSelection(): void {
+
+        if (!this.locked() && !this.uncertain()) {
+
+            this.selectedPermissionCodes.set([]);
+        }
+    }
+
+    applyFilters(): void {
+
+        if (this.locked() || this.uncertain()) {
+            return;
+        }
+
+        const values = this.filters.getRawValue();
+
+        const userId = values.userId.trim();
+
+        const tenantId = values.tenantId.trim();
 
         if (
             (userId && !isAccessUuid(userId))
@@ -369,40 +481,36 @@ export class PlatformSupportGrantListComponent
         ) {
 
             this.error.set(
-                'Informe identificadores UUID válidos.'
+                'Informe identificadores UUID válidos nos filtros.'
             );
 
             return;
         }
 
-        this.page.set(0);
-
         this.activeQuery = {
             page: 0,
             size: this.size(),
-
-            ...(userId ? {
-                userId: userId.toLowerCase()
-            } : {}),
-
-            ...(tenantId ? {
-                tenantId: tenantId.toLowerCase()
-            } : {}),
-
-            ...(values.status ? {
-                status: values.status
-            } : {})
+            ...(userId
+                ? { userId: userId.toLowerCase() }
+                : {}),
+            ...(tenantId
+                ? { tenantId: tenantId.toLowerCase() }
+                : {}),
+            ...(values.status
+                ? { status: values.status }
+                : {})
         };
+
+        this.page.set(0);
+
+        this.error.set(null);
 
         this.load();
     }
 
     clearFilters(): void {
 
-        if (
-            this.locked()
-            || this.uncertain()
-        ) {
+        if (this.locked() || this.uncertain()) {
             return;
         }
 
@@ -439,10 +547,7 @@ export class PlatformSupportGrantListComponent
 
     changePageSize(value: string): void {
 
-        if (
-            this.locked()
-            || this.uncertain()
-        ) {
+        if (this.locked() || this.uncertain()) {
             return;
         }
 
@@ -465,74 +570,75 @@ export class PlatformSupportGrantListComponent
             return;
         }
 
-        this.success.set(null);
+        this.resetCreateForm();
 
         this.error.set(null);
+
+        this.success.set(null);
 
         this.creating.set(true);
     }
 
     closeCreate(): void {
 
-        if (
-            this.executing()
-            || this.confirmation()
-        ) {
+        if (this.locked() || this.uncertain()) {
             return;
         }
 
-        this.creating.set(false);
-
         this.resetCreateForm();
+
+        this.creating.set(false);
     }
 
     prepareCreate(): void {
 
-        if (
-            !this.canCreate()
-            || !this.creating()
-        ) {
+        if (!this.creating() || !this.canCreate()) {
             return;
         }
 
         this.createForm.markAllAsTouched();
 
-        if (this.createForm.invalid) {
-            return;
-        }
+        const values = this.createForm.getRawValue();
 
         const session = this.session();
 
-        if (!session) {
+        if (!session || !this.sessions.isCurrent(session)) {
             return;
         }
 
-        const values =
-            this.createForm.getRawValue();
-
         if (
-            !Number.isInteger(values.durationHours)
+            this.createForm.invalid
+            || !isAccessUuid(values.userId.trim())
+            || !isAccessUuid(values.tenantId.trim())
+            || !Number.isInteger(values.durationHours)
             || values.durationHours < 1
             || values.durationHours > 24
         ) {
 
             this.error.set(
-                'Informe uma validade entre 1 e 24 horas.'
+                'Verifique os identificadores, a duração e a justificativa.'
             );
 
             return;
         }
 
-        const userId =
-            values.userId.trim();
-
         if (
-            userId.toLowerCase()
-            === session.userId.toLowerCase()
+            this.sessions.isCurrentUser(
+                values.userId.trim()
+            )
         ) {
 
             this.error.set(
-                'Não é permitido conceder suporte a si mesmo.'
+                'Não é permitido conceder acesso de suporte a si mesmo.'
+            );
+
+            return;
+        }
+
+        if (!this.selectionValid()) {
+
+            this.error.set(
+                'Selecione entre 1 e 50 permissões disponíveis no catálogo.'
             );
 
             return;
@@ -542,42 +648,40 @@ export class PlatformSupportGrantListComponent
 
             const now = Date.now();
 
-            const request =
-                normalizeCreateSupportGrantRequest({
+            const request = normalizeCreateSupportGrantRequest({
 
-                    userId,
+                userId: values.userId.trim(),
 
-                    tenantId:
-                        values.tenantId.trim(),
+                tenantId: values.tenantId.trim(),
 
-                    reason:
-                        values.reason,
+                reason: values.reason.trim(),
 
-                    expiresAt:
-                        new Date(
-                            now
-                            + values.durationHours
-                            * 60
-                            * 60
-                            * 1000
-                        ).toISOString()
+                expiresAt: new Date(
+                    now + values.durationHours * 3_600_000
+                ).toISOString(),
 
-                }, now);
+                permissionCodes: this.selectedPermissionCodes()
+
+            }, now);
 
             this.error.set(null);
 
-            this.confirmation.set({
-                session,
-                operation: {
-                    type: 'CREATE',
-                    request
-                }
-            });
+            this.confirmation.set(
+                Object.freeze({
+
+                    session: Object.freeze({ ...session }),
+
+                    operation: Object.freeze({
+                        type: 'CREATE' as const,
+                        request
+                    })
+                })
+            );
 
         } catch {
 
             this.error.set(
-                'Verifique os dados da concessão.'
+                'Os dados da concessão são inválidos.'
             );
         }
     }
@@ -587,26 +691,31 @@ export class PlatformSupportGrantListComponent
         return !this.locked()
             && !this.uncertain()
             && grant.status === 'ACTIVE'
+            && grant.revokedAt === null
             && Date.parse(grant.expiresAt) > Date.now()
             && this.grants().some(
-                item => item.id === grant.id
+                current => current.id === grant.id
+                    && current.status === 'ACTIVE'
             );
     }
 
     prepareRevoke(grant: SupportGrant): void {
 
+        if (!this.canRevoke(grant)) {
+            return;
+        }
+
         const session = this.session();
 
-        const currentGrant =
-            this.grants().find(
-                item => item.id === grant.id
-            );
+        if (!session || !this.sessions.isCurrent(session)) {
+            return;
+        }
 
-        if (
-            !session
-            || !currentGrant
-            || !this.canRevoke(currentGrant)
-        ) {
+        const current = this.grants().find(
+            value => value.id === grant.id
+        );
+
+        if (!current) {
             return;
         }
 
@@ -614,45 +723,71 @@ export class PlatformSupportGrantListComponent
 
         this.success.set(null);
 
-        this.confirmation.set({
-            session,
-            operation: {
-                type: 'REVOKE',
-                grant: currentGrant
-            }
-        });
+        this.confirmation.set(
+            Object.freeze({
+
+                session: Object.freeze({ ...session }),
+
+                operation: Object.freeze({
+
+                    type: 'REVOKE' as const,
+
+                    grant: Object.freeze({
+                        ...current,
+                        permissionCodes: Object.freeze(
+                            [...current.permissionCodes]
+                        )
+                    })
+                })
+            })
+        );
     }
 
     cancelConfirmation(): void {
 
-        if (this.executing()) {
-            return;
-        }
+        if (!this.executing()) {
 
-        this.confirmation.set(null);
+            this.confirmation.set(null);
+        }
     }
 
     confirmOperation(): void {
 
-        const confirmation =
-            this.confirmation();
+        const confirmation = this.confirmation();
 
         if (
             !confirmation
             || this.executing()
             || this.loading()
             || this.uncertain()
-            || !this.sessions.isCurrent(
-                confirmation.session
-            )
+            || !this.sessions.isCurrent(confirmation.session)
         ) {
             return;
         }
 
-        const operation =
-            confirmation.operation;
+        const operation = confirmation.operation;
 
         if (operation.type === 'CREATE') {
+
+            if (
+                !this.catalogAvailable()
+                || !isSupportGrantSelectionAllowed(
+                    operation.request.permissionCodes,
+                    this.catalog()
+                )
+                || this.sessions.isCurrentUser(
+                    operation.request.userId
+                )
+            ) {
+
+                this.confirmation.set(null);
+
+                this.error.set(
+                    'A concessão não corresponde mais ao catálogo ou à sessão atual.'
+                );
+
+                return;
+            }
 
             try {
 
@@ -665,66 +800,58 @@ export class PlatformSupportGrantListComponent
                 this.confirmation.set(null);
 
                 this.error.set(
-                    'A validade informada não é mais válida.'
+                    'A concessão expirou ou possui dados inválidos. Revise os dados.'
                 );
 
                 return;
             }
 
-            this.reconciliationQuery = {
-                page: 0,
-                size: 100,
-                userId: operation.request.userId,
-                tenantId: operation.request.tenantId
-            };
+        } else if (
 
-            this.reconciliationGrantId = null;
+            operation.grant.status !== 'ACTIVE'
+            || operation.grant.revokedAt !== null
+            || Date.parse(operation.grant.expiresAt)
+            <= Date.now()
 
-        } else {
+        ) {
 
-            const grant = this.grants().find(
-                item => item.id === operation.grant.id
+            this.confirmation.set(null);
+
+            this.error.set(
+                'Esta concessão não está mais ativa.'
             );
 
-            if (
-                !grant
-                || grant.status !== 'ACTIVE'
-                || Date.parse(grant.expiresAt) <= Date.now()
-            ) {
+            this.load();
 
-                this.confirmation.set(null);
-
-                this.error.set(
-                    'A concessão não está mais disponível para revogação.'
-                );
-
-                this.load();
-
-                return;
-            }
-
-            this.reconciliationQuery = null;
-
-            this.reconciliationGrantId =
-                operation.grant.id;
+            return;
         }
-
-        this.executing.set(true);
 
         this.error.set(null);
 
         this.success.set(null);
 
+        this.reconciledGrant.set(null);
+
+        this.executing.set(true);
+
+        this.confirmation.set(null);
+
+        this.reconciliation = {
+
+            confirmation,
+
+            startedAt: Date.now(),
+
+            grantId: operation.type === 'REVOKE'
+                ? operation.grant.id
+                : null
+        };
+
         const revision = ++this.revision;
 
-        /*
-         * Um único Observable com tipo de união.
-         *
-         * Evita a incompatibilidade entre as
-         * assinaturas de subscribe() de
-         * Observable<SupportGrant> e Observable<void>.
-         */
-        const request$: Observable<SupportOperationResponse> =
+        const session = confirmation.session;
+
+        const request$: Observable<SupportGrant | void> =
             operation.type === 'CREATE'
 
                 ? this.service.create(
@@ -737,70 +864,73 @@ export class PlatformSupportGrantListComponent
                     operation.grant.id
                 );
 
-        this.writeSubscription =
-            request$.subscribe({
+        this.writeSubscription = request$
+            .pipe(take(1))
+            .subscribe({
 
-                next: () => {
+                next: response => {
 
-                    if (
-                        !this.isCurrent(
-                            revision,
-                            confirmation.session
-                        )
-                    ) {
+                    if (!this.isCurrent(revision, session)) {
                         return;
                     }
 
                     this.executing.set(false);
 
-                    this.confirmation.set(null);
-
-                    this.creating.set(false);
-
-                    this.resetCreateForm();
-
                     this.uncertain.set(true);
 
-                    this.success.set(
-                        operation.type === 'CREATE'
-                            ? 'Concessão registrada.'
-                            : 'Concessão revogada.'
-                    );
+                    if (operation.type === 'CREATE') {
+
+                        if (
+                            !isCreatedSupportGrantResponse(
+                                response,
+                                operation.request
+                            )
+                            || response.grantedBy.toLowerCase()
+                            !== session.userId.toLowerCase()
+                        ) {
+
+                            this.error.set(
+                                'A resposta da criação não corresponde à operação solicitada.'
+                            );
+
+                            this.reconcile();
+
+                            return;
+                        }
+
+                        if (this.reconciliation) {
+
+                            this.reconciliation = {
+                                ...this.reconciliation,
+                                grantId: response.id
+                            };
+                        }
+
+                        this.resetCreateForm();
+
+                        this.creating.set(false);
+                    }
 
                     this.reconcile();
                 },
 
                 error: (error: unknown) => {
 
-                    if (
-                        !this.isCurrent(
-                            revision,
-                            confirmation.session
-                        )
-                    ) {
+                    if (!this.isCurrent(revision, session)) {
                         return;
                     }
 
                     this.executing.set(false);
 
-                    this.confirmation.set(null);
-
-                    if (
-                        this.isUncertainError(error)
-                        || (
-                            error instanceof HttpErrorResponse
-                            && (
-                                error.status === 404
-                                || error.status === 409
-                            )
-                        )
-                    ) {
+                    if (this.isUncertainError(error)) {
 
                         this.uncertain.set(true);
 
                         this.error.set(
-                            'O estado da concessão precisa ser consultado antes de outra operação.'
+                            'Não foi possível confirmar o resultado. A operação não será reenviada automaticamente.'
                         );
+
+                        this.reconcile();
 
                         return;
                     }
@@ -808,17 +938,13 @@ export class PlatformSupportGrantListComponent
                     this.clearReconciliation();
 
                     this.error.set(
-                        resolvePlatformHttpError(
-                            error
-                        ).message
+                        resolvePlatformHttpError(error).message
                     );
                 }
             });
     }
 
-    statusLabel(
-        status: SupportGrantStatus
-    ): string {
+    statusLabel(status: SupportGrantStatus): string {
 
         switch (status) {
 
@@ -833,44 +959,39 @@ export class PlatformSupportGrantListComponent
         }
     }
 
-    private load(): void {
+    private loadCatalog(): void {
 
         const session = this.session();
 
         if (
             !session
-            || !this.sessionValid()
-            || this.executing()
+            || !this.sessions.isCurrent(session)
+            || this.destroyed
         ) {
             return;
         }
 
-        this.readSubscription?.unsubscribe();
+        const revision = ++this.catalogRevision;
 
-        const revision = ++this.revision;
+        this.catalogSubscription?.unsubscribe();
 
-        this.loading.set(true);
+        this.catalogLoading.set(true);
 
-        this.error.set(null);
+        this.catalogError.set(null);
 
-        this.result.set(null);
+        this.catalog.set([]);
 
-        const query: SupportGrantQueryRequest = {
-            ...this.activeQuery,
-            page: this.page(),
-            size: this.size()
-        };
+        this.selectedPermissionCodes.set([]);
 
-        this.readSubscription =
-            this.service.findAll(
-                this.sessions.context,
-                query
-            ).subscribe({
+        this.catalogSubscription = this.service
+            .findAllowedPermissions(this.sessions.context)
+            .pipe(take(1))
+            .subscribe({
 
-                next: (response: SupportGrantPageResponse) => {
+                next: response => {
 
                     if (
-                        !this.isCurrent(
+                        !this.isCurrentCatalog(
                             revision,
                             session
                         )
@@ -878,25 +999,105 @@ export class PlatformSupportGrantListComponent
                         return;
                     }
 
-                    this.loading.set(false);
+                    try {
+
+                        const catalog =
+                            normalizeSupportGrantPermissionCatalog(
+                                response
+                            );
+
+                        this.catalog.set(catalog);
+
+                    } catch {
+
+                        this.catalog.set([]);
+
+                        this.catalogError.set(
+                            'O catálogo de permissões recebido é inválido.'
+                        );
+                    }
+
+                    this.catalogLoading.set(false);
+                },
+
+                error: (error: unknown) => {
 
                     if (
-                        response.totalPages > 0
-                        && query.page >= response.totalPages
+                        !this.isCurrentCatalog(
+                            revision,
+                            session
+                        )
                     ) {
+                        return;
+                    }
 
-                        this.page.set(
-                            response.totalPages - 1
-                        );
+                    this.catalogLoading.set(false);
+
+                    this.catalog.set([]);
+
+                    this.selectedPermissionCodes.set([]);
+
+                    this.catalogError.set(
+                        resolvePlatformHttpError(error).message
+                    );
+                }
+            });
+    }
+
+    private load(): void {
+
+        const session = this.session();
+
+        if (
+            !session
+            || !this.sessions.isCurrent(session)
+            || this.destroyed
+        ) {
+            return;
+        }
+
+        const revision = ++this.revision;
+
+        this.readSubscription?.unsubscribe();
+
+        this.loading.set(true);
+
+        this.result.set(null);
+
+        const query: SupportGrantQueryRequest = {
+
+            ...this.activeQuery,
+
+            page: this.page(),
+
+            size: this.size()
+        };
+
+        this.readSubscription = this.service
+            .findAll(this.sessions.context, query)
+            .pipe(take(1))
+            .subscribe({
+
+                next: response => {
+
+                    if (!this.isCurrent(revision, session)) {
+                        return;
+                    }
+
+                    this.loading.set(false);
+
+                    const lastPage = Math.max(
+                        0,
+                        response.totalPages - 1
+                    );
+
+                    if (query.page > lastPage) {
+
+                        this.page.set(lastPage);
 
                         this.load();
 
                         return;
-                    }
-
-                    if (response.totalPages === 0) {
-
-                        this.page.set(0);
                     }
 
                     this.result.set(response);
@@ -904,21 +1105,16 @@ export class PlatformSupportGrantListComponent
 
                 error: (error: unknown) => {
 
-                    if (
-                        !this.isCurrent(
-                            revision,
-                            session
-                        )
-                    ) {
+                    if (!this.isCurrent(revision, session)) {
                         return;
                     }
 
                     this.loading.set(false);
 
+                    this.result.set(null);
+
                     this.error.set(
-                        resolvePlatformHttpError(
-                            error
-                        ).message
+                        resolvePlatformHttpError(error).message
                     );
                 }
             });
@@ -926,98 +1122,117 @@ export class PlatformSupportGrantListComponent
 
     private reconcile(): void {
 
-        const session = this.session();
+        const pending = this.reconciliation;
 
         if (
-            !session
-            || !this.sessionValid()
-            || this.executing()
+            !pending
+            || !this.sessions.isCurrent(
+                pending.confirmation.session
+            )
+            || this.destroyed
         ) {
             return;
         }
 
-        this.readSubscription?.unsubscribe();
+        const session = pending.confirmation.session;
+
+        const operation = pending.confirmation.operation;
 
         const revision = ++this.revision;
 
+        this.readSubscription?.unsubscribe();
+
         this.loading.set(true);
 
-        /*
-         * Um único Observable com tipo de união.
-         *
-         * O resultado pode representar uma concessão
-         * individual ou uma página de concessões.
-         */
-        const request$:
-            Observable<SupportReconciliationResponse> | null =
+        this.uncertain.set(true);
 
-            this.reconciliationGrantId
+        const response$: Observable<
+            SupportGrant | SupportGrantPageResponse
+        > = pending.grantId
 
                 ? this.service.findById(
                     this.sessions.context,
-                    this.reconciliationGrantId
+                    pending.grantId
                 )
 
-                : this.reconciliationQuery
-
-                    ? this.service.findAll(
-                        this.sessions.context,
-                        this.reconciliationQuery
-                    )
-
-                    : null;
-
-        if (!request$) {
-
-            this.loading.set(false);
-
-            this.error.set(
-                'Não foi possível identificar a operação pendente.'
-            );
-
-            return;
-        }
-
-        this.readSubscription =
-            request$.subscribe({
-
-                next: (response: SupportReconciliationResponse) => {
-
-                    if (
-                        !this.isCurrent(
-                            revision,
-                            session
-                        )
-                    ) {
-                        return;
+                : this.service.findAll(
+                    this.sessions.context,
+                    {
+                        page: 0,
+                        size: 100,
+                        ...(operation.type === 'CREATE'
+                            ? {
+                                userId: operation.request.userId,
+                                tenantId: operation.request.tenantId
+                            }
+                            : {})
                     }
+                );
 
-                    /*
-                     * Uma consulta bem-sucedida atualiza
-                     * o estado conhecido, mas não comprova
-                     * que uma requisição anterior com timeout
-                     * deixou de executar no servidor.
-                     */
-                    if (
-                        'content' in response
-                        && response.totalPages > 1
-                    ) {
+        this.readSubscription = response$
+            .pipe(take(1))
+            .subscribe({
 
-                        this.loading.set(false);
+                next: response => {
 
-                        this.error.set(
-                            'O histórico possui mais registros. Verifique a concessão antes de repetir a operação.'
-                        );
-
+                    if (!this.isCurrent(revision, session)) {
                         return;
                     }
 
                     this.loading.set(false);
 
-                    if (!this.success()) {
+                    let candidates: readonly SupportGrant[];
+
+                    if ('content' in response) {
+
+                        if (response.totalPages > 1) {
+
+                            this.error.set(
+                                'Existem múltiplas páginas de histórico. Não foi possível reconciliar a operação com segurança.'
+                            );
+
+                            return;
+                        }
+
+                        candidates = response.content;
+
+                    } else {
+
+                        candidates = [response];
+                    }
+
+                    const matches = candidates.filter(
+                        grant => this.matchesReconciliation(
+                            pending,
+                            grant
+                        )
+                    );
+
+                    if (matches.length !== 1) {
 
                         this.error.set(
-                            'Estado consultado. Uma operação anterior ainda pode ter sido processada. Não repita automaticamente.'
+                            'Resultado ainda indeterminado. Consulte novamente antes de realizar outra alteração.'
+                        );
+
+                        return;
+                    }
+
+                    const grant = matches[0];
+
+                    this.reconciledGrant.set(grant);
+
+                    /*
+                     * Sem o ID retornado pela criação,
+                     * a correspondência de atributos não
+                     * comprova a identidade da operação.
+                     */
+                    if (
+                        operation.type === 'CREATE'
+                        && pending.grantId === null
+                    ) {
+
+                        this.error.set(
+                            'Foi encontrada uma concessão compatível, mas não é possível comprovar que pertence à solicitação original. Revise o histórico.'
                         );
 
                         return;
@@ -1025,33 +1240,77 @@ export class PlatformSupportGrantListComponent
 
                     this.clearReconciliation();
 
-                    this.uncertain.set(false);
+                    this.error.set(null);
+
+                    if (operation.type === 'CREATE') {
+
+                        this.resetCreateForm();
+
+                        this.creating.set(false);
+
+                        this.success.set(
+                            'Concessão criada e confirmada no servidor.'
+                        );
+
+                    } else {
+
+                        this.success.set(
+                            'Revogação confirmada no servidor.'
+                        );
+                    }
 
                     this.load();
                 },
 
                 error: (error: unknown) => {
 
-                    if (
-                        !this.isCurrent(
-                            revision,
-                            session
-                        )
-                    ) {
+                    if (!this.isCurrent(revision, session)) {
                         return;
                     }
 
                     this.loading.set(false);
 
-                    this.uncertain.set(true);
-
                     this.error.set(
-                        resolvePlatformHttpError(
-                            error
-                        ).message
+                        'Não foi possível reconciliar a operação. '
+                        + resolvePlatformHttpError(error).message
                     );
                 }
             });
+    }
+
+    private matchesReconciliation(
+        pending: SupportReconciliation,
+        grant: SupportGrant
+    ): boolean {
+
+        const operation = pending.confirmation.operation;
+
+        if (
+            pending.grantId
+            && grant.id.toLowerCase()
+            !== pending.grantId.toLowerCase()
+        ) {
+            return false;
+        }
+
+        if (operation.type === 'REVOKE') {
+
+            return grant.id.toLowerCase()
+                === operation.grant.id.toLowerCase()
+
+                && grant.status === 'REVOKED'
+
+                && grant.revokedAt !== null;
+        }
+
+        return isCreatedSupportGrantResponse(
+            grant,
+            operation.request
+        )
+
+            && grant.grantedBy.toLowerCase()
+            === pending.confirmation.session.userId
+                .toLowerCase();
     }
 
     private isCurrent(
@@ -1060,18 +1319,55 @@ export class PlatformSupportGrantListComponent
     ): boolean {
 
         return !this.destroyed
+
             && revision === this.revision
+
             && this.sessions.isCurrent(session);
     }
 
-    private isUncertainError(
-        error: unknown
+    private isCurrentCatalog(
+        revision: number,
+        session: PlatformAccessSessionSnapshot
     ): boolean {
 
-        return !(error instanceof HttpErrorResponse)
-            || error.status === 0
+        return !this.destroyed
+
+            && revision === this.catalogRevision
+
+            && this.sessions.isCurrent(session);
+    }
+
+    private sameSnapshot(
+        first: PlatformAccessSessionSnapshot | null,
+        second: PlatformAccessSessionSnapshot | null
+    ): boolean {
+
+        if (!first || !second) {
+
+            return first === second;
+        }
+
+        return first.userId === second.userId
+
+            && first.generation === second.generation;
+    }
+
+    private isUncertainError(error: unknown): boolean {
+
+        if (!(error instanceof HttpErrorResponse)) {
+            return true;
+        }
+
+        return error.status === 0
+
+            || error.status === 404
+
             || error.status === 408
+
+            || error.status === 409
+
             || error.status >= 500
+
             || (
                 error.status >= 200
                 && error.status < 300
@@ -1081,61 +1377,90 @@ export class PlatformSupportGrantListComponent
     private resetCreateForm(): void {
 
         this.createForm.reset({
+
             userId: '',
+
             tenantId: '',
+
             durationHours: 2,
+
             reason: ''
+
+        }, {
+            emitEvent: false
         });
+
+        this.selectedPermissionCodes.set([]);
     }
 
     private clearReconciliation(): void {
 
-        this.reconciliationQuery = null;
+        this.reconciliation = null;
 
-        this.reconciliationGrantId = null;
+        this.uncertain.set(false);
     }
 
     private cancelRequests(): void {
 
         ++this.revision;
 
+        ++this.catalogRevision;
+
         this.readSubscription?.unsubscribe();
 
         this.writeSubscription?.unsubscribe();
+
+        this.catalogSubscription?.unsubscribe();
+
+        this.readSubscription = undefined;
+
+        this.writeSubscription = undefined;
+
+        this.catalogSubscription = undefined;
     }
 
     private invalidateSession(): void {
 
         this.cancelRequests();
 
-        this.session.set(null);
+        this.loading.set(false);
+
+        this.executing.set(false);
+
+        this.creating.set(false);
+
+        this.catalogLoading.set(false);
+
+        this.catalogError.set(null);
+
+        this.catalog.set([]);
+
+        this.selectedPermissionCodes.set([]);
 
         this.result.set(null);
 
         this.confirmation.set(null);
 
-        this.loading.set(false);
+        this.reconciledGrant.set(null);
 
-        this.executing.set(false);
-
-        this.uncertain.set(false);
-
-        this.creating.set(false);
+        this.error.set(null);
 
         this.success.set(null);
-
-        this.error.set(
-            'A sessão administrativa foi alterada.'
-        );
 
         this.clearReconciliation();
 
         this.resetCreateForm();
 
         this.filters.reset({
+
             userId: '',
+
             tenantId: '',
+
             status: ''
+
+        }, {
+            emitEvent: false
         });
 
         this.page.set(0);

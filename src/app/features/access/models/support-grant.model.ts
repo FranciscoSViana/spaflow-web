@@ -25,6 +25,8 @@ export interface SupportGrant {
     readonly createdAt: string;
 
     readonly status: SupportGrantStatus;
+
+    readonly permissionCodes: readonly string[];
 }
 
 export const MAX_SUPPORT_GRANT_REASON_LENGTH = 500;

@@ -15,6 +15,8 @@ export interface CreateSupportGrantRequest {
     readonly reason: string;
 
     readonly expiresAt: string;
+
+    readonly permissionCodes: readonly string[];
 }
 
 export interface SupportGrantQueryRequest

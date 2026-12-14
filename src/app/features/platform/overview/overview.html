@@ -1,25 +1,220 @@
-<header class="sf-page-header">
+<section class="platform-dashboard" aria-labelledby="dashboard-title">
 
-    <span class="sf-eyebrow">
-        Administração SaaS
-    </span>
+    <header class="dashboard-header">
 
-    <h1>Visão geral da plataforma</h1>
+        <div>
 
-    <p>
-        Gerencie os estabelecimentos e usuários
-        da plataforma SpaFlow.
-    </p>
+            <span class="sf-eyebrow">
 
-</header>
+                Administração SaaS
 
-<section class="sf-card">
+            </span>
 
-    <h2>Estabelecimentos</h2>
+            <h1 id="dashboard-title">
 
-    <p class="sf-text-muted">
-        A gestão dos estabelecimentos será integrada
-        ao módulo de administração da plataforma.
-    </p>
+                Visão geral da plataforma
+
+            </h1>
+
+            <p class="sf-text-muted">
+
+                Acompanhe os indicadores administrativos
+                e de segurança do SpaFlow.
+
+            </p>
+
+        </div>
+
+        <button type="button" class="dashboard-refresh" [disabled]="loading() || !sessionValid()" (click)="reload()">
+
+            {{
+            loading()
+            ? 'Atualizando...'
+            : 'Atualizar indicadores'
+            }}
+
+        </button>
+
+    </header>
+
+    @if (!sessionValid()) {
+
+    <div class="dashboard-warning" role="alert">
+
+        Uma sessão válida de proprietário da plataforma
+        é necessária para consultar os indicadores.
+
+    </div>
+
+    } @else {
+
+    @if (loading()) {
+
+    <div class="dashboard-loading" role="status" aria-live="polite">
+
+        Carregando indicadores da plataforma...
+
+    </div>
+    }
+
+    @if (dashboard()) {
+
+    @if (hasErrors()) {
+
+    <div class="dashboard-warning" role="alert">
+
+        Não foi possível consultar todos os indicadores.
+        Os valores indisponíveis são representados por um traço.
+        Utilize a opção de atualização para tentar novamente.
+
+    </div>
+    }
+
+    <section aria-labelledby="indicators-title">
+
+        <h2 id="indicators-title">
+
+            Indicadores administrativos
+
+        </h2>
+
+        <div class="dashboard-grid">
+
+            @for (
+            card of cards();
+            track card.label
+            ) {
+
+            <article class="dashboard-card">
+
+                <span class="dashboard-label">
+
+                    {{ card.label }}
+
+                </span>
+
+                <strong class="dashboard-value">
+
+                    {{
+                    card.indicator.value === null
+                    ? '—'
+                    : (card.indicator.value | number:'1.0-0')
+                    }}
+
+                </strong>
+
+                <p>
+
+                    {{
+                    card.indicator.error
+                    ? 'Indicador indisponível'
+                    : card.description
+                    }}
+
+                </p>
+
+                <a [routerLink]="card.route">
+
+                    {{ card.action }}
+
+                </a>
+
+            </article>
+            }
+
+        </div>
+
+    </section>
+    }
+
+    <app-platform-tenant-summary>
+    </app-platform-tenant-summary>
+
+    <section aria-labelledby="shortcuts-title">
+
+        <h2 id="shortcuts-title">
+
+            Administração da plataforma
+
+        </h2>
+
+        <div class="dashboard-shortcuts">
+
+            <a class="dashboard-shortcut" routerLink="/platform/tenants">
+
+                <strong>
+                    Estabelecimentos
+                </strong>
+
+                <span>
+                    Gerenciar estabelecimentos cadastrados.
+                </span>
+
+            </a>
+
+            <a class="dashboard-shortcut" routerLink="/platform/tenants/new">
+
+                <strong>
+                    Novo estabelecimento
+                </strong>
+
+                <span>
+                    Cadastrar um estabelecimento na plataforma.
+                </span>
+
+            </a>
+
+            <a class="dashboard-shortcut" routerLink="/platform/access">
+
+                <strong>
+                    Gestão de acessos
+                </strong>
+
+                <span>
+                    Administrar usuários, papéis e permissões.
+                </span>
+
+            </a>
+
+            <a class="dashboard-shortcut" routerLink="/platform/access/support-grants">
+
+                <strong>
+                    Acessos de suporte
+                </strong>
+
+                <span>
+                    Gerenciar acessos temporários e granulares.
+                </span>
+
+            </a>
+
+            <a class="dashboard-shortcut" routerLink="/platform/audit">
+
+                <strong>
+                    Auditoria global
+                </strong>
+
+                <span>
+                    Consultar eventos administrativos e de segurança.
+                </span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+    @if (updatedAt(); as timestamp) {
+
+    <footer class="dashboard-footer">
+
+        Última consulta dos indicadores:
+
+        {{ timestamp | date:'dd/MM/yyyy HH:mm:ss' }}
+
+    </footer>
+    }
+
+    }
 
 </section>

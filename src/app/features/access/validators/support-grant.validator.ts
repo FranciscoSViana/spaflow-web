@@ -34,6 +34,18 @@ import {
 
 } from './access-request.validator';
 
+import {
+
+    haveSameSupportGrantPermissionCodes,
+
+    isHistoricalSupportGrantPermissionCodes,
+
+    isSupportGrantPermissionSelection,
+
+    normalizeSupportGrantPermissionSelection
+
+} from './support-grant-permission.validator';
+
 const MAX_DURATION_MS =
 
     MAX_SUPPORT_GRANT_DURATION_HOURS
@@ -110,6 +122,10 @@ export function isCreateSupportGrantRequest(
         || !isSupportGrantInstant(
             value['expiresAt']
         )
+
+        || !isSupportGrantPermissionSelection(
+            value['permissionCodes']
+        )
     ) {
 
         return false;
@@ -151,6 +167,10 @@ export function normalizeCreateSupportGrantRequest(
         || !isSupportGrantInstant(
             value.expiresAt
         )
+
+        || !isSupportGrantPermissionSelection(
+            value.permissionCodes
+        )
     ) {
 
         throw new TypeError(
@@ -166,7 +186,12 @@ export function normalizeCreateSupportGrantRequest(
 
         reason: value.reason.trim(),
 
-        expiresAt: value.expiresAt
+        expiresAt: value.expiresAt,
+
+        permissionCodes:
+            normalizeSupportGrantPermissionSelection(
+                value.permissionCodes
+            )
     };
 
     if (
@@ -250,6 +275,10 @@ export function isSupportGrant(
         || !isSupportGrantStatus(
             value['status']
         )
+
+        || !isHistoricalSupportGrantPermissionCodes(
+            value['permissionCodes']
+        )
     ) {
 
         return false;
@@ -268,6 +297,22 @@ export function isSupportGrant(
         return false;
     }
 
+    /*
+     * Concessões ativas precisam possuir pelo menos
+     * uma permissão explicitamente concedida.
+     *
+     * Concessões históricas anteriores à V071 podem
+     * possuir uma lista vazia de permissões.
+     */
+    if (
+        value['status'] === 'ACTIVE'
+
+        && value['permissionCodes'].length === 0
+    ) {
+
+        return false;
+    }
+
     const revokedAt = value['revokedAt'];
 
     if (value['status'] === 'REVOKED') {
@@ -279,6 +324,67 @@ export function isSupportGrant(
     }
 
     return revokedAt === null;
+}
+
+export function isCreatedSupportGrantResponse(
+
+    value: unknown,
+
+    expected: CreateSupportGrantRequest
+
+): value is SupportGrant {
+
+    if (
+        !isSupportGrant(value)
+
+        || !isAccessRecord(expected)
+
+        || !isAccessUuid(expected.userId)
+
+        || !isAccessUuid(expected.tenantId)
+
+        || typeof expected.reason !== 'string'
+
+        || !isSupportGrantInstant(
+            expected.expiresAt
+        )
+
+        || !isSupportGrantPermissionSelection(
+            expected.permissionCodes
+        )
+    ) {
+
+        return false;
+    }
+
+    /*
+     * Não revalidamos a validade da requisição
+     * contra Date.now() neste momento.
+     *
+     * A resposta pode chegar depois da expiração
+     * de uma concessão de curta duração.
+     */
+    return value.status !== 'REVOKED'
+
+        && value.revokedAt === null
+
+        && value.userId.toLowerCase()
+        === expected.userId.toLowerCase()
+
+        && value.tenantId.toLowerCase()
+        === expected.tenantId.toLowerCase()
+
+        && value.reason === expected.reason.trim()
+
+        && Date.parse(value.expiresAt)
+        === Date.parse(expected.expiresAt)
+
+        && haveSameSupportGrantPermissionCodes(
+
+            value.permissionCodes,
+
+            expected.permissionCodes
+        );
 }
 
 export function isSupportGrantPageResponse(

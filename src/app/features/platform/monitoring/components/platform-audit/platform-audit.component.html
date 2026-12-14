@@ -1,0 +1,405 @@
+<section class="audit-page" aria-labelledby="audit-title">
+
+    <nav aria-label="Navegação administrativa">
+
+        <a routerLink="/platform/overview">
+
+            Voltar à visão geral
+
+        </a>
+
+    </nav>
+
+    <header class="audit-header">
+
+        <span class="sf-eyebrow">
+
+            Administração SaaS / Segurança
+
+        </span>
+
+        <h1 id="audit-title">
+
+            Auditoria global
+
+        </h1>
+
+        <p>
+
+            Consulte eventos administrativos e de segurança
+            registrados na plataforma.
+
+        </p>
+
+    </header>
+
+    @if (!sessionValid()) {
+
+    <p role="alert" class="audit-error">
+
+        Uma sessão válida de proprietário da plataforma
+        é necessária.
+
+    </p>
+
+    } @else {
+
+    <form class="audit-filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+
+        <fieldset [disabled]="loading()">
+
+            <legend>
+
+                Filtros de auditoria
+
+            </legend>
+
+            <div class="filter-grid">
+
+                <label>
+
+                    Início do período
+
+                    <input type="datetime-local" formControlName="from" required>
+
+                </label>
+
+                <label>
+
+                    Fim do período (exclusivo)
+
+                    <input type="datetime-local" formControlName="to" required>
+
+                </label>
+
+                <label>
+
+                    Origem
+
+                    <select formControlName="source">
+
+                        <option value="">
+                            Todas
+                        </option>
+
+                        <option value="ACCESS">
+                            Acessos
+                        </option>
+
+                        <option value="SECURITY">
+                            Segurança
+                        </option>
+
+                    </select>
+
+                </label>
+
+                <label>
+
+                    Identificador do estabelecimento
+
+                    <input type="text" formControlName="tenantId" maxlength="36" autocomplete="off" placeholder="UUID">
+
+                </label>
+
+                <label>
+
+                    Identificador do usuário associado
+
+                    <input type="text" formControlName="actorUserId" maxlength="36" autocomplete="off"
+                        placeholder="UUID">
+
+                </label>
+
+                <label>
+
+                    Código da ação
+
+                    <input type="text" formControlName="action" maxlength="100" autocomplete="off"
+                        placeholder="SUPPORT_GRANT_REVOKED">
+
+                </label>
+
+                <label>
+
+                    Registros por página
+
+                    <select formControlName="size">
+
+                        @for (
+                        size of pageSizes;
+                        track size
+                        ) {
+
+                        <option [ngValue]="size">
+
+                            {{ size }}
+
+                        </option>
+                        }
+
+                    </select>
+
+                </label>
+
+            </div>
+
+            <p class="filter-help">
+
+                Período máximo de 90 dias.
+                Os horários são informados no fuso local
+                do navegador.
+
+            </p>
+
+            <div class="audit-actions">
+
+                <button type="submit" class="primary-button" [disabled]="loading()">
+
+                    Consultar eventos
+
+                </button>
+
+                <button type="button" [disabled]="loading()" (click)="clearFilters()">
+
+                    Limpar filtros
+
+                </button>
+
+            </div>
+
+        </fieldset>
+
+    </form>
+
+    @if (loading()) {
+
+    <p role="status" aria-live="polite">
+
+        Consultando eventos de auditoria...
+
+    </p>
+    }
+
+    @if (error(); as message) {
+
+    <div class="audit-error" role="alert">
+
+        {{ message }}
+
+        <button type="button" [disabled]="loading()" (click)="applyFilters()">
+
+            Tentar novamente
+
+        </button>
+
+    </div>
+    }
+
+    @if (page(); as data) {
+
+    <section class="audit-results" aria-labelledby="audit-results-title">
+
+        <header class="results-header">
+
+            <div>
+
+                <h2 id="audit-results-title">
+
+                    Eventos registrados
+
+                </h2>
+
+                <p>
+
+                    {{
+                    data.totalElements
+                    | number:'1.0-0'
+                    }}
+
+                    registros encontrados
+
+                </p>
+
+            </div>
+
+            <button type="button" [disabled]="loading()" (click)="reload()">
+
+                Atualizar consulta
+
+            </button>
+
+        </header>
+
+        @if (events().length === 0) {
+
+        <p role="status">
+
+            Nenhum evento nesta página.
+
+        </p>
+
+        } @else {
+
+        <div class="table-container" tabindex="0" role="region" aria-label="Eventos de auditoria">
+
+            <table>
+
+                <caption>
+
+                    Eventos administrativos
+                    e de segurança
+
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">
+                            Data e hora
+                        </th>
+
+                        <th scope="col">
+                            Origem
+                        </th>
+
+                        <th scope="col">
+                            Ação
+                        </th>
+
+                        <th scope="col">
+                            Usuário associado
+                        </th>
+
+                        <th scope="col">
+                            Usuário afetado
+                        </th>
+
+                        <th scope="col">
+                            Estabelecimento
+                        </th>
+
+                        <th scope="col">
+                            Resultado
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    event of events();
+                    track event.source + ':' + event.id
+                    ) {
+
+                    <tr>
+
+                        <td>
+
+                            {{
+                            event.createdAt
+                            | date:'dd/MM/yyyy HH:mm:ss'
+                            }}
+
+                        </td>
+
+                        <td>
+
+                            {{
+                            event.source === 'ACCESS'
+                            ? 'Acessos'
+                            : 'Segurança'
+                            }}
+
+                        </td>
+
+                        <td class="event-action">
+
+                            {{ event.action }}
+
+                        </td>
+
+                        <td class="identifier">
+
+                            {{ event.actorUserId ?? '—' }}
+
+                        </td>
+
+                        <td class="identifier">
+
+                            {{ event.targetUserId ?? '—' }}
+
+                        </td>
+
+                        <td class="identifier">
+
+                            {{ event.tenantId ?? '—' }}
+
+                        </td>
+
+                        <td>
+
+                            <span [class.outcome-success]="event.outcome === 'SUCCESS'"
+                                [class.outcome-failure]="event.outcome === 'FAILURE'">
+
+                                {{
+                                event.outcome === 'SUCCESS'
+                                ? 'Sucesso'
+                                : event.outcome === 'FAILURE'
+                                ? 'Falha'
+                                : '—'
+                                }}
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+        <footer class="audit-pagination">
+
+            <button type="button" [disabled]="!canPrevious()" (click)="previous()">
+
+                Anterior
+
+            </button>
+
+            <span aria-live="polite">
+
+                @if (data.totalPages > 0) {
+
+                Página {{ data.page + 1 }}
+                de {{ data.totalPages }}
+
+                } @else {
+
+                Sem páginas
+
+                }
+
+            </span>
+
+            <button type="button" [disabled]="!canNext()" (click)="next()">
+
+                Próxima
+
+            </button>
+
+        </footer>
+
+    </section>
+    }
+    }
+
+</section>

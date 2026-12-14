@@ -34,151 +34,171 @@ const UUID =
 const NIL_UUID =
     '00000000-0000-0000-0000-000000000000';
 
-const PLATFORM_RULES: readonly AccessEndpointRule[] = [
+const SUPPORT_GRANT_BASE =
+    '/access/platform/support-grants';
 
-    {
-        method: 'GET',
-        pattern: /^\/access\/platform\/users$/
-    },
+const SUPPORT_GRANT_RULES:
+    readonly AccessEndpointRule[] = [
 
-    {
-        method: 'GET',
-        pattern: /^\/access\/platform\/roles$/
-    },
+        {
+            method: 'GET',
+            pattern: /^\/access\/platform\/support-grants\/permissions$/
+        },
 
-    {
-        method: 'GET',
-        pattern: /^\/access\/platform\/permissions$/
-    },
+        {
+            method: 'GET',
+            pattern: /^\/access\/platform\/support-grants$/
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^/access/platform/roles/${UUID}/permissions$`
-        )
-    },
+        {
+            method: 'POST',
+            pattern: /^\/access\/platform\/support-grants$/
+        },
 
-    {
-        method: 'PUT',
-        pattern: new RegExp(
-            `^/access/platform/users/${UUID}/role$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${SUPPORT_GRANT_BASE}/${UUID}$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: /^\/access\/platform\/support-grants$/
-    },
+        {
+            method: 'PATCH',
+            pattern: new RegExp(
+                `^${SUPPORT_GRANT_BASE}/${UUID}/revoke$`
+            )
+        }
+    ];
 
-    {
-        method: 'POST',
-        pattern: /^\/access\/platform\/support-grants$/
-    },
+const PLATFORM_RULES:
+    readonly AccessEndpointRule[] = [
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^/access/platform/support-grants/${UUID}$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: /^\/access\/platform\/users$/
+        },
 
-    {
-        method: 'PATCH',
-        pattern: new RegExp(
-            `^/access/platform/support-grants/${UUID}/revoke$`
-        )
-    }
-];
+        {
+            method: 'GET',
+            pattern: /^\/access\/platform\/roles$/
+        },
+
+        {
+            method: 'GET',
+            pattern: /^\/access\/platform\/permissions$/
+        },
+
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^/access/platform/roles/${UUID}/permissions$`
+            )
+        },
+
+        {
+            method: 'PUT',
+            pattern: new RegExp(
+                `^/access/platform/users/${UUID}/role$`
+            )
+        },
+
+        ...SUPPORT_GRANT_RULES
+    ];
 
 const TENANT_BASE =
     `/access/tenants/(${UUID})`;
 
-const TENANT_RULES: readonly AccessEndpointRule[] = [
+const TENANT_RULES:
+    readonly AccessEndpointRule[] = [
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/roles$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/roles$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/permissions$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/permissions$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/roles/${UUID}/permissions$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/roles/${UUID}/permissions$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users/${UUID}/roles$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users/${UUID}/roles$`
+            )
+        },
 
-    {
-        method: 'GET',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users/${UUID}/permissions$`
-        )
-    },
+        {
+            method: 'GET',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users/${UUID}/permissions$`
+            )
+        },
 
-    {
-        method: 'POST',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/roles$`
-        )
-    },
+        {
+            method: 'POST',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/roles$`
+            )
+        },
 
-    {
-        method: 'PUT',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/roles/${UUID}/permissions$`
-        )
-    },
+        {
+            method: 'PUT',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/roles/${UUID}/permissions$`
+            )
+        },
 
-    {
-        method: 'POST',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users/${UUID}/roles$`
-        )
-    },
+        {
+            method: 'POST',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users/${UUID}/roles$`
+            )
+        },
 
-    {
-        method: 'DELETE',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users/${UUID}/roles/${UUID}$`
-        )
-    },
+        {
+            method: 'DELETE',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users/${UUID}/roles/${UUID}$`
+            )
+        },
 
-    {
-        method: 'PUT',
-        pattern: new RegExp(
-            `^${TENANT_BASE}/users/${UUID}/permissions$`
-        )
-    }
-];
+        {
+            method: 'PUT',
+            pattern: new RegExp(
+                `^${TENANT_BASE}/users/${UUID}/permissions$`
+            )
+        }
+    ];
 
-function extractPath(url: string): string {
+function extractPath(
+    url: string
+): string {
 
     return url.split(/[?#]/, 1)[0];
 }
 
-function relativePath(url: string): string | null {
+function relativePath(
+    url: string
+): string | null {
 
     const base = environment.apiUrl;
 
@@ -192,7 +212,9 @@ function relativePath(url: string): string | null {
     return path.substring(base.length);
 }
 
-function isSafePath(path: string): boolean {
+function isSafePath(
+    path: string
+): boolean {
 
     return !path.includes('\\')
 
@@ -223,7 +245,9 @@ function isSafePath(path: string): boolean {
  * Nunca utilizar o resultado para autorizar
  * requisições.
  */
-function normalizeForDetection(path: string): string {
+function normalizeForDetection(
+    path: string
+): string {
 
     let normalized = path;
 
@@ -236,7 +260,11 @@ function normalizeForDetection(path: string): string {
             (_, hexadecimal: string) =>
 
                 String.fromCharCode(
-                    Number.parseInt(hexadecimal, 16)
+
+                    Number.parseInt(
+                        hexadecimal,
+                        16
+                    )
                 )
         );
 
@@ -289,6 +317,7 @@ export function isAccessApiDestination(
     const relative = relativePath(url);
 
     if (
+
         relative !== null
 
         && /^\/access(?:\/|$)/i.test(relative)
@@ -298,6 +327,7 @@ export function isAccessApiDestination(
     }
 
     if (
+
         !path.startsWith('/')
 
         || path.startsWith('//')
@@ -325,13 +355,17 @@ export function isAccessApiDestination(
 }
 
 export function resolveAccessEndpointPolicy(
+
     url: string,
+
     method: string
+
 ): AccessEndpointPolicy | null {
 
     const path = relativePath(url);
 
     if (
+
         path === null
 
         || !/^\/access(?:\/|$)/.test(path)
@@ -345,6 +379,7 @@ export function resolveAccessEndpointPolicy(
     for (const rule of PLATFORM_RULES) {
 
         if (
+
             rule.method === method
 
             && rule.pattern.test(path)
@@ -383,8 +418,11 @@ export function resolveAccessEndpointPolicy(
 }
 
 export function isAccessContextAllowed(
+
     policy: AccessEndpointPolicy,
+
     context: AuthenticationContext | null
+
 ): boolean {
 
     if (policy.scope === 'PLATFORM') {
@@ -395,4 +433,66 @@ export function isAccessContextAllowed(
     return context === 'PLATFORM'
 
         || context === 'TENANT';
+}
+
+/**
+ * Identifica somente endpoints de suporte
+ * reconhecidos pela política de acesso.
+ *
+ * Não concede autorização ao usuário.
+ */
+export function isSupportGrantEndpoint(
+
+    url: string,
+
+    method: string
+
+): boolean {
+
+    const path = relativePath(url);
+
+    if (
+
+        path === null
+
+        || !isSafePath(path)
+    ) {
+
+        return false;
+    }
+
+    return SUPPORT_GRANT_RULES.some(
+
+        rule =>
+
+            rule.method === method
+
+            && rule.pattern.test(path)
+    );
+}
+
+/**
+ * Operações de escrita de suporte não podem
+ * ser repetidas automaticamente pelo interceptor.
+ */
+export function isSupportGrantWriteEndpoint(
+
+    url: string,
+
+    method: string
+
+): boolean {
+
+    return (
+
+        method === 'POST'
+
+        || method === 'PATCH'
+
+    ) && isSupportGrantEndpoint(
+
+        url,
+
+        method
+    );
 }

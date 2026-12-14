@@ -12,6 +12,18 @@ import {
 } from '@angular/common/http/testing';
 
 import {
+    firstValueFrom
+} from 'rxjs';
+
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it
+} from 'vitest';
+
+import {
     environment
 } from '../../../../environments/environment';
 
@@ -28,8 +40,16 @@ import {
 } from '../models/support-grant.model';
 
 import {
+    SupportGrantPermissionCatalog
+} from '../models/support-grant-permission.model';
+
+import {
     CreateSupportGrantRequest
 } from '../requests/support-grant.request';
+
+import {
+    SupportGrantPageResponse
+} from '../responses/support-grant.response';
 
 import {
     SupportGrantService
@@ -43,6 +63,9 @@ describe('SupportGrantService', () => {
 
     const baseUrl =
         `${environment.apiUrl}/access/platform/support-grants`;
+
+    const catalogUrl =
+        `${baseUrl}/permissions`;
 
     const context: PlatformAccessContext = {
 
@@ -64,9 +87,71 @@ describe('SupportGrantService', () => {
     const otherId =
         'abcdef12-1234-4321-abcd-abcdef123460';
 
+    const BOOKING_READ =
+        'tenant.bookings.read';
+
+    const SERVICE_READ =
+        'tenant.services.read';
+
+    const FINANCIAL_READ =
+        'tenant.financial.read';
+
+    const catalog: SupportGrantPermissionCatalog = [
+
+        {
+            code: BOOKING_READ,
+            description: 'Consultar agendamentos'
+        },
+
+        {
+            code: SERVICE_READ,
+            description: 'Consultar serviços'
+        }
+    ];
+
     let grant: SupportGrant;
 
     let createRequest: CreateSupportGrantRequest;
+
+    function invalidContext(
+        authenticationContext: string
+    ): PlatformAccessContext {
+
+        return {
+
+            authenticationContext
+
+        } as unknown as PlatformAccessContext;
+    }
+
+    function createPage(
+        overrides: Partial<SupportGrantPageResponse> = {}
+    ): SupportGrantPageResponse {
+
+        return {
+
+            content: [grant],
+
+            page: 0,
+
+            size: 20,
+
+            totalElements: 1,
+
+            totalPages: 1,
+
+            ...overrides
+        };
+    }
+
+    function expectNoSupportRequests(): void {
+
+        http.expectNone(
+
+            request =>
+                request.url.startsWith(baseUrl)
+        );
+    }
 
     beforeEach(() => {
 
@@ -88,6 +173,8 @@ describe('SupportGrantService', () => {
             HttpTestingController
         );
 
+        const now = Date.now();
+
         createRequest = {
 
             userId,
@@ -97,8 +184,15 @@ describe('SupportGrantService', () => {
             reason: 'Suporte técnico',
 
             expiresAt: new Date(
-                Date.now() + 3600000
-            ).toISOString()
+                now + 3600000
+            ).toISOString(),
+
+            permissionCodes: [
+
+                BOOKING_READ,
+
+                SERVICE_READ
+            ]
         };
 
         grant = {
@@ -117,9 +211,16 @@ describe('SupportGrantService', () => {
 
             revokedAt: null,
 
-            createdAt: new Date().toISOString(),
+            createdAt: new Date(now).toISOString(),
 
-            status: 'ACTIVE'
+            status: 'ACTIVE',
+
+            permissionCodes: [
+
+                BOOKING_READ,
+
+                SERVICE_READ
+            ]
         };
     });
 
@@ -133,574 +234,1685 @@ describe('SupportGrantService', () => {
         expect(service).toBeTruthy();
     });
 
-    it('deve listar concessões paginadas', () => {
+    describe('findAllowedPermissions', () => {
 
-        const result = {
+        it('deve consultar catálogo com contexto PLATFORM', async () => {
 
-            content: [grant],
+            const result = firstValueFrom(
 
-            page: 0,
+                service.findAllowedPermissions(context)
+            );
 
-            size: 20,
+            const request = http.expectOne(catalogUrl);
 
-            totalElements: 1,
+            expect(request.request.method).toBe('GET');
 
-            totalPages: 1
-        };
+            expect(request.request.body).toBeNull();
 
-        service.findAll(context, {
+            expect(
 
-            page: 0,
+                request.request.context.get(
+                    AUTHENTICATION_CONTEXT
+                )
 
-            size: 20
+            ).toBe('PLATFORM');
 
-        }).subscribe(response => {
+            request.flush(catalog);
 
-            expect(response).toEqual(result);
+            await expect(result).resolves.toEqual(
+                catalog
+            );
         });
 
-        const request = http.expectOne(
+        it('deve ordenar o catálogo pelo código', async () => {
 
-            `${baseUrl}?page=0&size=20`
-        );
+            const result = firstValueFrom(
 
-        expect(request.request.method).toBe('GET');
+                service.findAllowedPermissions(context)
+            );
 
-        expect(
-            request.request.context.get(
-                AUTHENTICATION_CONTEXT
-            )
-        ).toBe('PLATFORM');
+            http.expectOne(catalogUrl).flush([
 
-        request.flush(result);
-    });
+                catalog[1],
 
-    it('deve enviar os filtros informados', () => {
+                catalog[0]
+            ]);
 
-        service.findAll(context, {
-
-            page: 0,
-
-            size: 20,
-
-            userId,
-
-            tenantId,
-
-            status: 'ACTIVE'
-
-        }).subscribe();
-
-        const request = http.expectOne(
-
-            candidate =>
-                candidate.url === baseUrl
-        );
-
-        expect(
-            request.request.params.get('userId')
-        ).toBe(userId);
-
-        expect(
-            request.request.params.get('tenantId')
-        ).toBe(tenantId);
-
-        expect(
-            request.request.params.get('status')
-        ).toBe('ACTIVE');
-
-        request.flush({
-
-            content: [grant],
-
-            page: 0,
-
-            size: 20,
-
-            totalElements: 1,
-
-            totalPages: 1
+            await expect(result).resolves.toEqual(
+                catalog
+            );
         });
-    });
 
-    it('deve rejeitar paginação inválida', () => {
+        it('deve retornar catálogo imutável', async () => {
 
-        service.findAll(context, {
+            const result = firstValueFrom(
 
-            page: -1,
+                service.findAllowedPermissions(context)
+            );
 
-            size: 20
+            http.expectOne(catalogUrl).flush(catalog);
 
-        }).subscribe({
+            const response = await result;
 
-            next: () => {
+            expect(
+                Object.isFrozen(response)
+            ).toBe(true);
 
-                throw new Error(
-                    'Resposta inesperada.'
-                );
+            expect(
+
+                response.every(
+                    permission => Object.isFrozen(permission)
+                )
+
+            ).toBe(true);
+        });
+
+        it('deve aceitar catálogo vazio', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            http.expectOne(catalogUrl).flush([]);
+
+            await expect(result).resolves.toEqual([]);
+        });
+
+        it('deve aceitar permissões futuras', async () => {
+
+            const futureCatalog = [{
+
+                code: 'tenant.future.permission',
+
+                description: 'Permissão futura'
+            }];
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            http.expectOne(catalogUrl).flush(
+                futureCatalog
+            );
+
+            await expect(result).resolves.toEqual(
+                futureCatalog
+            );
+        });
+
+        it('deve aceitar catálogo com mais de 50 permissões', async () => {
+
+            const largeCatalog = Array.from(
+
+                { length: 51 },
+
+                (_, index) => ({
+
+                    code: `tenant.permission.${index}`,
+
+                    description: `Permissão ${index}`
+                })
+            );
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            http.expectOne(catalogUrl).flush(
+                largeCatalog
+            );
+
+            expect(
+                (await result).length
+            ).toBe(51);
+        });
+
+        it.each([
+
+            { name: 'objeto', body: {} },
+
+            { name: 'nulo', body: null },
+
+            {
+                name: 'duplicado',
+
+                body: [
+                    catalog[0],
+                    catalog[0]
+                ]
             },
 
-            error: error => {
+            {
+                name: 'descrição ausente',
 
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
+                body: [{
+                    code: BOOKING_READ
+                }]
+            },
+
+            {
+                name: 'descrição vazia',
+
+                body: [{
+                    code: BOOKING_READ,
+                    description: ' '
+                }]
+            },
+
+            {
+                name: 'escopo global',
+
+                body: [{
+                    code: 'platform.support.grant',
+                    description: 'Permissão global'
+                }]
             }
+
+        ])('deve rejeitar catálogo $name', async ({ body }) => {
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(catalogUrl).flush(body);
+
+            await assertion;
         });
 
-        http.expectNone(baseUrl);
+        it('deve rejeitar status HTTP inesperado', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(catalogUrl).flush(catalog, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await assertion;
+        });
+
+        it.each([
+
+            'TENANT',
+
+            'CUSTOMER'
+
+        ])('deve rejeitar contexto %s', async authenticationContext => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.findAllowedPermissions(
+
+                        invalidContext(
+                            authenticationContext
+                        )
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it.each([
+
+            401,
+
+            403,
+
+            500
+
+        ])('deve propagar erro HTTP %s', async status => {
+
+            const result = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            const assertion = expect(result)
+                .rejects.toMatchObject({ status });
+
+            http.expectOne(catalogUrl).flush(null, {
+
+                status,
+
+                statusText: 'Request failed'
+            });
+
+            await assertion;
+
+            expectNoSupportRequests();
+        });
+
+        it('deve consultar novamente sem reutilizar catálogo anterior', async () => {
+
+            const first = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            http.expectOne(catalogUrl).flush(catalog);
+
+            await expect(first).resolves.toEqual(
+                catalog
+            );
+
+            const second = firstValueFrom(
+
+                service.findAllowedPermissions(context)
+            );
+
+            http.expectOne(catalogUrl).flush([
+                catalog[0]
+            ]);
+
+            await expect(second).resolves.toEqual([
+                catalog[0]
+            ]);
+        });
     });
 
-    it('deve rejeitar contexto TENANT', () => {
+    describe('findAll', () => {
 
-        const invalidContext = {
+        it('deve listar concessões paginadas', async () => {
 
-            authenticationContext: 'TENANT'
+            const page = createPage();
 
-        } as unknown as PlatformAccessContext;
+            const result = firstValueFrom(
 
-        service.findAll(invalidContext, {
+                service.findAll(context, {
 
-            page: 0,
+                    page: 0,
 
-            size: 20
+                    size: 20
+                })
+            );
 
-        }).subscribe({
+            const request = http.expectOne(
 
-            error: error => {
+                `${baseUrl}?page=0&size=20`
+            );
 
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
+            expect(request.request.method).toBe('GET');
+
+            expect(
+
+                request.request.context.get(
+                    AUTHENTICATION_CONTEXT
+                )
+
+            ).toBe('PLATFORM');
+
+            request.flush(page);
+
+            await expect(result).resolves.toEqual(page);
         });
 
-        http.expectNone(baseUrl);
+        it('deve enviar filtros informados', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20,
+
+                    userId: userId.toUpperCase(),
+
+                    tenantId: tenantId.toUpperCase(),
+
+                    status: 'ACTIVE'
+                })
+            );
+
+            const request = http.expectOne(
+
+                candidate => candidate.url === baseUrl
+            );
+
+            expect(
+                request.request.params.get('userId')
+            ).toBe(userId);
+
+            expect(
+                request.request.params.get('tenantId')
+            ).toBe(tenantId);
+
+            expect(
+                request.request.params.get('status')
+            ).toBe('ACTIVE');
+
+            request.flush(createPage());
+
+            await expect(result).resolves.toEqual(
+                createPage()
+            );
+        });
+
+        it('deve rejeitar paginação inválida', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.findAll(context, {
+
+                        page: -1,
+
+                        size: 20
+                    })
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar contexto TENANT', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.findAll(
+
+                        invalidContext('TENANT'),
+
+                        {
+                            page: 0,
+                            size: 20
+                        }
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar registros de outro estabelecimento', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20,
+
+                    tenantId
+                })
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(
+
+                createPage({
+
+                    content: [{
+
+                        ...grant,
+
+                        tenantId: otherId
+                    }]
+                })
+            );
+
+            await assertion;
+        });
+
+        it('deve rejeitar registros de outro beneficiário', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20,
+
+                    userId
+                })
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(
+
+                createPage({
+
+                    content: [{
+
+                        ...grant,
+
+                        userId: otherId
+                    }]
+                })
+            );
+
+            await assertion;
+        });
+
+        it('deve rejeitar concessão ativa sem permissões', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20
+                })
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(
+
+                createPage({
+
+                    content: [{
+
+                        ...grant,
+
+                        permissionCodes: []
+                    }]
+                })
+            );
+
+            await assertion;
+        });
+
+        it('deve aceitar histórico revogado sem permissões', async () => {
+
+            const historicalGrant: SupportGrant = {
+
+                ...grant,
+
+                status: 'REVOKED',
+
+                revokedAt: grant.createdAt,
+
+                permissionCodes: []
+            };
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20,
+
+                    status: 'REVOKED'
+                })
+            );
+
+            const page = createPage({
+
+                content: [historicalGrant]
+            });
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(page);
+
+            await expect(result).resolves.toEqual(page);
+        });
+
+        it('deve aceitar página vazia', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20
+                })
+            );
+
+            const page = createPage({
+
+                content: [],
+
+                totalElements: 0,
+
+                totalPages: 0
+            });
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(page);
+
+            await expect(result).resolves.toEqual(page);
+        });
+
+        it('deve retornar página e concessões imutáveis', async () => {
+
+            const result = firstValueFrom(
+
+                service.findAll(context, {
+
+                    page: 0,
+
+                    size: 20
+                })
+            );
+
+            http.expectOne(
+
+                candidate => candidate.url === baseUrl
+
+            ).flush(createPage());
+
+            const page = await result;
+
+            expect(Object.isFrozen(page)).toBe(true);
+
+            expect(
+                Object.isFrozen(page.content)
+            ).toBe(true);
+
+            expect(
+                Object.isFrozen(page.content[0])
+            ).toBe(true);
+
+            expect(
+
+                Object.isFrozen(
+                    page.content[0].permissionCodes
+                )
+
+            ).toBe(true);
+        });
     });
 
-    it('deve rejeitar contexto CUSTOMER', () => {
+    describe('findById', () => {
 
-        const invalidContext = {
+        it('deve consultar uma concessão específica', async () => {
 
-            authenticationContext: 'CUSTOMER'
+            const result = firstValueFrom(
 
-        } as unknown as PlatformAccessContext;
+                service.findById(
+                    context,
+                    grantId
+                )
+            );
 
-        service.create(
+            const request = http.expectOne(
 
-            invalidContext,
+                `${baseUrl}/${grantId}`
+            );
 
-            createRequest
+            expect(request.request.method).toBe('GET');
 
-        ).subscribe({
+            expect(
 
-            error: error => {
+                request.request.context.get(
+                    AUTHENTICATION_CONTEXT
+                )
 
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
+            ).toBe('PLATFORM');
+
+            request.flush(grant);
+
+            await expect(result).resolves.toEqual(grant);
         });
 
-        http.expectNone(baseUrl);
+        it('deve normalizar identificador', async () => {
+
+            const result = firstValueFrom(
+
+                service.findById(
+
+                    context,
+
+                    grantId.toUpperCase()
+                )
+            );
+
+            http.expectOne(
+
+                `${baseUrl}/${grantId}`
+
+            ).flush(grant);
+
+            await expect(result).resolves.toEqual(grant);
+        });
+
+        it('deve rejeitar identificador divergente', async () => {
+
+            const result = firstValueFrom(
+
+                service.findById(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(
+
+                `${baseUrl}/${grantId}`
+
+            ).flush({
+
+                ...grant,
+
+                id: otherId
+            });
+
+            await assertion;
+        });
+
+        it('deve rejeitar identificador inválido', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.findById(
+
+                        context,
+
+                        '../invalid'
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar permissões duplicadas', async () => {
+
+            const result = firstValueFrom(
+
+                service.findById(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(
+
+                `${baseUrl}/${grantId}`
+
+            ).flush({
+
+                ...grant,
+
+                permissionCodes: [
+
+                    BOOKING_READ,
+
+                    BOOKING_READ
+                ]
+            });
+
+            await assertion;
+        });
+
+        it('deve preservar permissões históricas', async () => {
+
+            const historicalGrant: SupportGrant = {
+
+                ...grant,
+
+                status: 'REVOKED',
+
+                revokedAt: grant.createdAt,
+
+                permissionCodes: [
+                    FINANCIAL_READ
+                ]
+            };
+
+            const result = firstValueFrom(
+
+                service.findById(
+                    context,
+                    grantId
+                )
+            );
+
+            http.expectOne(
+
+                `${baseUrl}/${grantId}`
+
+            ).flush(historicalGrant);
+
+            await expect(result).resolves.toEqual(
+                historicalGrant
+            );
+        });
+
+        it('deve retornar concessão imutável', async () => {
+
+            const result = firstValueFrom(
+
+                service.findById(
+                    context,
+                    grantId
+                )
+            );
+
+            http.expectOne(
+
+                `${baseUrl}/${grantId}`
+
+            ).flush(grant);
+
+            const response = await result;
+
+            expect(
+                Object.isFrozen(response)
+            ).toBe(true);
+
+            expect(
+                Object.isFrozen(response.permissionCodes)
+            ).toBe(true);
+        });
+
+        it('deve rejeitar contexto CUSTOMER', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.findById(
+
+                        invalidContext('CUSTOMER'),
+
+                        grantId
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
     });
 
-    it('deve rejeitar registros de outro estabelecimento', () => {
+    describe('create', () => {
 
-        service.findAll(context, {
+        it('deve criar concessão com contexto PLATFORM', async () => {
 
-            page: 0,
+            const result = firstValueFrom(
 
-            size: 20,
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
 
-            tenantId
+            const request = http.expectOne(baseUrl);
 
-        }).subscribe({
+            expect(request.request.method).toBe('POST');
 
-            error: error => {
+            expect(request.request.body).toEqual(
+                createRequest
+            );
 
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
+            expect(
+
+                request.request.context.get(
+                    AUTHENTICATION_CONTEXT
+                )
+
+            ).toBe('PLATFORM');
+
+            request.flush(grant, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await expect(result).resolves.toEqual(grant);
         });
 
-        http.expectOne(
+        it('deve normalizar justificativa, UUIDs e permissões', async () => {
 
-            candidate =>
-                candidate.url === baseUrl
+            const result = firstValueFrom(
 
-        ).flush({
+                service.create(context, {
 
-            content: [
+                    ...createRequest,
 
-                {
-                    ...grant,
+                    userId: userId.toUpperCase(),
 
+                    tenantId: tenantId.toUpperCase(),
+
+                    reason: '  Suporte técnico  ',
+
+                    permissionCodes: [
+
+                        SERVICE_READ,
+
+                        BOOKING_READ
+                    ]
+                })
+            );
+
+            const request = http.expectOne(baseUrl);
+
+            expect(request.request.body).toEqual(
+                createRequest
+            );
+
+            expect(
+
+                Object.isFrozen(
+                    request.request.body.permissionCodes
+                )
+
+            ).toBe(true);
+
+            request.flush(grant, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await expect(result).resolves.toEqual(grant);
+        });
+
+        it('deve rejeitar justificativa vazia', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(context, {
+
+                        ...createRequest,
+
+                        reason: '   '
+                    })
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar expiração passada', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(context, {
+
+                        ...createRequest,
+
+                        expiresAt: new Date(
+
+                            Date.now() - 60000
+
+                        ).toISOString()
+                    })
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar duração superior a 24 horas', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(context, {
+
+                        ...createRequest,
+
+                        expiresAt: new Date(
+
+                            Date.now() + 25 * 3600000
+
+                        ).toISOString()
+                    })
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it.each([
+
+            {
+                name: 'vazia',
+
+                codes: []
+            },
+
+            {
+                name: 'duplicada',
+
+                codes: [
+                    BOOKING_READ,
+                    BOOKING_READ
+                ]
+            },
+
+            {
+                name: 'escopo global',
+
+                codes: [
+                    'platform.support.grant'
+                ]
+            },
+
+            {
+                name: '51 permissões',
+
+                codes: Array.from(
+
+                    { length: 51 },
+
+                    (_, index) =>
+                        `tenant.permission.${index}`
+                )
+            }
+
+        ])('deve rejeitar seleção $name', async ({ codes }) => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(context, {
+
+                        ...createRequest,
+
+                        permissionCodes: codes
+                    })
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar permissões ausentes', async () => {
+
+            const {
+
+                permissionCodes,
+
+                ...incompleteRequest
+
+            } = createRequest;
+
+            expect(
+                permissionCodes.length
+            ).toBeGreaterThan(0);
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(
+
+                        context,
+
+                        incompleteRequest as
+                        CreateSupportGrantRequest
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it.each([
+
+            'TENANT',
+
+            'CUSTOMER'
+
+        ])('deve rejeitar contexto %s', async authenticationContext => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.create(
+
+                        invalidContext(
+                            authenticationContext
+                        ),
+
+                        createRequest
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it.each([
+
+            {
+                name: 'beneficiário',
+
+                overrides: {
+                    userId: otherId
+                }
+            },
+
+            {
+                name: 'estabelecimento',
+
+                overrides: {
                     tenantId: otherId
                 }
-            ],
+            },
 
-            page: 0,
+            {
+                name: 'justificativa',
 
-            size: 20,
+                overrides: {
+                    reason: 'Outra justificativa'
+                }
+            },
 
-            totalElements: 1,
+            {
+                name: 'permissões ampliadas',
 
-            totalPages: 1
-        });
-    });
+                overrides: {
 
-    it('deve consultar uma concessão específica', () => {
+                    permissionCodes: [
 
-        service.findById(
+                        BOOKING_READ,
 
-            context,
+                        SERVICE_READ,
 
-            grantId
+                        FINANCIAL_READ
+                    ]
+                }
+            },
 
-        ).subscribe(response => {
+            {
+                name: 'permissões reduzidas',
 
-            expect(response).toEqual(grant);
-        });
+                overrides: {
 
-        const request = http.expectOne(
+                    permissionCodes: [
+                        BOOKING_READ
+                    ]
+                }
+            },
 
-            `${baseUrl}/${grantId}`
-        );
+            {
+                name: 'permissões substituídas',
 
-        expect(request.request.method).toBe('GET');
+                overrides: {
 
-        request.flush(grant);
-    });
+                    permissionCodes: [
 
-    it('deve rejeitar resposta com identificador divergente', () => {
+                        BOOKING_READ,
 
-        service.findById(
+                        FINANCIAL_READ
+                    ]
+                }
+            },
 
-            context,
+            {
+                name: 'permissões vazias',
 
-            grantId
+                overrides: {
 
-        ).subscribe({
+                    permissionCodes: []
+                }
+            },
 
-            error: error => {
+            {
+                name: 'permissões duplicadas',
 
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
+                overrides: {
+
+                    permissionCodes: [
+
+                        BOOKING_READ,
+
+                        BOOKING_READ
+                    ]
+                }
             }
+
+        ])('deve rejeitar resposta divergente: $name', async ({ overrides }) => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(baseUrl).flush({
+
+                ...grant,
+
+                ...overrides
+
+            }, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await assertion;
+
+            expectNoSupportRequests();
         });
 
-        http.expectOne(
+        it('deve rejeitar expiração divergente', async () => {
 
-            `${baseUrl}/${grantId}`
+            const result = firstValueFrom(
 
-        ).flush({
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
 
-            ...grant,
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
 
-            id: otherId
+            http.expectOne(baseUrl).flush({
+
+                ...grant,
+
+                expiresAt: new Date(
+
+                    Date.parse(grant.expiresAt) + 60000
+
+                ).toISOString()
+
+            }, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await assertion;
+        });
+
+        it('deve aceitar permissões em ordem diferente', async () => {
+
+            const response = {
+
+                ...grant,
+
+                permissionCodes: [
+
+                    SERVICE_READ,
+
+                    BOOKING_READ
+                ]
+            };
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            http.expectOne(baseUrl).flush(response, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await expect(result).resolves.toEqual(response);
+        });
+
+        it('deve aceitar resposta expirada com permissões preservadas', async () => {
+
+            const response = {
+
+                ...grant,
+
+                status: 'EXPIRED'
+            };
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            http.expectOne(baseUrl).flush(response, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await expect(result).resolves.toEqual(response);
+        });
+
+        it('deve rejeitar resposta revogada', async () => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(baseUrl).flush({
+
+                ...grant,
+
+                status: 'REVOKED',
+
+                revokedAt: grant.createdAt
+
+            }, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            await assertion;
+        });
+
+        it('deve rejeitar HTTP 200 na criação', async () => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(baseUrl).flush(grant);
+
+            await assertion;
+        });
+
+        it('deve retornar concessão criada imutável', async () => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            http.expectOne(baseUrl).flush(grant, {
+
+                status: 201,
+
+                statusText: 'Created'
+            });
+
+            const response = await result;
+
+            expect(
+                Object.isFrozen(response)
+            ).toBe(true);
+
+            expect(
+                Object.isFrozen(response.permissionCodes)
+            ).toBe(true);
+        });
+
+        it.each([
+
+            400,
+
+            401,
+
+            403,
+
+            409,
+
+            500,
+
+            503
+
+        ])('deve propagar HTTP %s sem repetir no serviço', async status => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toMatchObject({ status });
+
+            http.expectOne(baseUrl).flush(null, {
+
+                status,
+
+                statusText: 'Request failed'
+            });
+
+            await assertion;
+
+            expectNoSupportRequests();
+        });
+
+        it('deve propagar erro de rede sem repetir no serviço', async () => {
+
+            const result = firstValueFrom(
+
+                service.create(
+                    context,
+                    createRequest
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toMatchObject({
+
+                    status: 0
+                });
+
+            http.expectOne(baseUrl).error(
+
+                new ProgressEvent('error')
+            );
+
+            await assertion;
+
+            expectNoSupportRequests();
         });
     });
 
-    it('deve rejeitar identificador inválido', () => {
+    describe('revoke', () => {
 
-        service.findById(
-
-            context,
-
-            '../invalid'
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectNone(
-
-            candidate =>
-                candidate.url.startsWith(baseUrl)
-        );
-    });
-
-    it('deve criar concessão com contexto PLATFORM', () => {
-
-        service.create(
-
-            context,
-
-            createRequest
-
-        ).subscribe(response => {
-
-            expect(response).toEqual(grant);
-        });
-
-        const request = http.expectOne(baseUrl);
-
-        expect(request.request.method).toBe('POST');
-
-        expect(request.request.body).toEqual(
-            createRequest
-        );
-
-        expect(
-            request.request.context.get(
-                AUTHENTICATION_CONTEXT
-            )
-        ).toBe('PLATFORM');
-
-        request.flush(grant, {
-
-            status: 201,
-
-            statusText: 'Created'
-        });
-    });
-
-    it('deve normalizar a justificativa', () => {
-
-        service.create(context, {
-
-            ...createRequest,
-
-            reason: '  Suporte técnico  '
-
-        }).subscribe();
-
-        const request = http.expectOne(baseUrl);
-
-        expect(
-            request.request.body.reason
-        ).toBe('Suporte técnico');
-
-        request.flush(grant, {
-
-            status: 201,
-
-            statusText: 'Created'
-        });
-    });
-
-    it('deve rejeitar justificativa vazia', () => {
-
-        service.create(context, {
-
-            ...createRequest,
-
-            reason: '   '
-
-        }).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectNone(baseUrl);
-    });
-
-    it('deve rejeitar expiração passada', () => {
-
-        service.create(context, {
-
-            ...createRequest,
-
-            expiresAt: new Date(
-                Date.now() - 60000
-            ).toISOString()
-
-        }).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectNone(baseUrl);
-    });
-
-    it('deve rejeitar criação com status HTTP incorreto', () => {
-
-        service.create(
-
-            context,
-
-            createRequest
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectOne(baseUrl).flush(grant);
-    });
-
-    it('deve rejeitar criação com beneficiário divergente', () => {
-
-        service.create(
-
-            context,
-
-            createRequest
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectOne(baseUrl).flush({
-
-            ...grant,
-
-            userId: otherId
-
-        }, {
-
-            status: 201,
-
-            statusText: 'Created'
-        });
-    });
-
-    it('deve revogar concessão', () => {
-
-        service.revoke(
-
-            context,
-
-            grantId
-
-        ).subscribe(response => {
-
-            expect(response).toBeUndefined();
-        });
-
-        const request = http.expectOne(
-
-            `${baseUrl}/${grantId}/revoke`
-        );
-
-        expect(request.request.method).toBe('PATCH');
-
-        expect(request.request.body).toBeNull();
-
-        expect(
-            request.request.context.get(
-                AUTHENTICATION_CONTEXT
-            )
-        ).toBe('PLATFORM');
-
-        request.flush(null, {
-
-            status: 204,
-
-            statusText: 'No Content'
-        });
-    });
-
-    it('deve rejeitar revogação com resposta inesperada', () => {
-
-        service.revoke(
-
-            context,
-
-            grantId
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error).toBeInstanceOf(
-                    TypeError
-                );
-            }
-        });
-
-        http.expectOne(
-
-            `${baseUrl}/${grantId}/revoke`
-
-        ).flush({
-
-            success: true
-        });
-    });
-
-    it('deve propagar conflito sem repetir a criação', () => {
-
-        service.create(
-
-            context,
-
-            createRequest
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error.status).toBe(409);
-            }
-        });
-
-        http.expectOne(baseUrl).flush(null, {
-
-            status: 409,
-
-            statusText: 'Conflict'
-        });
-
-        http.expectNone(baseUrl);
-    });
-
-    it('deve propagar erro de servidor sem repetir a revogação', () => {
-
-        service.revoke(
-
-            context,
-
-            grantId
-
-        ).subscribe({
-
-            error: error => {
-
-                expect(error.status).toBe(500);
-            }
-        });
-
-        const url =
+        const revokeUrl =
             `${baseUrl}/${grantId}/revoke`;
 
-        http.expectOne(url).flush(null, {
+        it('deve revogar concessão', async () => {
 
-            status: 500,
+            const result = firstValueFrom(
 
-            statusText: 'Internal Server Error'
+                service.revoke(
+                    context,
+                    grantId
+                )
+            );
+
+            const request = http.expectOne(revokeUrl);
+
+            expect(request.request.method).toBe('PATCH');
+
+            expect(request.request.body).toBeNull();
+
+            expect(
+
+                request.request.context.get(
+                    AUTHENTICATION_CONTEXT
+                )
+
+            ).toBe('PLATFORM');
+
+            request.flush(null, {
+
+                status: 204,
+
+                statusText: 'No Content'
+            });
+
+            await expect(result).resolves.toBeUndefined();
         });
 
-        http.expectNone(url);
+        it('deve normalizar identificador', async () => {
+
+            const result = firstValueFrom(
+
+                service.revoke(
+
+                    context,
+
+                    grantId.toUpperCase()
+                )
+            );
+
+            http.expectOne(revokeUrl).flush(null, {
+
+                status: 204,
+
+                statusText: 'No Content'
+            });
+
+            await expect(result).resolves.toBeUndefined();
+        });
+
+        it('deve rejeitar identificador inválido', async () => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.revoke(
+
+                        context,
+
+                        '../invalid'
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it.each([
+
+            'TENANT',
+
+            'CUSTOMER'
+
+        ])('deve rejeitar contexto %s', async authenticationContext => {
+
+            await expect(
+
+                firstValueFrom(
+
+                    service.revoke(
+
+                        invalidContext(
+                            authenticationContext
+                        ),
+
+                        grantId
+                    )
+                )
+
+            ).rejects.toBeInstanceOf(TypeError);
+
+            expectNoSupportRequests();
+        });
+
+        it('deve rejeitar resposta inesperada', async () => {
+
+            const result = firstValueFrom(
+
+                service.revoke(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(revokeUrl).flush({
+
+                success: true
+            });
+
+            await assertion;
+        });
+
+        it('deve rejeitar HTTP 200 sem conteúdo', async () => {
+
+            const result = firstValueFrom(
+
+                service.revoke(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toBeInstanceOf(TypeError);
+
+            http.expectOne(revokeUrl).flush(null, {
+
+                status: 200,
+
+                statusText: 'OK'
+            });
+
+            await assertion;
+        });
+
+        it.each([
+
+            401,
+
+            403,
+
+            404,
+
+            409,
+
+            500,
+
+            503
+
+        ])('deve propagar HTTP %s sem repetir no serviço', async status => {
+
+            const result = firstValueFrom(
+
+                service.revoke(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toMatchObject({ status });
+
+            http.expectOne(revokeUrl).flush(null, {
+
+                status,
+
+                statusText: 'Request failed'
+            });
+
+            await assertion;
+
+            expectNoSupportRequests();
+        });
+
+        it('deve propagar erro de rede sem repetir no serviço', async () => {
+
+            const result = firstValueFrom(
+
+                service.revoke(
+                    context,
+                    grantId
+                )
+            );
+
+            const assertion = expect(result)
+                .rejects.toMatchObject({
+
+                    status: 0
+                });
+
+            http.expectOne(revokeUrl).error(
+
+                new ProgressEvent('error')
+            );
+
+            await assertion;
+
+            expectNoSupportRequests();
+        });
     });
 });

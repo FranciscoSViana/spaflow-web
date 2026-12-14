@@ -1,0 +1,132 @@
+:host {
+    display: block;
+}
+
+.tenant-summary {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem;
+    border: 1px solid #dedfd6;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #34382d;
+}
+
+.summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    h2 {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+
+    p {
+        margin: 0.5rem 0 0;
+        color: #687063;
+    }
+}
+
+button {
+    padding: 0.65rem 1rem;
+    border: 1px solid #65734b;
+    border-radius: 0.4rem;
+    background: #fff;
+    color: #435533;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.summary-total {
+    display: grid;
+    gap: 0.35rem;
+
+    strong {
+        color: #435533;
+        font-size: 2.5rem;
+        font-weight: 600;
+    }
+
+    span {
+        color: #687063;
+    }
+}
+
+.distribution-bar {
+    display: flex;
+    height: 0.85rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #f0f1ec;
+}
+
+.ACTIVE {
+    background: #65734b;
+}
+
+.TRIAL {
+    background: #b89a57;
+}
+
+.SUSPENDED {
+    background: #c58243;
+}
+
+.CANCELLED {
+    background: #a0a0a0;
+}
+
+.summary-indicators {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.summary-indicator {
+    display: grid;
+    grid-template-columns: 0.75rem 1fr auto 4.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid #eef0e9;
+}
+
+.status-marker {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.2rem;
+}
+
+.percentage {
+    color: #687063;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    a {
+        color: #435533;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+}
+
+.summary-error {
+    color: #8b352e;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #65734b;
+    outline-offset: 3px;
+}

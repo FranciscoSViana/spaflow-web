@@ -34,7 +34,20 @@ describe('AccessOverviewComponent', () => {
 
         '/platform/access/roles',
 
-        '/platform/access/permissions'
+        '/platform/access/permissions',
+
+        '/platform/access/support-grants'
+    ];
+
+    const expectedSectionTitles = [
+
+        'Usuários globais',
+
+        'Papéis e permissões globais',
+
+        'Acessos dos estabelecimentos',
+
+        'Acessos de suporte'
     ];
 
     function destinations(): (string | undefined)[] {
@@ -45,6 +58,28 @@ describe('AccessOverviewComponent', () => {
 
             link.injector.get(RouterLink)
                 .urlTree?.toString()
+        );
+    }
+
+    function findSection(title: string) {
+
+        return component.sections.find(
+            section => section.title === title
+        );
+    }
+
+    function findCard(
+        title: string
+    ): HTMLElement | undefined {
+
+        return Array.from(
+            element.querySelectorAll<HTMLElement>(
+                '.access-card'
+            )
+        ).find(card =>
+
+            card.querySelector('h2')
+                ?.textContent?.trim() === title
         );
     }
 
@@ -81,6 +116,8 @@ describe('AccessOverviewComponent', () => {
         fixture.detectChanges();
     });
 
+    // Cenários originais preservados.
+
     it('deve criar o componente', () => {
 
         expect(component).toBeTruthy();
@@ -95,13 +132,13 @@ describe('AccessOverviewComponent', () => {
         ).toBe('Gestão de acessos');
     });
 
-    it('deve apresentar três áreas administrativas', () => {
+    it('deve apresentar quatro áreas administrativas', () => {
 
-        expect(component.sections).toHaveLength(3);
+        expect(component.sections).toHaveLength(4);
 
         expect(
             element.querySelectorAll('.access-card')
-        ).toHaveLength(3);
+        ).toHaveLength(4);
     });
 
     it('deve apresentar a área de usuários globais', () => {
@@ -131,10 +168,14 @@ describe('AccessOverviewComponent', () => {
             element.querySelectorAll('.access-card')
         );
 
+        expect(cards).toHaveLength(4);
+
         cards.forEach(card => {
 
             expect(
-                card.querySelectorAll('.capability-list li')
+                card.querySelectorAll(
+                    '.capability-list li'
+                )
             ).toHaveLength(4);
         });
     });
@@ -180,9 +221,22 @@ describe('AccessOverviewComponent', () => {
 
     it('deve disponibilizar somente destinos conhecidos', () => {
 
-        destinations().forEach(destination => {
+        const actualDestinations = destinations();
+
+        expect(
+            actualDestinations.length
+        ).toBeGreaterThan(0);
+
+        actualDestinations.forEach(destination => {
 
             expect(allowedDestinations).toContain(
+                destination
+            );
+        });
+
+        allowedDestinations.forEach(destination => {
+
+            expect(actualDestinations).toContain(
                 destination
             );
         });
@@ -236,9 +290,13 @@ describe('AccessOverviewComponent', () => {
 
     it('deve disponibilizar seleção de estabelecimento', () => {
 
-        expect(
-            component.sections[2].links
-        ).toContainEqual({
+        const section = findSection(
+            'Acessos dos estabelecimentos'
+        );
+
+        expect(section).toBeDefined();
+
+        expect(section?.links).toContainEqual({
 
             label: 'Selecionar estabelecimento',
 
@@ -248,11 +306,177 @@ describe('AccessOverviewComponent', () => {
 
     it('deve possuir navegação em todas as áreas', () => {
 
+        expect(component.sections).toHaveLength(4);
+
         component.sections.forEach(section => {
 
             expect(
                 section.links.length
             ).toBeGreaterThan(0);
         });
+    });
+
+    // Novos cenários: suporte e integridade da navegação.
+
+    it('deve apresentar exatamente as áreas administrativas conhecidas', () => {
+
+        const titles = component.sections.map(
+            section => section.title
+        );
+
+        expect(
+            [...titles].sort()
+        ).toEqual(
+            [...expectedSectionTitles].sort()
+        );
+    });
+
+    it('deve apresentar a área de acessos de suporte', () => {
+
+        const section = findSection(
+            'Acessos de suporte'
+        );
+
+        const card = findCard(
+            'Acessos de suporte'
+        );
+
+        expect(section).toBeDefined();
+
+        expect(card).toBeDefined();
+
+        expect(card?.textContent).toContain(
+            'concessões temporárias'
+        );
+    });
+
+    it('deve apresentar as capacidades de suporte', () => {
+
+        const section = findSection(
+            'Acessos de suporte'
+        );
+
+        expect(section?.capabilities).toEqual([
+
+            'Consultar concessões temporárias',
+
+            'Conceder acesso de suporte',
+
+            'Revogar concessões ativas',
+
+            'Consultar o histórico de concessões'
+        ]);
+    });
+
+    it('deve renderizar todas as capacidades de suporte', () => {
+
+        const card = findCard(
+            'Acessos de suporte'
+        );
+
+        expect(card).toBeDefined();
+
+        const capabilities = Array.from(
+            card!.querySelectorAll(
+                '.capability-list li'
+            )
+        ).map(item =>
+            item.textContent?.trim()
+        );
+
+        expect(capabilities).toEqual([
+
+            'Consultar concessões temporárias',
+
+            'Conceder acesso de suporte',
+
+            'Revogar concessões ativas',
+
+            'Consultar o histórico de concessões'
+        ]);
+    });
+
+    it('deve disponibilizar navegação para concessões de suporte', () => {
+
+        expect(destinations()).toContain(
+            '/platform/access/support-grants'
+        );
+    });
+
+    it('deve associar a navegação de suporte à área correspondente', () => {
+
+        const section = findSection(
+            'Acessos de suporte'
+        );
+
+        expect(section?.links).toEqual([
+            {
+                label: 'Gerenciar acessos de suporte',
+
+                route: '/platform/access/support-grants'
+            }
+        ]);
+    });
+
+    it('deve renderizar exatamente um link de suporte', () => {
+
+        const supportLinks = destinations().filter(
+            destination =>
+                destination === '/platform/access/support-grants'
+        );
+
+        expect(supportLinks).toHaveLength(1);
+
+        const card = findCard(
+            'Acessos de suporte'
+        );
+
+        expect(card).toBeDefined();
+
+        const links = card!.querySelectorAll('a');
+
+        expect(links).toHaveLength(1);
+
+        expect(
+            links[0].textContent?.trim()
+        ).toBe('Gerenciar acessos de suporte');
+    });
+
+    it('não deve apresentar áreas administrativas duplicadas', () => {
+
+        const titles = component.sections.map(
+            section => section.title
+        );
+
+        expect(
+            new Set(titles).size
+        ).toBe(titles.length);
+    });
+
+    it('não deve apresentar destinos administrativos externos', () => {
+
+        destinations().forEach(destination => {
+
+            expect(destination).toBeDefined();
+
+            expect(
+                destination?.startsWith('/platform/')
+            ).toBe(true);
+        });
+    });
+
+    it('deve preservar o aviso de autorização e rastreabilidade', () => {
+
+        const notice = element.querySelector(
+            '.access-notice'
+        )?.textContent;
+
+        expect(notice).toContain(
+            'autorização do servidor'
+        );
+
+        expect(notice).toContain(
+            'rastreabilidade'
+        );
     });
 });

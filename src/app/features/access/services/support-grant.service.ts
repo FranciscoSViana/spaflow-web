@@ -36,7 +36,8 @@ import {
 } from '../requests/support-grant.request';
 
 import {
-    SupportGrantPageResponse
+    SupportGrantPageResponse,
+    SupportGrantPermissionCatalogResponse
 } from '../responses/support-grant.response';
 
 import {
@@ -45,11 +46,16 @@ import {
 } from '../validators/access-request.validator';
 
 import {
+    isCreatedSupportGrantResponse,
     isSupportGrant,
     isSupportGrantQueryRequest,
     isSupportGrantPageResponse,
     normalizeCreateSupportGrantRequest
 } from '../validators/support-grant.validator';
+
+import {
+    normalizeSupportGrantPermissionCatalog
+} from '../validators/support-grant-permission.validator';
 
 @Injectable({
     providedIn: 'root'
@@ -60,6 +66,43 @@ export class SupportGrantService {
 
     private readonly baseUrl =
         `${environment.apiUrl}/access/platform/support-grants`;
+
+    findAllowedPermissions(
+        context: PlatformAccessContext
+    ): Observable<SupportGrantPermissionCatalogResponse> {
+
+        return defer(() => {
+
+            this.requireContext(context);
+
+            return this.http.get<unknown>(
+                `${this.baseUrl}/permissions`,
+                {
+                    context:
+                        withAuthenticationContext(
+                            'PLATFORM'
+                        ),
+
+                    observe: 'response'
+                }
+            ).pipe(
+
+                map(response => {
+
+                    if (response.status !== 200) {
+
+                        throw new TypeError(
+                            'Resposta inesperada do catálogo de permissões de suporte.'
+                        );
+                    }
+
+                    return normalizeSupportGrantPermissionCatalog(
+                        response.body
+                    );
+                })
+            );
+        });
+    }
 
     findAll(
         context: PlatformAccessContext,
@@ -141,7 +184,18 @@ export class SupportGrantService {
                         );
                     }
 
-                    return response.body;
+                    return Object.freeze({
+
+                        ...response.body,
+
+                        content: Object.freeze(
+
+                            response.body.content.map(
+
+                                grant => this.freezeGrant(grant)
+                            )
+                        )
+                    });
                 })
             );
         });
@@ -186,7 +240,9 @@ export class SupportGrantService {
                         );
                     }
 
-                    return response.body;
+                    return this.freezeGrant(
+                        response.body
+                    );
                 })
             );
         });
@@ -224,21 +280,10 @@ export class SupportGrantService {
                     if (
                         response.status !== 201
 
-                        || !isSupportGrant(response.body)
-
-                        || response.body.userId.toLowerCase()
-                        !== payload.userId
-
-                        || response.body.tenantId.toLowerCase()
-                        !== payload.tenantId
-
-                        || response.body.reason
-                        !== payload.reason
-
-                        || Date.parse(response.body.expiresAt)
-                        !== Date.parse(payload.expiresAt)
-
-                        || response.body.status === 'REVOKED'
+                        || !isCreatedSupportGrantResponse(
+                            response.body,
+                            payload
+                        )
                     ) {
 
                         throw new TypeError(
@@ -246,7 +291,9 @@ export class SupportGrantService {
                         );
                     }
 
-                    return response.body;
+                    return this.freezeGrant(
+                        response.body
+                    );
                 })
             );
         });
@@ -305,7 +352,9 @@ export class SupportGrantService {
         }
     }
 
-    private normalizeId(id: string): string {
+    private normalizeId(
+        id: string
+    ): string {
 
         if (!isAccessUuid(id)) {
 
@@ -315,5 +364,35 @@ export class SupportGrantService {
         }
 
         return id.toLowerCase();
+    }
+
+    private freezeGrant(
+        grant: SupportGrant
+    ): SupportGrant {
+
+        return Object.freeze({
+
+            id: grant.id,
+
+            userId: grant.userId,
+
+            tenantId: grant.tenantId,
+
+            grantedBy: grant.grantedBy,
+
+            reason: grant.reason,
+
+            expiresAt: grant.expiresAt,
+
+            revokedAt: grant.revokedAt,
+
+            createdAt: grant.createdAt,
+
+            status: grant.status,
+
+            permissionCodes: Object.freeze(
+                [...grant.permissionCodes]
+            )
+        });
     }
 }

@@ -1,14 +1,8 @@
-import {
-  NgModule
-} from '@angular/core';
+import { NgModule } from '@angular/core';
 
-import {
-  CommonModule
-} from '@angular/common';
+import { CommonModule } from '@angular/common';
 
-import {
-  ReactiveFormsModule
-} from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 
 import {
   PlatformRoutingModule
@@ -66,26 +60,55 @@ import {
   PlatformSupportGrantListComponent
 } from './access/platform-support-grant-list/platform-support-grant-list.component';
 
+import {
+  PlatformTenantSummaryComponent
+} from './monitoring/components/platform-tenant-summary/platform-tenant-summary.component';
+
+import {
+  PlatformAuditComponent
+} from './monitoring/components/platform-audit/platform-audit.component';
+
 @NgModule({
 
   declarations: [
+
     Overview,
+
     TenantList,
+
     TenantDetail,
+
     TenantCreate,
+
     TenantSettings,
+
     TenantBookingPolicy,
+
     TenantDomains,
+
     AccessOverviewComponent,
+
     PlatformUserListComponent,
+
     PlatformRoleListComponent,
+
     PlatformPermissionListComponent,
-    PlatformSupportGrantListComponent
+
+    PlatformSupportGrantListComponent,
+
+    PlatformTenantSummaryComponent,
+
+    PlatformAuditComponent
   ],
+
   imports: [
+
     CommonModule,
+
     ReactiveFormsModule,
+
     PlatformRoutingModule,
+
     SharedModule
   ]
 })
