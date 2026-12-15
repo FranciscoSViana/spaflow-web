@@ -1,0 +1,126 @@
+<section class="pf-page">
+
+    <header class="pf-header">
+
+        <div>
+
+            <span class="pf-eyebrow">
+                GESTÃO DE PROFISSIONAIS
+            </span>
+
+            <h1>
+                {{
+                editing()
+                ? 'Editar profissional'
+                : 'Novo profissional'
+                }}
+            </h1>
+
+            <p>
+                Informe os dados cadastrais do profissional.
+            </p>
+
+        </div>
+
+    </header>
+
+    @if (error()) {
+
+    <div class="pf-error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando profissional...
+    </p>
+
+    } @else if (ready()) {
+
+    <form class="pf-panel pf-form" [formGroup]="form" (ngSubmit)="save()">
+
+        <label for="professional-name">
+            Nome completo *
+        </label>
+
+        <input id="professional-name" type="text" maxlength="150" autocomplete="name" formControlName="fullName">
+
+        @if (
+        form.controls.fullName.touched
+        && form.controls.fullName.invalid
+        ) {
+
+        <small class="pf-field-error">
+            Informe um nome válido de até 150 caracteres.
+        </small>
+        }
+
+        <label for="professional-email">
+            E-mail
+        </label>
+
+        <input id="professional-email" type="email" maxlength="254" autocomplete="email" formControlName="email">
+
+        @if (
+        form.controls.email.touched
+        && form.controls.email.invalid
+        ) {
+
+        <small class="pf-field-error">
+            Informe um e-mail válido.
+        </small>
+        }
+
+        <label for="professional-phone">
+            Telefone
+        </label>
+
+        <input id="professional-phone" type="tel" maxlength="30" autocomplete="tel" formControlName="phone">
+
+        @if (
+        form.controls.phone.touched
+        && form.controls.phone.invalid
+        ) {
+
+        <small class="pf-field-error">
+            Informe um telefone de até 30 caracteres.
+        </small>
+        }
+
+        <label for="professional-biography">
+            Biografia
+        </label>
+
+        <textarea id="professional-biography" rows="6" formControlName="biography">
+            </textarea>
+
+        <div class="pf-actions">
+
+            <button type="submit" class="pf-button pf-primary" [disabled]="saving()">
+
+                {{ saving() ? 'Salvando...' : 'Salvar profissional' }}
+
+            </button>
+
+            <button type="button" class="pf-button" [disabled]="saving()" (click)="cancel()">
+
+                Cancelar
+
+            </button>
+
+        </div>
+
+    </form>
+
+    } @else {
+
+    <button type="button" class="pf-button" (click)="cancel()">
+
+        Voltar
+
+    </button>
+    }
+
+</section>

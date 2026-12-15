@@ -1,0 +1,123 @@
+<section class="availability-overview" aria-labelledby="availability-title">
+
+    <header class="availability-header">
+
+        <div class="availability-heading">
+
+            <span class="availability-eyebrow">
+                GESTÃO DE ATENDIMENTOS
+            </span>
+
+            <h1 id="availability-title">
+                Disponibilidade
+            </h1>
+
+            <p>
+                Organize os horários de atendimento e gerencie
+                a disponibilidade do estabelecimento.
+            </p>
+
+        </div>
+
+        <a class="availability-back" routerLink="/admin/dashboard">
+
+            Voltar ao dashboard
+
+        </a>
+
+    </header>
+
+    <div class="availability-grid">
+
+        @for (item of navigationItems; track item.id) {
+
+        <article class="availability-card">
+
+            <div class="availability-icon" aria-hidden="true">
+
+                @switch (item.icon) {
+
+                @case ('clock') {
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <circle cx="12" cy="12" r="9" />
+
+                    <path d="M12 7v5l3 2" />
+
+                </svg>
+
+                }
+
+                @case ('block') {
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <rect x="3" y="5" width="18" height="16" rx="2" />
+
+                    <path d="M7 3v4M17 3v4M3 10h18" />
+
+                    <path d="m9 13 6 5m0-5-6 5" />
+
+                </svg>
+
+                }
+
+                @case ('calendar') {
+
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                    stroke-linejoin="round">
+
+                    <rect x="3" y="5" width="18" height="16" rx="2" />
+
+                    <path d="M7 3v4M17 3v4M3 10h18" />
+
+                    <path d="m8 15 3 3 5-5" />
+
+                </svg>
+
+                }
+
+                }
+
+            </div>
+
+            <h2>{{ item.title }}</h2>
+
+            <p>{{ item.description }}</p>
+
+            <a class="availability-action" [routerLink]="item.route">
+
+                {{ item.action }}
+
+                <span aria-hidden="true">→</span>
+
+            </a>
+
+        </article>
+
+        }
+
+    </div>
+
+    <aside class="availability-information">
+
+        <h2>Como funciona a disponibilidade?</h2>
+
+        <p>
+            Os horários semanais definem os períodos de
+            atendimento. Os bloqueios representam exceções
+            temporárias, enquanto a consulta de disponibilidade
+            considera as regras de ocupação da agenda.
+        </p>
+
+        <p>
+            Alterações que conflitem com agendamentos existentes
+            poderão ser impedidas pelo servidor.
+        </p>
+
+    </aside>
+
+</section>

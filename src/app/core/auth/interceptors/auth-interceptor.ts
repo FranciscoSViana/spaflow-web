@@ -41,8 +41,26 @@ import {
   isAccessContextAllowed,
   isSupportGrantEndpoint,
   isSupportGrantWriteEndpoint,
+  isTenantEffectivePermissionsEndpoint,
   resolveAccessEndpointPolicy
 } from '../policies/access-endpoint.policy';
+
+const UUID_PATTERN =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+const NIL_UUID =
+  '00000000-0000-0000-0000-000000000000';
+
+function isValidIdentity(
+  value: unknown
+): value is string {
+
+  return typeof value === 'string'
+
+    && UUID_PATTERN.test(value)
+
+    && value.toLowerCase() !== NIL_UUID;
+}
 
 export function resolveApiContext(
   url: string
@@ -91,10 +109,6 @@ export function resolveApiContext(
     return null;
   }
 
-  /*
-   * Access exige resolução específica por método
-   * HTTP e contexto explícito.
-   */
   if (isAccessApiDestination(url)) {
 
     return null;
@@ -240,7 +254,7 @@ export const authInterceptor: HttpInterceptorFn = (
 
     ? resolveAccessEndpointPolicy(
 
-      request.url,
+      request.urlWithParams,
 
       request.method
     )
@@ -249,7 +263,7 @@ export const authInterceptor: HttpInterceptorFn = (
 
   const context = resolveRequestContext(
 
-    request.url,
+    request.urlWithParams,
 
     explicitContext,
 
@@ -257,7 +271,7 @@ export const authInterceptor: HttpInterceptorFn = (
   );
 
   // =====================================================
-  // 1. REJEIÇÃO DE CONTEXTOS INVÁLIDOS
+  // 1. REJEICAO DE CONTEXTOS INVALIDOS
   // =====================================================
 
   if (
@@ -282,7 +296,7 @@ export const authInterceptor: HttpInterceptorFn = (
   }
 
   // =====================================================
-  // 2. REJEIÇÃO DE AUTORIZAÇÃO CONFLITANTE
+  // 2. REJEICAO DE AUTORIZACAO CONFLITANTE
   // =====================================================
 
   if (
@@ -321,7 +335,7 @@ export const authInterceptor: HttpInterceptorFn = (
   const router = inject(Router);
 
   // =====================================================
-  // 3. VALIDAÇÃO DO ESTADO DA SESSÃO
+  // 3. VALIDACAO DO ESTADO DA SESSAO
   // =====================================================
 
   if (auth.busy(context)) {
@@ -404,39 +418,52 @@ export const authInterceptor: HttpInterceptorFn = (
       );
     }
 
-    if (
+    if (context === 'TENANT') {
 
-      context === 'TENANT'
+      const validTenantScope =
 
-      && (
+        accessPolicy?.scope === 'TENANT'
 
-        accessPolicy?.scope !== 'TENANT'
+        && !!originalUser.tenantId
 
-        || !originalUser.tenantId
+        && originalUser.tenantId.toLowerCase()
+        === accessPolicy.tenantId;
 
-        || originalUser.tenantId.toLowerCase()
+      const validSelfScope =
 
-        !== accessPolicy.tenantId
-      )
-    ) {
+        accessPolicy?.scope === 'TENANT_SELF'
 
-      return throwError(() =>
+        && accessPolicy.tenantId === null
 
-        new HttpErrorResponse({
+        && isValidIdentity(originalUser.tenantId)
 
-          status: 403,
+        && isValidIdentity(originalUser.userId);
 
-          statusText:
-            'Tenant context mismatch',
+      if (
 
-          url: request.url
-        })
-      );
+        !validTenantScope
+
+        && !validSelfScope
+      ) {
+
+        return throwError(() =>
+
+          new HttpErrorResponse({
+
+            status: 403,
+
+            statusText:
+              'Tenant context mismatch',
+
+            url: request.url
+          })
+        );
+      }
     }
   }
 
   // =====================================================
-  // 5. CLASSIFICAÇÃO DAS OPERAÇÕES DE SUPORTE
+  // 5. CLASSIFICACAO DAS OPERACOES SENSIVEIS
   // =====================================================
 
   const supportGrantEndpoint =
@@ -454,6 +481,20 @@ export const authInterceptor: HttpInterceptorFn = (
 
       request.method
     );
+
+  const effectivePermissionsEndpoint =
+    isTenantEffectivePermissionsEndpoint(
+
+      request.urlWithParams,
+
+      request.method
+    );
+
+  const protectResponseSession =
+
+    supportGrantEndpoint
+
+    || effectivePermissionsEndpoint;
 
   // =====================================================
   // 6. ENVIO DO TOKEN DO CONTEXTO CORRETO
@@ -491,13 +532,6 @@ export const authInterceptor: HttpInterceptorFn = (
       && sameSessionIdentity();
   };
 
-  /*
-   * O erro representa uma resposta descartada
-   * por mudança da sessão local.
-   *
-   * Não significa que a operação foi desfeita
-   * no servidor.
-   */
   const staleSessionError = (): HttpErrorResponse => {
 
     return new HttpErrorResponse({
@@ -512,7 +546,7 @@ export const authInterceptor: HttpInterceptorFn = (
   };
 
   // =====================================================
-  // 7. RENOVAÇÃO CONTROLADA DA AUTENTICAÇÃO
+  // 7. RENOVACAO CONTROLADA DA AUTENTICACAO
   // =====================================================
 
   return next(authenticatedRequest).pipe(
@@ -520,13 +554,8 @@ export const authInterceptor: HttpInterceptorFn = (
     catchError((error: unknown) => {
 
       /*
-       * Nunca repetir POST ou PATCH de suporte.
-       *
-       * Esta verificação ocorre antes de:
-       *
-       * - reutilizar um token atualizado;
-       * - solicitar refresh;
-       * - reenviar a requisição original.
+       * Nunca repetir automaticamente
+       * operacoes de escrita de suporte.
        */
       if (supportGrantWrite) {
 
@@ -632,14 +661,14 @@ export const authInterceptor: HttpInterceptorFn = (
     }),
 
     // =================================================
-    // 8. PROTEÇÃO CONTRA RESPOSTAS DE SESSÕES ANTIGAS
+    // 8. PROTECAO CONTRA RESPOSTAS DE SESSOES ANTIGAS
     // =================================================
 
     map(event => {
 
       if (
 
-        supportGrantEndpoint
+        protectResponseSession
 
         && event instanceof HttpResponse
 
@@ -656,7 +685,7 @@ export const authInterceptor: HttpInterceptorFn = (
 
       if (
 
-        supportGrantEndpoint
+        protectResponseSession
 
         && !sameSessionIdentity()
       ) {

@@ -1,0 +1,344 @@
+<section class="block-page">
+
+    <header class="page-header">
+
+        <div>
+            <span class="eyebrow">DISPONIBILIDADE</span>
+
+            <h1>Bloqueios de agenda</h1>
+
+            <p>
+                Gerencie períodos indisponíveis do estabelecimento
+                e dos profissionais.
+            </p>
+        </div>
+
+        <div class="actions">
+
+            <a routerLink="/admin/availability">
+                Voltar
+            </a>
+
+            @if (timezone()) {
+
+            <a class="button-primary" routerLink="/admin/availability/blocks/new" [queryParams]="{
+                        professionalId: professionalId() || null
+                    }">
+                Novo bloqueio
+            </a>
+            }
+
+        </div>
+
+    </header>
+
+    @if (loadingContext()) {
+
+    <p role="status">
+        Carregando contexto temporal...
+    </p>
+    }
+
+    @if (error()) {
+
+    <div class="message error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (success()) {
+
+    <div class="message success" role="status">
+        {{ success() }}
+    </div>
+    }
+
+    @if (!timezone() && !loadingContext()) {
+
+    <button type="button" (click)="loadContext()">
+        Tentar novamente
+    </button>
+    }
+
+    @if (timezone()) {
+
+    <section class="panel">
+
+        <h2>Filtros</h2>
+
+        <p class="muted">
+            Fuso horário: {{ timezone() }}
+        </p>
+
+        <div class="filters">
+
+            <label>
+                Profissional
+
+                <select [value]="professionalId()" [disabled]="busy() || loadingProfessionals()" (change)="changeProfessional(
+                            $any($event.target).value
+                        )">
+
+                    <option value="">
+                        Estabelecimento
+                    </option>
+
+                    @for (
+                    professional of professionalOptions();
+                    track professional.id
+                    ) {
+
+                    <option [value]="professional.id">
+                        {{ professional.fullName }}
+                    </option>
+                    }
+
+                </select>
+
+            </label>
+
+            <label>
+                Início do período
+
+                <input type="datetime-local" step="1" [value]="from()" [disabled]="busy()" (change)="changeFrom(
+                            $any($event.target).value
+                        )">
+            </label>
+
+            <label>
+                Término do período
+
+                <input type="datetime-local" step="1" [value]="to()" [disabled]="busy()" (change)="changeTo(
+                            $any($event.target).value
+                        )">
+            </label>
+
+            <button class="button-primary" type="button" [disabled]="busy()" (click)="load()">
+
+                {{ loading() ? 'Consultando...' : 'Consultar' }}
+
+            </button>
+
+        </div>
+
+        <div class="pagination">
+
+            <button type="button" [disabled]="
+                        professionalPage() === 0
+                        || loadingProfessionals()
+                        || busy()
+                    " (click)="previousProfessionalPage()">
+                Anterior
+            </button>
+
+            <span>
+                Profissionais:
+                {{ professionalPage() + 1 }}
+                /
+                {{ professionalTotalPages() || 1 }}
+            </span>
+
+            <button type="button" [disabled]="
+                        professionalPage() + 1 >= professionalTotalPages()
+                        || loadingProfessionals()
+                        || busy()
+                    " (click)="nextProfessionalPage()">
+                Próxima
+            </button>
+
+        </div>
+
+        @if (professionalError()) {
+
+        <p class="message error" role="alert">
+            {{ professionalError() }}
+        </p>
+
+        <button type="button" [disabled]="loadingProfessionals()" (click)="loadProfessionals(professionalPage())">
+            Recarregar profissionais
+        </button>
+        }
+
+        <p class="muted">
+
+            @if (professionalId()) {
+
+            A consulta inclui os bloqueios gerais
+            e os bloqueios do profissional selecionado.
+
+            } @else {
+
+            A consulta apresenta somente os bloqueios
+            gerais do estabelecimento.
+            }
+
+        </p>
+
+    </section>
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando bloqueios...
+    </p>
+    }
+
+    @if (selectedCancellation(); as block) {
+
+    <section class="panel confirmation">
+
+        <h2>Confirmar cancelamento</h2>
+
+        <p>
+            {{ scopeLabel(block) }}
+        </p>
+
+        <p>
+            {{ formatDate(block.start) }}
+            até
+            {{ formatDate(block.end) }}
+        </p>
+
+        @if (block.professionalId === null) {
+
+        <p class="warning">
+            Atenção: este bloqueio é geral.
+            Seu cancelamento afeta todos os profissionais.
+        </p>
+        }
+
+        <p>
+            O cancelamento preservará o registro histórico.
+        </p>
+
+        <div class="actions">
+
+            <button type="button" [disabled]="cancelling()" (click)="dismissCancellation()">
+                Voltar
+            </button>
+
+            <button class="button-danger" type="button" [disabled]="cancelling()" (click)="confirmCancellation()">
+
+                {{ cancelling()
+                ? 'Cancelando...'
+                : 'Confirmar cancelamento' }}
+
+            </button>
+
+        </div>
+
+    </section>
+    }
+
+    @if (loaded() && !loading()) {
+
+    <section class="panel">
+
+        <h2>Bloqueios encontrados</h2>
+
+        <p class="muted">
+            {{ blocks().length }} registro(s)
+        </p>
+
+        @if (blocks().length === 0) {
+
+        <p role="status">
+            Nenhum bloqueio encontrado no período.
+        </p>
+
+        } @else {
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th scope="col">Escopo</th>
+                        <th scope="col">Início</th>
+                        <th scope="col">Término</th>
+                        <th scope="col">Motivo</th>
+                        <th scope="col">Situação</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    block of blocks();
+                    track block.id
+                    ) {
+
+                    <tr>
+
+                        <td>
+                            {{ scopeLabel(block) }}
+                        </td>
+
+                        <td>
+                            {{ formatDate(block.start) }}
+                        </td>
+
+                        <td>
+                            {{ formatDate(block.end) }}
+                        </td>
+
+                        <td>
+                            {{ block.reason || '—' }}
+                        </td>
+
+                        <td>
+                            <span class="status">
+                                {{ statusLabel(block) }}
+                            </span>
+                        </td>
+
+                        <td>
+
+                            @if (
+                            canMutate(block)
+                            && !busy()
+                            ) {
+
+                            <div class="actions">
+
+                                <a [routerLink]="[
+                                                            '/admin/availability/blocks',
+                                                            block.id,
+                                                            'edit'
+                                                        ]">
+                                    Editar
+                                </a>
+
+                                <button type="button" class="button-danger" (click)="requestCancellation(block)">
+                                    Cancelar
+                                </button>
+
+                            </div>
+
+                            } @else {
+
+                            <span class="muted">
+                                —
+                            </span>
+                            }
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+    </section>
+    }
+
+    }
+
+</section>

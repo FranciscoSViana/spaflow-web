@@ -5,30 +5,56 @@
         <a class="brand" routerLink="/admin/dashboard" (click)="closeMenu()">
 
             SpaFlow
-            <small>Gestão de bem-estar</small>
+
+            <small>
+                Gestão de bem-estar
+            </small>
 
         </a>
 
         <nav aria-label="Menu administrativo">
 
-            <span class="navigation-label">
-                Administração
-            </span>
+            <div class="navigation-group">
 
-            <a class="navigation-link" routerLink="/admin/dashboard" routerLinkActive="navigation-link--active"
-                ariaCurrentWhenActive="page" (click)="closeMenu()">
+                <span class="navigation-label">
 
-                Dashboard
+                    Visão geral
 
-            </a>
+                </span>
+
+                <a class="navigation-link" routerLink="/admin/dashboard" routerLinkActive="navigation-link--active"
+                    ariaCurrentWhenActive="page" (click)="closeMenu()">
+
+                    Dashboard operacional
+
+                </a>
+
+            </div>
 
         </nav>
+
+        <footer class="sidebar-footer">
+
+            <span class="sidebar-footer-label">
+
+                Ambiente administrativo
+
+            </span>
+
+            <small>
+
+                Gestão do estabelecimento
+
+            </small>
+
+        </footer>
 
     </aside>
 
     @if (menuOpen()) {
 
     <button type="button" class="sidebar-backdrop" aria-label="Fechar menu" (click)="closeMenu()">
+
     </button>
 
     }
@@ -45,16 +71,21 @@
             </button>
 
             <span class="workspace-title">
+
                 Área administrativa
+
             </span>
 
             <app-session-menu style="margin-left: auto" context="TENANT">
+
             </app-session-menu>
 
         </header>
 
-        <main class="workspace-content">
+        <main id="admin-content" class="workspace-content">
+
             <router-outlet></router-outlet>
+
         </main>
 
     </div>

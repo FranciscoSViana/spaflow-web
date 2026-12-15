@@ -1,0 +1,196 @@
+$color-primary: #65734b;
+$color-primary-dark: #4e5d38;
+
+$color-text: #30372b;
+$color-muted: #646b60;
+
+$color-border: #e2e5dc;
+$color-input-border: #cbd1c3;
+
+$color-surface: #fff;
+$color-surface-soft: #f2f4ed;
+
+$color-error-background: #fcecec;
+$color-error-text: #8c2929;
+
+$color-warning-background: #fff5e2;
+$color-warning-text: #805719;
+
+$color-success-background: #eaf2e5;
+$color-success-text: #3d6336;
+
+$radius-small: 0.4rem;
+$radius-medium: 0.75rem;
+
+@mixin page {
+
+    display: grid;
+    gap: 1.5rem;
+    color: $color-text;
+}
+
+@mixin page-header {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    h1 {
+
+        margin: 0.5rem 0;
+        font-size: 1.85rem;
+    }
+
+    p {
+
+        margin: 0;
+        color: $color-muted;
+        line-height: 1.5;
+    }
+}
+
+@mixin eyebrow {
+
+    color: $color-primary;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+@mixin panel {
+
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem;
+
+    border: 1px solid $color-border;
+    border-radius: $radius-medium;
+
+    background: $color-surface;
+}
+
+@mixin field {
+
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+
+    label {
+
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+}
+
+@mixin form-control {
+
+    box-sizing: border-box;
+
+    width: 100%;
+    min-height: 2.65rem;
+
+    padding: 0.7rem 0.85rem;
+
+    border: 1px solid $color-input-border;
+    border-radius: $radius-small;
+
+    background: $color-surface;
+    color: $color-text;
+
+    font: inherit;
+
+    &:focus {
+
+        outline: 2px solid $color-primary;
+        outline-offset: 1px;
+    }
+
+    &:disabled {
+
+        background: $color-surface-soft;
+        opacity: 0.7;
+    }
+}
+
+@mixin button {
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    box-sizing: border-box;
+
+    min-height: 2.5rem;
+
+    padding: 0.65rem 0.85rem;
+
+    border: 1px solid $color-input-border;
+    border-radius: $radius-small;
+
+    background: $color-surface;
+    color: $color-text;
+
+    font: inherit;
+    text-decoration: none;
+
+    cursor: pointer;
+
+    &:focus-visible {
+
+        outline: 2px solid $color-primary;
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+@mixin primary-button {
+
+    background: $color-primary;
+    border-color: $color-primary;
+
+    color: #fff;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+
+        background: $color-primary-dark;
+    }
+}
+
+@mixin message($background, $foreground) {
+
+    padding: 0.85rem;
+
+    border-radius: $radius-small;
+
+    background: $background;
+    color: $foreground;
+
+    line-height: 1.5;
+}
+
+@mixin pagination {
+
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    font-size: 0.85rem;
+}
+
+@mixin form-actions {
+
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}

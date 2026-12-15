@@ -1,0 +1,232 @@
+<section class="catalog-page">
+
+    <header class="catalog-header">
+
+        <div>
+            <span class="catalog-eyebrow">
+                GESTÃO DO CATÁLOGO
+            </span>
+
+            <h1>Categorias</h1>
+
+            <p>
+                Organize os serviços oferecidos pelo estabelecimento.
+            </p>
+        </div>
+
+        <a class="catalog-button catalog-button-primary" routerLink="new">
+
+            Nova categoria
+
+        </a>
+
+    </header>
+
+    <div class="catalog-summary">
+
+        <article class="catalog-summary-card">
+            <span>Total de categorias</span>
+            <strong>{{ totalCategories() }}</strong>
+        </article>
+
+        <article class="catalog-summary-card">
+            <span>Ativas</span>
+            <strong>{{ activeCategories() }}</strong>
+        </article>
+
+        <article class="catalog-summary-card">
+            <span>Inativas</span>
+            <strong>{{ inactiveCategories() }}</strong>
+        </article>
+
+    </div>
+
+    @if (error(); as message) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+
+        {{ message }}
+
+    </div>
+    }
+
+    @if (success(); as message) {
+
+    <div class="catalog-alert catalog-alert-success" role="status">
+
+        {{ message }}
+
+    </div>
+    }
+
+    <div class="catalog-panel">
+
+        <div class="catalog-filters">
+
+            <label class="catalog-field">
+
+                <span>Pesquisar</span>
+
+                <input type="search" placeholder="Nome ou descrição" [value]="search()"
+                    (input)="updateSearch($any($event.target).value)">
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Status</span>
+
+                <select [value]="statusFilter()" (change)="updateStatus($any($event.target).value)">
+
+                    <option value="ALL">Todos</option>
+                    <option value="ACTIVE">Ativos</option>
+                    <option value="INACTIVE">Inativos</option>
+
+                </select>
+
+            </label>
+
+            <button type="button" class="catalog-button" (click)="clearFilters()">
+
+                Limpar filtros
+
+            </button>
+
+            <button type="button" class="catalog-button" [disabled]="loading() || mutating()" (click)="load()">
+
+                Atualizar
+
+            </button>
+
+        </div>
+
+        @if (loading()) {
+
+        <p class="catalog-empty" role="status">
+            Carregando categorias...
+        </p>
+
+        } @else if (filteredCategories().length === 0) {
+
+        <p class="catalog-empty">
+            Nenhuma categoria encontrada.
+        </p>
+
+        } @else {
+
+        <div class="catalog-table-wrapper">
+
+            <table class="catalog-table">
+
+                <thead>
+                    <tr>
+                        <th scope="col">Categoria</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    category of filteredCategories();
+                    track category.id
+                    ) {
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ category.name }}</strong>
+                        </td>
+
+                        <td>
+                            {{ category.description || '—' }}
+                        </td>
+
+                        <td>
+
+                            <span class="catalog-status" [class.catalog-status-active]="category.active">
+
+                                {{ category.active ? 'Ativa' : 'Inativa' }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <div class="catalog-actions">
+
+                                <a class="catalog-button" [routerLink]="[category.id, 'edit']">
+
+                                    Editar
+
+                                </a>
+
+                                <button type="button" class="catalog-button" [disabled]="mutating()"
+                                    (click)="requestStatusChange(category)">
+
+                                    {{ category.active ? 'Desativar' : 'Ativar' }}
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+    </div>
+
+    @if (selectedCategory(); as category) {
+
+    <section class="catalog-confirmation" aria-labelledby="category-confirmation-title">
+
+        <h2 id="category-confirmation-title">
+
+            {{ category.active ? 'Desativar' : 'Ativar' }} categoria
+
+        </h2>
+
+        <p>
+            Deseja alterar o status de
+            <strong>{{ category.name }}</strong>?
+        </p>
+
+        @if (category.active) {
+
+        <p>
+            Categorias com serviços ativos não podem ser desativadas.
+        </p>
+        }
+
+        <div class="catalog-actions">
+
+            <button type="button" class="catalog-button" [disabled]="mutating()" (click)="cancelStatusChange()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="catalog-button catalog-button-primary" [disabled]="mutating()"
+                (click)="confirmStatusChange()">
+
+                {{ mutating() ? 'Processando...' : 'Confirmar' }}
+
+            </button>
+
+        </div>
+
+    </section>
+    }
+
+</section>

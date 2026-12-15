@@ -1,0 +1,279 @@
+<section class="pf-page">
+
+    <header class="pf-header">
+
+        <div>
+            <span class="pf-eyebrow">
+                GESTÃO ADMINISTRATIVA
+            </span>
+
+            <h1>Profissionais</h1>
+
+            <p>
+                Gerencie a equipe e suas especialidades.
+            </p>
+        </div>
+
+        <a class="pf-button pf-primary" routerLink="new">
+            Novo profissional
+        </a>
+
+    </header>
+
+    @if (error()) {
+
+    <div class="pf-error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (success()) {
+
+    <div class="pf-success" role="status">
+        {{ success() }}
+    </div>
+    }
+
+    <div class="pf-panel">
+
+        <div class="pf-summary">
+
+            <span>Total de profissionais</span>
+
+            <strong>{{ totalElements() }}</strong>
+
+        </div>
+
+        <div class="pf-filters">
+
+            <label>
+                Pesquisar nesta página
+
+                <input #searchInput type="search" [value]="search()" placeholder="Nome, e-mail ou telefone"
+                    (input)="updateSearch(searchInput.value)">
+            </label>
+
+            <label>
+                Status nesta página
+
+                <select #statusInput [value]="statusFilter()" (change)="updateStatus(statusInput.value)">
+
+                    <option value="ALL">
+                        Todos
+                    </option>
+
+                    <option value="ACTIVE">
+                        Ativos
+                    </option>
+
+                    <option value="INACTIVE">
+                        Inativos
+                    </option>
+
+                </select>
+            </label>
+
+            <button type="button" class="pf-button" (click)="clearFilters()">
+
+                Limpar filtros
+
+            </button>
+
+        </div>
+
+        @if (loading()) {
+
+        <p role="status">
+            Carregando profissionais...
+        </p>
+
+        } @else if (result()) {
+
+        @if (filteredProfessionals().length === 0) {
+
+        <p class="pf-empty">
+            Nenhum profissional encontrado nesta página.
+        </p>
+
+        } @else {
+
+        <div class="pf-table-wrapper">
+
+            <table class="pf-table">
+
+                <thead>
+                    <tr>
+                        <th scope="col">Nome</th>
+                        <th scope="col">Contato</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Visibilidade</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    professional of filteredProfessionals();
+                    track professional.id
+                    ) {
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ professional.fullName }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            <div>
+                                {{ professional.email || '—' }}
+                            </div>
+
+                            <small>
+                                {{ professional.phone || '—' }}
+                            </small>
+                        </td>
+
+                        <td>
+                            <span class="pf-badge" [class.pf-active]="professional.status === 'ACTIVE'">
+
+                                {{
+                                professional.status === 'ACTIVE'
+                                ? 'Ativo'
+                                : 'Inativo'
+                                }}
+
+                            </span>
+                        </td>
+
+                        <td>
+                            {{
+                            professional.publicVisible
+                            ? 'Público'
+                            : 'Oculto'
+                            }}
+                        </td>
+
+                        <td>
+
+                            <div class="pf-actions">
+
+                                <a class="pf-button" [routerLink]="[professional.id, 'edit']">
+
+                                    Editar
+
+                                </a>
+
+                                <a class="pf-button" [routerLink]="[professional.id, 'services']">
+
+                                    Especialidades
+
+                                </a>
+
+                                <button type="button" class="pf-button" [disabled]="mutating()"
+                                    (click)="requestMutation(professional, 'STATUS')">
+
+                                    {{
+                                    professional.status === 'ACTIVE'
+                                    ? 'Inativar'
+                                    : 'Ativar'
+                                    }}
+
+                                </button>
+
+                                <button type="button" class="pf-button" [disabled]="mutating()"
+                                    (click)="requestMutation(professional, 'VISIBILITY')">
+
+                                    {{
+                                    professional.publicVisible
+                                    ? 'Ocultar'
+                                    : 'Publicar'
+                                    }}
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+        <div class="pf-pagination">
+
+            <button type="button" class="pf-button" [disabled]="page() === 0 || mutating()" (click)="previousPage()">
+
+                Anterior
+
+            </button>
+
+            <span>
+                Página {{ totalPages() === 0 ? 0 : page() + 1 }}
+                de {{ totalPages() }}
+            </span>
+
+            <button type="button" class="pf-button" [disabled]="page() + 1 >= totalPages() || mutating()"
+                (click)="nextPage()">
+
+                Próxima
+
+            </button>
+
+        </div>
+
+        } @else {
+
+        <button type="button" class="pf-button" (click)="load()">
+
+            Tentar novamente
+
+        </button>
+        }
+
+    </div>
+
+    @if (selectedMutation(); as mutation) {
+
+    <section class="pf-panel pf-confirmation">
+
+        <h2>Confirmar alteração</h2>
+
+        <p>
+            Deseja alterar
+            {{
+            mutation.type === 'STATUS'
+            ? 'o status'
+            : 'a visibilidade pública'
+            }}
+            de {{ mutation.professional.fullName }}?
+        </p>
+
+        <div class="pf-actions">
+
+            <button type="button" class="pf-button pf-primary" [disabled]="mutating()" (click)="confirmMutation()">
+
+                {{ mutating() ? 'Processando...' : 'Confirmar' }}
+
+            </button>
+
+            <button type="button" class="pf-button" [disabled]="mutating()" (click)="cancelMutation()">
+
+                Cancelar
+
+            </button>
+
+        </div>
+
+    </section>
+    }
+
+</section>

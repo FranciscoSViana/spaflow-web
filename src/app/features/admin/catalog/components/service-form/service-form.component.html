@@ -1,0 +1,251 @@
+<section class="catalog-page">
+
+    <header class="catalog-header">
+
+        <div>
+
+            <span class="catalog-eyebrow">
+                GESTÃO DO CATÁLOGO
+            </span>
+
+            <h1>
+                {{ editing() ? 'Editar serviço' : 'Novo serviço' }}
+            </h1>
+
+            <p>
+                Configure os dados comerciais e operacionais do procedimento.
+            </p>
+
+        </div>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+
+        {{ message }}
+
+    </div>
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando dados...
+    </p>
+    }
+
+    @if (ready()) {
+
+    @if (activeCategories().length === 0) {
+
+    <div class="catalog-alert catalog-alert-error">
+
+        Nenhuma categoria ativa está disponível.
+
+        <a routerLink="/admin/catalog/categories">
+            Gerenciar categorias
+        </a>
+
+    </div>
+    }
+
+    <form class="catalog-panel catalog-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+
+        <h2>Informações gerais</h2>
+
+        <label class="catalog-field">
+
+            <span>Categoria *</span>
+
+            <select formControlName="categoryId" required>
+
+                <option value="">
+                    Selecione uma categoria
+                </option>
+
+                @for (
+                category of activeCategories();
+                track category.id
+                ) {
+
+                <option [value]="category.id">
+
+                    {{ category.name }}
+
+                </option>
+                }
+
+            </select>
+
+            @if (
+            form.controls.categoryId.touched
+            && form.controls.categoryId.invalid
+            ) {
+
+            <small class="catalog-field-error">
+
+                Selecione uma categoria válida.
+
+            </small>
+            }
+
+        </label>
+
+        <label class="catalog-field">
+
+            <span>Nome do serviço *</span>
+
+            <input type="text" formControlName="name" maxlength="150" required placeholder="Ex.: Massagem Relaxante">
+
+            @if (
+            form.controls.name.touched
+            && form.controls.name.invalid
+            ) {
+
+            <small class="catalog-field-error">
+
+                Informe um nome válido com até 150 caracteres.
+
+            </small>
+            }
+
+        </label>
+
+        <label class="catalog-field">
+
+            <span>Descrição</span>
+
+            <textarea formControlName="description" rows="5" placeholder="Descreva o procedimento">
+                </textarea>
+
+        </label>
+
+        <h2>Preço e duração</h2>
+
+        <div class="catalog-form-grid">
+
+            <label class="catalog-field">
+
+                <span>Preço (R$) *</span>
+
+                <input type="number" formControlName="price" min="0" step="0.01" required>
+
+                @if (
+                form.controls.price.touched
+                && form.controls.price.invalid
+                ) {
+
+                <small class="catalog-field-error">
+
+                    Informe um valor monetário válido.
+
+                </small>
+                }
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Duração (minutos) *</span>
+
+                <input type="number" formControlName="durationMinutes" min="1" step="1" required>
+
+                @if (
+                form.controls.durationMinutes.touched
+                && form.controls.durationMinutes.invalid
+                ) {
+
+                <small class="catalog-field-error">
+
+                    Informe uma duração inteira positiva.
+
+                </small>
+                }
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Intervalo anterior (minutos)</span>
+
+                <input type="number" formControlName="bufferBeforeMinutes" min="0" step="1">
+
+                @if (
+                form.controls.bufferBeforeMinutes.touched
+                && form.controls.bufferBeforeMinutes.invalid
+                ) {
+
+                <small class="catalog-field-error">
+
+                    Informe um número inteiro não negativo.
+
+                </small>
+                }
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Intervalo posterior (minutos)</span>
+
+                <input type="number" formControlName="bufferAfterMinutes" min="0" step="1">
+
+                @if (
+                form.controls.bufferAfterMinutes.touched
+                && form.controls.bufferAfterMinutes.invalid
+                ) {
+
+                <small class="catalog-field-error">
+
+                    Informe um número inteiro não negativo.
+
+                </small>
+                }
+
+            </label>
+
+        </div>
+
+        <div class="catalog-summary-card">
+
+            <span>Ocupação total estimada da agenda</span>
+
+            <strong>{{ totalDuration() }} minutos</strong>
+
+            <small>
+                Duração do atendimento mais os intervalos de preparação.
+            </small>
+
+        </div>
+
+        <div class="catalog-actions">
+
+            <button type="button" class="catalog-button" [disabled]="saving()" (click)="cancel()">
+
+                Cancelar
+
+            </button>
+
+            <button type="submit" class="catalog-button catalog-button-primary"
+                [disabled]="saving() || activeCategories().length === 0">
+
+                {{ saving() ? 'Salvando...' : 'Salvar serviço' }}
+
+            </button>
+
+        </div>
+
+    </form>
+
+    } @else if (!loading()) {
+
+    <button type="button" class="catalog-button" (click)="cancel()">
+
+        Voltar
+
+    </button>
+    }
+
+</section>

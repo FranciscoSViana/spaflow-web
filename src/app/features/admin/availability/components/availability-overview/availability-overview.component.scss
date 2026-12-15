@@ -1,0 +1,156 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.availability-overview {
+    display: grid;
+    gap: 1.5rem;
+    color: #35452c;
+}
+
+.availability-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.availability-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.availability-eyebrow {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #65734b;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+h1 {
+    margin: 0 0 0.5rem;
+    font-family: Georgia, serif;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-weight: 500;
+}
+
+p {
+    margin: 0;
+    color: #64685c;
+    line-height: 1.65;
+}
+
+.availability-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid #d9ddcf;
+    border-radius: 0.5rem;
+    color: #4d5b3b;
+    text-decoration: none;
+    font-size: 0.85rem;
+}
+
+.availability-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.availability-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.5rem;
+    background: #fff;
+    border: 1px solid #e1e4da;
+    border-radius: 0.9rem;
+    box-shadow: 0 4px 16px rgb(53 69 44 / 4%);
+}
+
+.availability-icon {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    background: #e9eddf;
+    border-radius: 0.75rem;
+    color: #65734b;
+
+    svg {
+        width: 28px;
+        height: 28px;
+    }
+}
+
+h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.availability-card p {
+    flex: 1;
+    font-size: 0.9rem;
+}
+
+.availability-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 42px;
+    margin-top: 0.25rem;
+    color: #4d5b3b;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.availability-information {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem 1.5rem;
+    background: #f5f0e6;
+    border: 1px solid #e6dfd0;
+    border-radius: 0.75rem;
+
+    p {
+        font-size: 0.88rem;
+    }
+}
+
+a:focus-visible {
+    outline: 2px solid #65734b;
+    outline-offset: 4px;
+}
+
+@media (max-width: 1100px) {
+    .availability-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .availability-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .availability-card {
+        padding: 1.15rem;
+    }
+
+    .availability-header {
+        flex-direction: column;
+    }
+}

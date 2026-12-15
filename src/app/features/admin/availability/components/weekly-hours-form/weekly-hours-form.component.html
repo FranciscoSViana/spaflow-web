@@ -1,0 +1,337 @@
+<section class="hours-form" aria-labelledby="hours-form-title">
+
+    <header class="hf-header">
+
+        <div>
+
+            <span class="hf-eyebrow">
+                DISPONIBILIDADE
+            </span>
+
+            <h1 id="hours-form-title">
+
+                {{ editing()
+                ? 'Editar horário semanal'
+                : 'Novo horário semanal' }}
+
+            </h1>
+
+            <p>
+                Configure um período recorrente de atendimento.
+            </p>
+
+        </div>
+
+        <button type="button" class="hf-button" [disabled]="saving()" (click)="cancel()">
+
+            Voltar
+
+        </button>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="hf-alert" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (loading()) {
+
+    <div class="hf-panel" role="status">
+
+        Carregando informações...
+
+    </div>
+
+    }
+
+    @if (ready()) {
+
+    <form class="hf-panel" [formGroup]="form" [attr.aria-busy]="saving()" (ngSubmit)="save()" novalidate>
+
+        <div class="hf-field">
+
+            <label for="hf-professional">
+                Agenda de atendimento
+            </label>
+
+            @if (editing()) {
+
+            <div class="hf-readonly">
+
+                {{ form.controls.professionalId.value
+                ? 'Agenda individual do profissional'
+                : 'Agenda geral do estabelecimento' }}
+
+            </div>
+
+            <small>
+
+                A agenda de um horário existente
+                não pode ser alterada.
+
+            </small>
+
+            } @else {
+
+            <select id="hf-professional" formControlName="professionalId">
+
+                <option value="">
+                    Estabelecimento
+                </option>
+
+                @for (
+                professional of professionals();
+                track professional.id
+                ) {
+
+                <option [value]="professional.id" [disabled]="professional.status !== 'ACTIVE'">
+
+                    {{ professional.fullName }}
+
+                    @if (professional.status === 'INACTIVE') {
+                    (Inativo)
+                    }
+
+                </option>
+
+                }
+
+            </select>
+
+            @if (loadingProfessionals()) {
+
+            <small role="status">
+                Carregando profissionais...
+            </small>
+
+            }
+
+            @if (professionalError(); as message) {
+
+            <small class="hf-error" role="alert">
+
+                {{ message }}
+
+            </small>
+
+            <button type="button" class="hf-button" [disabled]="saving() || loadingProfessionals()"
+                (click)="loadProfessionals(professionalPage())">
+
+                Tentar novamente
+
+            </button>
+
+            }
+
+            @if (professionalTotalPages() > 1) {
+
+            <div class="hf-pagination">
+
+                <button type="button" class="hf-button" [disabled]="
+                  saving()
+                  || loadingProfessionals()
+                  || professionalPage() === 0
+                " (click)="previousProfessionalPage()">
+
+                    Anterior
+
+                </button>
+
+                <span>
+
+                    {{ professionalPage() + 1 }}
+                    /
+                    {{ professionalTotalPages() }}
+
+                </span>
+
+                <button type="button" class="hf-button" [disabled]="
+                  saving()
+                  || loadingProfessionals()
+                  || professionalPage() + 1
+                    >= professionalTotalPages()
+                " (click)="nextProfessionalPage()">
+
+                    Próxima
+
+                </button>
+
+            </div>
+
+            }
+
+            @if (
+            form.controls.professionalId.touched
+            && form.controls.professionalId.invalid
+            ) {
+
+            <small class="hf-error" role="alert">
+
+                Selecione uma agenda válida.
+
+            </small>
+
+            }
+
+            }
+
+        </div>
+
+        <div class="hf-field">
+
+            <label for="hf-day">
+                Dia da semana
+            </label>
+
+            <select id="hf-day" formControlName="dayOfWeek" required>
+
+                @for (day of days; track day) {
+
+                <option [value]="day">
+
+                    {{ dayLabels[day] }}
+
+                </option>
+
+                }
+
+            </select>
+
+            @if (
+            form.controls.dayOfWeek.touched
+            && form.controls.dayOfWeek.invalid
+            ) {
+
+            <small class="hf-error" role="alert">
+
+                Informe um dia da semana válido.
+
+            </small>
+
+            }
+
+        </div>
+
+        <div class="hf-grid">
+
+            <div class="hf-field">
+
+                <label for="hf-start">
+                    Horário inicial
+                </label>
+
+                <input id="hf-start" type="time" step="1" formControlName="start" required>
+
+                @if (
+                form.controls.start.touched
+                && form.controls.start.invalid
+                ) {
+
+                <small class="hf-error" role="alert">
+
+                    Informe um horário inicial válido.
+
+                </small>
+
+                }
+
+            </div>
+
+            <div class="hf-field">
+
+                <label for="hf-end">
+                    Horário final
+                </label>
+
+                <input id="hf-end" type="time" step="1" formControlName="end" required>
+
+                @if (
+                form.controls.end.touched
+                && form.controls.end.invalid
+                ) {
+
+                <small class="hf-error" role="alert">
+
+                    Informe um horário final válido.
+
+                </small>
+
+                }
+
+            </div>
+
+        </div>
+
+        @if (
+        form.hasError('invalidWeeklyHoursRange')
+        && (form.controls.start.touched
+        || form.controls.end.touched)
+        ) {
+
+        <div class="hf-alert" role="alert">
+
+            O horário final deve ser posterior
+            ao horário inicial.
+
+        </div>
+
+        }
+
+        <aside class="hf-information">
+
+            <strong>Importante</strong>
+
+            <p>
+
+                Os horários são interpretados no contexto
+                do estabelecimento. Alterações incompatíveis
+                com agendamentos existentes poderão ser
+                impedidas pelo servidor.
+
+            </p>
+
+        </aside>
+
+        <footer class="hf-actions">
+
+            <button type="button" class="hf-button" [disabled]="saving()" (click)="cancel()">
+
+                Cancelar
+
+            </button>
+
+            <button type="submit" class="hf-button hf-primary" [disabled]="
+            saving()
+            || loadingProfessionals()
+            || form.invalid
+          ">
+
+                {{ saving()
+                ? 'Salvando...'
+                : 'Salvar horário' }}
+
+            </button>
+
+        </footer>
+
+    </form>
+
+    } @else if (
+    editing()
+    && !loading()
+    && error()
+    ) {
+
+    <button type="button" class="hf-button" (click)="load()">
+
+        Tentar novamente
+
+    </button>
+
+    }
+
+</section>

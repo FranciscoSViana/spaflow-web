@@ -1,0 +1,337 @@
+<section class="weekly-hours" aria-labelledby="weekly-hours-title">
+
+    <header class="wh-header">
+
+        <div>
+
+            <span class="wh-eyebrow">
+                DISPONIBILIDADE
+            </span>
+
+            <h1 id="weekly-hours-title">
+                Horários semanais
+            </h1>
+
+            <p>
+                Gerencie os períodos recorrentes de atendimento.
+            </p>
+
+        </div>
+
+        <nav class="wh-actions" aria-label="Ações de horários semanais">
+
+            <a class="wh-button" routerLink="/admin/availability">
+
+                Voltar
+
+            </a>
+
+            @if (!busy()) {
+
+            <a class="wh-button wh-primary" routerLink="/admin/availability/weekly-hours/new" [queryParams]="{
+            professionalId: professionalId()
+          }">
+
+                Novo horário
+
+            </a>
+
+            }
+
+        </nav>
+
+    </header>
+
+    <section class="wh-panel" aria-label="Filtros">
+
+        <div class="wh-filters">
+
+            <div class="wh-field">
+
+                <label for="wh-professional">
+                    Agenda
+                </label>
+
+                <select id="wh-professional" #professionalSelect [value]="professionalId() ?? ''"
+                    [disabled]="busy() || loadingProfessionals()"
+                    (change)="changeProfessional(professionalSelect.value)">
+
+                    <option value="">
+                        Estabelecimento
+                    </option>
+
+                    @for (
+                    professional of professionals();
+                    track professional.id
+                    ) {
+
+                    <option [value]="professional.id">
+
+                        {{ professional.fullName }}
+
+                        @if (professional.status === 'INACTIVE') {
+                        (Inativo)
+                        }
+
+                    </option>
+
+                    }
+
+                </select>
+
+                @if (loadingProfessionals()) {
+
+                <small role="status">
+                    Carregando profissionais...
+                </small>
+
+                }
+
+                @if (professionalError(); as message) {
+
+                <small class="wh-error" role="alert">
+                    {{ message }}
+                </small>
+
+                <button type="button" class="wh-button" [disabled]="loadingProfessionals()"
+                    (click)="loadProfessionals(professionalPage())">
+
+                    Tentar novamente
+
+                </button>
+
+                }
+
+                @if (professionalTotalPages() > 1) {
+
+                <div class="wh-pagination">
+
+                    <button type="button" class="wh-button" [disabled]="
+                loadingProfessionals()
+                || professionalPage() === 0
+              " (click)="previousProfessionalPage()">
+
+                        Anterior
+
+                    </button>
+
+                    <span>
+
+                        {{ professionalPage() + 1 }}
+                        /
+                        {{ professionalTotalPages() }}
+
+                    </span>
+
+                    <button type="button" class="wh-button" [disabled]="
+                loadingProfessionals()
+                || professionalPage() + 1
+                  >= professionalTotalPages()
+              " (click)="nextProfessionalPage()">
+
+                        Próxima
+
+                    </button>
+
+                </div>
+
+                }
+
+            </div>
+
+            <div class="wh-field">
+
+                <label for="wh-day">
+                    Dia da semana
+                </label>
+
+                <select id="wh-day" #daySelect [value]="dayFilter() ?? ''" [disabled]="busy()"
+                    (change)="changeDay(daySelect.value)">
+
+                    <option value="">
+                        Todos os dias
+                    </option>
+
+                    @for (day of days; track day) {
+
+                    <option [value]="day">
+                        {{ dayLabels[day] }}
+                    </option>
+
+                    }
+
+                </select>
+
+            </div>
+
+            <button type="button" class="wh-button" [disabled]="busy()" (click)="load()">
+
+                Atualizar
+
+            </button>
+
+        </div>
+
+    </section>
+
+    @if (error(); as message) {
+
+    <div class="wh-alert wh-error" role="alert">
+        {{ message }}
+    </div>
+
+    }
+
+    @if (success(); as message) {
+
+    <div class="wh-alert wh-success" role="status">
+        {{ message }}
+    </div>
+
+    }
+
+    <section class="wh-panel" aria-labelledby="wh-result-title" [attr.aria-busy]="loading()">
+
+        <h2 id="wh-result-title">
+
+            {{ selectedProfessionalName() }}
+
+        </h2>
+
+        @if (loading()) {
+
+        <p class="wh-empty" role="status">
+            Carregando horários semanais...
+        </p>
+
+        } @else if (loaded() && hours().length === 0) {
+
+        <p class="wh-empty">
+            Nenhum horário semanal encontrado.
+        </p>
+
+        } @else if (hours().length > 0) {
+
+        <div class="wh-table-container">
+
+            <table>
+
+                <caption class="wh-sr-only">
+                    Horários semanais da agenda selecionada
+                </caption>
+
+                <thead>
+
+                    <tr>
+
+                        <th scope="col">Dia da semana</th>
+
+                        <th scope="col">Início</th>
+
+                        <th scope="col">Término</th>
+
+                        <th scope="col">Ações</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (item of sortedHours(); track item.id) {
+
+                    <tr>
+
+                        <td>
+                            {{ dayLabels[item.dayOfWeek] }}
+                        </td>
+
+                        <td>{{ item.start }}</td>
+
+                        <td>{{ item.end }}</td>
+
+                        <td>
+
+                            <div class="wh-actions">
+
+                                @if (!busy()) {
+
+                                <a class="wh-button" [routerLink]="[
+                          '/admin/availability/weekly-hours',
+                          item.id,
+                          'edit'
+                        ]">
+
+                                    Editar
+
+                                </a>
+
+                                }
+
+                                <button type="button" class="wh-button wh-danger" [disabled]="busy()"
+                                    (click)="requestDeletion(item)">
+
+                                    Excluir
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        }
+
+    </section>
+
+    @if (selectedDeletion(); as selected) {
+
+    <section class="wh-panel wh-confirmation" aria-labelledby="wh-confirmation-title">
+
+        <h2 id="wh-confirmation-title">
+            Confirmar exclusão
+        </h2>
+
+        <p>
+
+            Deseja excluir o horário de
+            {{ dayLabels[selected.dayOfWeek] }},
+            das {{ selected.start }} às {{ selected.end }}?
+
+        </p>
+
+        <p>
+            A operação poderá ser impedida caso existam
+            agendamentos protegidos nesse período.
+        </p>
+
+        <div class="wh-actions">
+
+            <button type="button" class="wh-button" [disabled]="deleting()" (click)="cancelDeletion()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="wh-button wh-danger" [disabled]="busy()" (click)="confirmDeletion()">
+
+                {{ deleting() ? 'Excluindo...' : 'Confirmar exclusão' }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+</section>

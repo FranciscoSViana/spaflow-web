@@ -1,0 +1,331 @@
+<section class="catalog-page">
+
+    <header class="catalog-header">
+
+        <div>
+
+            <span class="catalog-eyebrow">
+                GESTÃO DO CATÁLOGO
+            </span>
+
+            <h1>Serviços</h1>
+
+            <p>
+                Gerencie procedimentos, preços, duração e disponibilidade pública.
+            </p>
+
+        </div>
+
+        <a class="catalog-button catalog-button-primary" routerLink="new">
+
+            Novo serviço
+
+        </a>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+
+        {{ message }}
+
+    </div>
+    }
+
+    @if (categoryError(); as message) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+
+        {{ message }}
+
+    </div>
+    }
+
+    @if (success(); as message) {
+
+    <div class="catalog-alert catalog-alert-success" role="status">
+
+        {{ message }}
+
+    </div>
+    }
+
+    <div class="catalog-panel">
+
+        <div class="catalog-filters">
+
+            <label class="catalog-field">
+
+                <span>Pesquisar</span>
+
+                <input type="search" placeholder="Nome do serviço" [value]="search()"
+                    (input)="search.set($any($event.target).value)" (keyup.enter)="applyFilters()">
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Categoria</span>
+
+                <select [value]="categoryId()" (change)="categoryId.set($any($event.target).value)">
+
+                    <option value="">Todas</option>
+
+                    @for (category of categories(); track category.id) {
+
+                    <option [value]="category.id">
+                        {{ category.name }}
+                    </option>
+                    }
+
+                </select>
+
+            </label>
+
+            <label class="catalog-field">
+
+                <span>Status</span>
+
+                <select [value]="status()" (change)="updateStatus($any($event.target).value)">
+
+                    <option value="">Todos</option>
+                    <option value="ACTIVE">Ativos</option>
+                    <option value="INACTIVE">Inativos</option>
+
+                </select>
+
+            </label>
+
+            <button type="button" class="catalog-button catalog-button-primary" [disabled]="mutating()"
+                (click)="applyFilters()">
+
+                Pesquisar
+
+            </button>
+
+            <button type="button" class="catalog-button" [disabled]="mutating()" (click)="clearFilters()">
+
+                Limpar
+
+            </button>
+
+        </div>
+
+        @if (loading()) {
+
+        <p class="catalog-empty" role="status">
+            Carregando serviços...
+        </p>
+
+        } @else if (services().length === 0) {
+
+        <p class="catalog-empty">
+            Nenhum serviço encontrado.
+        </p>
+
+        } @else {
+
+        <div class="catalog-table-wrapper">
+
+            <table class="catalog-table">
+
+                <thead>
+
+                    <tr>
+                        <th scope="col">Serviço</th>
+                        <th scope="col">Categoria</th>
+                        <th scope="col">Duração</th>
+                        <th scope="col">Preço</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Portal público</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    @for (service of services(); track service.id) {
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ service.name }}</strong>
+                        </td>
+
+                        <td>
+                            {{ categoryName(service.categoryId) }}
+                        </td>
+
+                        <td>
+
+                            {{ service.durationMinutes }} min
+
+                            <small class="catalog-secondary">
+
+                                Intervalos:
+                                {{ service.bufferBeforeMinutes }}
+                                +
+                                {{ service.bufferAfterMinutes }} min
+
+                            </small>
+
+                        </td>
+
+                        <td>
+
+                            {{ service.price | currency:'BRL':'symbol':'1.2-2' }}
+
+                        </td>
+
+                        <td>
+
+                            <span class="catalog-status" [class.catalog-status-active]="service.status === 'ACTIVE'">
+
+                                {{ service.status === 'ACTIVE' ? 'Ativo' : 'Inativo' }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {{ service.publicVisible ? 'Visível' : 'Oculto' }}
+
+                        </td>
+
+                        <td>
+
+                            <div class="catalog-actions">
+
+                                <a class="catalog-button" [routerLink]="[service.id, 'edit']">
+
+                                    Editar
+
+                                </a>
+
+                                <button type="button" class="catalog-button" [disabled]="mutating()"
+                                    (click)="requestMutation(service, 'STATUS')">
+
+                                    {{ service.status === 'ACTIVE' ? 'Desativar' : 'Ativar' }}
+
+                                </button>
+
+                                <button type="button" class="catalog-button" [disabled]="mutating()"
+                                    (click)="requestMutation(service, 'VISIBILITY')">
+
+                                    {{ service.publicVisible ? 'Ocultar' : 'Publicar' }}
+
+                                </button>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+        @if (result()) {
+
+        <footer class="catalog-pagination">
+
+            <span>
+                {{ totalElements() }} registro(s)
+            </span>
+
+            <div class="catalog-actions">
+
+                <button type="button" class="catalog-button" [disabled]="page() === 0 || loading() || mutating()"
+                    (click)="previousPage()">
+
+                    Anterior
+
+                </button>
+
+                <span>
+
+                    Página {{ totalPages() === 0 ? 0 : page() + 1 }}
+                    de {{ totalPages() }}
+
+                </span>
+
+                <button type="button" class="catalog-button"
+                    [disabled]="page() + 1 >= totalPages() || loading() || mutating()" (click)="nextPage()">
+
+                    Próxima
+
+                </button>
+
+            </div>
+
+        </footer>
+        }
+
+    </div>
+
+    @if (selectedMutation(); as mutation) {
+
+    <section class="catalog-confirmation" aria-labelledby="service-confirmation-title">
+
+        <h2 id="service-confirmation-title">
+
+            Confirmar alteração
+
+        </h2>
+
+        <p>
+
+            Serviço: <strong>{{ mutation.service.name }}</strong>
+
+        </p>
+
+        @if (mutation.type === 'STATUS') {
+
+        <p>
+
+            Novo status:
+
+            {{ mutation.service.status === 'ACTIVE' ? 'Inativo' : 'Ativo' }}
+
+        </p>
+
+        } @else {
+
+        <p>
+
+            Nova visibilidade:
+
+            {{ mutation.service.publicVisible ? 'Oculto' : 'Visível' }}
+
+        </p>
+        }
+
+        <div class="catalog-actions">
+
+            <button type="button" class="catalog-button" [disabled]="mutating()" (click)="cancelMutation()">
+
+                Cancelar
+
+            </button>
+
+            <button type="button" class="catalog-button catalog-button-primary" [disabled]="mutating()"
+                (click)="confirmMutation()">
+
+                {{ mutating() ? 'Processando...' : 'Confirmar' }}
+
+            </button>
+
+        </div>
+
+    </section>
+    }
+
+</section>

@@ -1,26 +1,244 @@
-<header class="sf-page-header">
+<header class="sf-page-header dashboard-header">
 
-    <span class="sf-eyebrow">
-        Gestão do estabelecimento
-    </span>
+    <div>
 
-    <h1>Dashboard</h1>
+        <span class="sf-eyebrow">
+            Gestão do estabelecimento
+        </span>
 
-    <p>
-        
-        Acompanhe os resultados e atendimentos
-        do seu estabelecimento.
-    </p>
+        <h1>Dashboard operacional</h1>
+
+        <p>
+            Acompanhe os agendamentos e o desempenho
+            dos atendimentos do seu estabelecimento.
+        </p>
+
+    </div>
+
+    <button type="button" class="sf-button sf-button--secondary"
+        [disabled]="loading() || !sessionValid() || !dashboard()" (click)="reload()">
+
+        Atualizar indicadores
+
+    </button>
 
 </header>
 
-<section class="sf-card">
+@if (!sessionValid()) {
 
-    <h2>Visão geral</h2>
+<section class="sf-card" role="status">
 
-    <p class="sf-text-muted">
-        Os indicadores serão disponibilizados após
-        a integração com a API.
+    <p>
+        Nenhuma sessão administrativa válida
+        está disponível.
     </p>
 
 </section>
+
+} @else {
+
+<section class="sf-card filter-panel">
+
+    <h2>Período de análise</h2>
+
+    <form [formGroup]="form" (ngSubmit)="apply()">
+
+        <fieldset [disabled]="loading()">
+
+            <div class="filter-grid">
+
+                <label for="dashboard-from">
+
+                    Data inicial
+
+                    <input id="dashboard-from" type="date" formControlName="from" required>
+
+                </label>
+
+                <label for="dashboard-to">
+
+                    Data final
+
+                    <input id="dashboard-to" type="date" formControlName="to" required>
+
+                </label>
+
+                <div class="filter-actions">
+
+                    <button type="submit" class="sf-button sf-button--primary">
+
+                        Aplicar filtros
+
+                    </button>
+
+                    <button type="button" class="sf-button sf-button--secondary" (click)="resetPeriod()">
+
+                        Mês atual
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </fieldset>
+
+    </form>
+
+    <p class="sf-text-muted filter-hint">
+
+        As datas inicial e final são inclusivas.
+        Período máximo de 366 dias.
+
+    </p>
+
+</section>
+
+@if (loading()) {
+
+<section class="sf-card dashboard-state" role="status" aria-live="polite">
+
+    <span class="loading-indicator" aria-hidden="true">
+    </span>
+
+    Carregando indicadores...
+
+</section>
+
+}
+
+@if (error(); as message) {
+
+<section class="sf-card dashboard-error" role="alert">
+
+    <p>{{ message }}</p>
+
+    <button type="button" class="sf-button sf-button--secondary" [disabled]="loading()" (click)="apply()">
+
+        Tentar novamente
+
+    </button>
+
+</section>
+
+}
+
+@if (dashboard(); as data) {
+
+<section class="dashboard-metadata" aria-label="Informações da consulta">
+
+    <span>
+        Período: {{ data.from }} a {{ data.to }}
+    </span>
+
+    <span>
+        Fuso horário: {{ data.timezone }}
+    </span>
+
+    <span>
+        Atualizado em: {{ formatGeneratedAt(data) }}
+    </span>
+
+</section>
+
+<section aria-labelledby="booking-indicators">
+
+    <h2 id="booking-indicators" class="section-heading">
+
+        Indicadores de agendamento
+
+    </h2>
+
+    <div class="indicator-grid">
+
+        @for (
+        indicator of indicators();
+        track indicator.label
+        ) {
+
+        <article class="sf-card indicator-card">
+
+            <span class="indicator-label">
+
+                {{ indicator.label }}
+
+            </span>
+
+            <strong class="indicator-value">
+
+                {{ indicator.value | number:'1.0-0' }}
+
+            </strong>
+
+            <small class="sf-text-muted">
+
+                {{ indicator.description }}
+
+            </small>
+
+        </article>
+
+        }
+
+    </div>
+
+</section>
+
+<section class="sf-card performance-panel" aria-labelledby="performance-heading">
+
+    <h2 id="performance-heading">
+
+        Desempenho dos atendimentos
+
+    </h2>
+
+    <div class="rate-grid">
+
+        @for (rate of rates(); track rate.label) {
+
+        <article class="rate-item">
+
+            <div class="rate-heading">
+
+                <span>{{ rate.label }}</span>
+
+                <strong>
+
+                    {{ rate.value | number:'1.0-2' }}%
+
+                </strong>
+
+            </div>
+
+            <progress max="100" [value]="rate.value" [attr.aria-label]="rate.label">
+
+                {{ rate.value }}%
+
+            </progress>
+
+        </article>
+
+        }
+
+    </div>
+
+</section>
+
+@if (data.bookings.total === 0) {
+
+<section class="sf-card" role="status">
+
+    <p class="sf-text-muted">
+
+        Nenhum agendamento encontrado
+        para o período selecionado.
+
+    </p>
+
+</section>
+
+}
+
+}
+
+}

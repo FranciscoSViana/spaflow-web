@@ -1,0 +1,269 @@
+<section class="block-form-page">
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                DISPONIBILIDADE
+            </span>
+
+            <h1>
+                {{ editing()
+                ? 'Editar bloqueio'
+                : 'Novo bloqueio' }}
+            </h1>
+
+            <p>
+                Defina um período de indisponibilidade na agenda.
+            </p>
+
+        </div>
+
+        <button type="button" [disabled]="saving()" (click)="cancel()">
+            Voltar
+        </button>
+
+    </header>
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando formulário...
+    </p>
+    }
+
+    @if (error()) {
+
+    <div class="message error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (ready()) {
+
+    <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+
+        <section class="form-section">
+
+            <h2>Escopo do bloqueio</h2>
+
+            @if (editing()) {
+
+            <div class="information">
+
+                <strong>
+                    {{ scopeLabel() }}
+                </strong>
+
+                <p>
+                    O escopo original não pode ser alterado.
+                </p>
+
+            </div>
+
+            } @else {
+
+            <label for="professionalId">
+                Profissional
+            </label>
+
+            <select id="professionalId" formControlName="professionalId" (change)="changeProfessional(
+                            $any($event.target).value
+                        )">
+
+                <option value="">
+                    Estabelecimento — todos os profissionais
+                </option>
+
+                @for (
+                professional of professionalOptions();
+                track professional.id
+                ) {
+
+                <option [value]="professional.id">
+                    {{ professional.fullName }}
+                </option>
+                }
+
+            </select>
+
+            <div class="pagination">
+
+                <button type="button" [disabled]="
+                                professionalPage() === 0
+                                || loadingProfessionals()
+                                || busy()
+                            " (click)="previousProfessionalPage()">
+                    Anterior
+                </button>
+
+                <span>
+                    Página {{ professionalPage() + 1 }}
+                    de {{ professionalTotalPages() || 1 }}
+                </span>
+
+                <button type="button" [disabled]="
+                                professionalPage() + 1
+                                    >= professionalTotalPages()
+                                || loadingProfessionals()
+                                || busy()
+                            " (click)="nextProfessionalPage()">
+                    Próxima
+                </button>
+
+            </div>
+
+            @if (loadingProfessionals()) {
+
+            <p role="status">
+                Carregando profissionais...
+            </p>
+            }
+
+            @if (professionalError()) {
+
+            <p class="message error" role="alert">
+                {{ professionalError() }}
+            </p>
+
+            <button type="button" [disabled]="loadingProfessionals() || busy()"
+                (click)="loadProfessionals(professionalPage())">
+                Recarregar profissionais
+            </button>
+            }
+            }
+
+            @if (!form.controls.professionalId.value) {
+
+            <div class="message warning">
+
+                Este bloqueio será aplicado à agenda
+                de todos os profissionais do estabelecimento.
+
+            </div>
+            }
+
+        </section>
+
+        <section class="form-section">
+
+            <h2>Período de indisponibilidade</h2>
+
+            <p class="muted">
+                Fuso horário do estabelecimento:
+                {{ timezone() }}
+            </p>
+
+            <div class="form-grid">
+
+                <div class="field">
+
+                    <label for="start">
+                        Início *
+                    </label>
+
+                    <input id="start" type="datetime-local" step="1" formControlName="start" required>
+
+                    @if (
+                    form.controls.start.touched
+                    && form.controls.start.invalid
+                    ) {
+
+                    <small class="field-error">
+                        Informe a data e o horário inicial.
+                    </small>
+                    }
+
+                </div>
+
+                <div class="field">
+
+                    <label for="end">
+                        Término *
+                    </label>
+
+                    <input id="end" type="datetime-local" step="1" formControlName="end" required>
+
+                    @if (
+                    form.controls.end.touched
+                    && form.controls.end.invalid
+                    ) {
+
+                    <small class="field-error">
+                        Informe a data e o horário final.
+                    </small>
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="form-section">
+
+            <h2>Informações adicionais</h2>
+
+            <label for="reason">
+                Motivo do bloqueio
+            </label>
+
+            <textarea id="reason" rows="4" [attr.maxlength]="maxReasonLength" formControlName="reason"
+                placeholder="Ex.: manutenção, reunião ou compromisso interno">
+                </textarea>
+
+            <small class="muted">
+
+                {{ form.controls.reason.value.length }}
+                /
+                {{ maxReasonLength }} caracteres
+
+            </small>
+
+            @if (
+            form.controls.reason.touched
+            && form.controls.reason.invalid
+            ) {
+
+            <small class="field-error">
+                O motivo deve possuir até
+                {{ maxReasonLength }} caracteres.
+            </small>
+            }
+
+        </section>
+
+        <footer class="form-actions">
+
+            <button type="button" [disabled]="saving()" (click)="cancel()">
+                Cancelar
+            </button>
+
+            <button type="submit" class="button-primary" [disabled]="
+                        busy()
+                        || loadingProfessionals()
+                        || !ready()
+                    ">
+
+                @if (saving()) {
+
+                Salvando...
+
+                } @else if (editing()) {
+
+                Salvar alterações
+
+                } @else {
+
+                Criar bloqueio
+                }
+
+            </button>
+
+        </footer>
+
+    </form>
+    }
+
+</section>

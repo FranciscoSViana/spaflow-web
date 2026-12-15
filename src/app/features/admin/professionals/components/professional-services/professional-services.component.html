@@ -1,0 +1,317 @@
+<section class="pf-page">
+
+    <header class="pf-header">
+
+        <div>
+
+            <span class="pf-eyebrow">
+                GESTÃO DE PROFISSIONAIS
+            </span>
+
+            <h1>Especialidades</h1>
+
+            @if (professional(); as current) {
+
+            <p>{{ current.fullName }}</p>
+            }
+
+        </div>
+
+        <a class="pf-button" routerLink="/admin/professionals">
+
+            Voltar para profissionais
+
+        </a>
+
+    </header>
+
+    @if (error()) {
+
+    <div class="pf-error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (success()) {
+
+    <div class="pf-success" role="status">
+        {{ success() }}
+    </div>
+    }
+
+    @if (loading()) {
+
+    <p role="status">
+        Carregando especialidades...
+    </p>
+
+    } @else if (ready()) {
+
+    <section class="pf-panel">
+
+        <h2>Serviços associados</h2>
+
+        @if (associations().length === 0) {
+
+        <p class="pf-empty">
+            Nenhuma especialidade associada.
+        </p>
+
+        } @else {
+
+        <div class="pf-table-wrapper">
+
+            <table class="pf-table">
+
+                <thead>
+                    <tr>
+                        <th scope="col">Serviço</th>
+                        <th scope="col">Preço</th>
+                        <th scope="col">Duração</th>
+                        <th scope="col">Ações</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @for (
+                    association of associations();
+                    track association.serviceId
+                    ) {
+
+                    <tr>
+
+                        <td>
+                            {{ serviceName(association.serviceId) }}
+                        </td>
+
+                        <td>
+
+                            @if (association.customPrice === null) {
+
+                            Preço padrão
+
+                            } @else {
+
+                            {{
+                            association.customPrice
+                            | currency:'BRL'
+                            }}
+                            }
+
+                        </td>
+
+                        <td>
+
+                            @if (
+                            association.customDurationMinutes === null
+                            ) {
+
+                            Duração padrão
+
+                            } @else {
+
+                            {{ association.customDurationMinutes }}
+                            minutos
+                            }
+
+                        </td>
+
+                        <td>
+
+                            <button type="button" class="pf-button pf-danger" [disabled]="busy()"
+                                (click)="requestRemoval(association)">
+
+                                Remover
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+        }
+
+    </section>
+
+    <section class="pf-panel">
+
+        <h2>Associar serviço</h2>
+
+        <p>
+            Deixe preço e duração em branco para
+            utilizar os valores padrão do serviço.
+        </p>
+
+        @if (catalogError()) {
+
+        <div class="pf-error" role="alert">
+            {{ catalogError() }}
+        </div>
+
+        <button type="button" class="pf-button" [disabled]="busy()" (click)="loadCatalog(catalogPage())">
+
+            Recarregar catálogo
+
+        </button>
+        }
+
+        @if (loadingCatalog()) {
+
+        <p role="status">
+            Carregando catálogo...
+        </p>
+
+        } @else {
+
+        <form class="pf-form" [formGroup]="form" (ngSubmit)="assign()">
+
+            <label for="professional-service-id">
+                Serviço *
+            </label>
+
+            <select id="professional-service-id" formControlName="serviceId">
+
+                <option value="">
+                    Selecione um serviço
+                </option>
+
+                @for (
+                service of availableServices();
+                track service.id
+                ) {
+
+                <option [value]="service.id">
+
+                    {{ service.name }}
+                    — {{ service.durationMinutes }} min
+
+                </option>
+                }
+
+            </select>
+
+            <div class="pf-pagination">
+
+                <button type="button" class="pf-button" [disabled]="busy() || catalogPage() === 0"
+                    (click)="previousCatalogPage()">
+
+                    Anterior
+
+                </button>
+
+                <span>
+                    Página
+                    {{
+                    catalogTotalPages() === 0
+                    ? 0
+                    : catalogPage() + 1
+                    }}
+                    de {{ catalogTotalPages() }}
+                </span>
+
+                <button type="button" class="pf-button" [disabled]="busy() || catalogPage() + 1 >= catalogTotalPages()"
+                    (click)="nextCatalogPage()">
+
+                    Próxima
+
+                </button>
+
+            </div>
+
+            <label for="professional-custom-price">
+                Preço personalizado (R$)
+            </label>
+
+            <input id="professional-custom-price" type="number" min="0" max="9999999999.99" step="0.01"
+                formControlName="customPrice">
+
+            @if (
+            form.controls.customPrice.touched
+            && form.controls.customPrice.invalid
+            ) {
+
+            <small class="pf-field-error">
+                Informe um preço válido com até duas casas decimais.
+            </small>
+            }
+
+            <label for="professional-custom-duration">
+                Duração personalizada (minutos)
+            </label>
+
+            <input id="professional-custom-duration" type="number" min="5" max="480" step="1"
+                formControlName="customDurationMinutes">
+
+            @if (
+            form.controls.customDurationMinutes.touched
+            && form.controls.customDurationMinutes.invalid
+            ) {
+
+            <small class="pf-field-error">
+                A duração deve estar entre 5 e 480 minutos.
+            </small>
+            }
+
+            <button type="submit" class="pf-button pf-primary"
+                [disabled]="busy() || availableServices().length === 0 || selectedRemoval() !== null">
+
+                {{
+                saving()
+                ? 'Associando...'
+                : 'Associar serviço'
+                }}
+
+            </button>
+
+        </form>
+        }
+
+    </section>
+
+    @if (selectedRemoval(); as association) {
+
+    <section class="pf-panel pf-confirmation">
+
+        <h2>Confirmar remoção</h2>
+
+        <p>
+            Deseja remover a associação com
+            {{ serviceName(association.serviceId) }}?
+        </p>
+
+        <div class="pf-actions">
+
+            <button type="button" class="pf-button pf-danger" [disabled]="busy()" (click)="confirmRemoval()">
+
+                Confirmar remoção
+
+            </button>
+
+            <button type="button" class="pf-button" [disabled]="removing()" (click)="cancelRemoval()">
+
+                Cancelar
+
+            </button>
+
+        </div>
+
+    </section>
+    }
+
+    } @else {
+
+    <button type="button" class="pf-button" (click)="load()">
+
+        Tentar novamente
+
+    </button>
+    }
+
+</section>

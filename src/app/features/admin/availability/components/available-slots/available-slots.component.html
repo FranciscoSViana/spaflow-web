@@ -1,0 +1,408 @@
+<section class="slots-page">
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                DISPONIBILIDADE
+            </span>
+
+            <h1>Consultar horários disponíveis</h1>
+
+            <p>
+                Consulte os horários disponíveis de um profissional
+                considerando a duração e os intervalos do atendimento.
+            </p>
+
+        </div>
+
+        <a class="button" routerLink="/admin/availability">
+            Voltar
+        </a>
+
+    </header>
+
+    @if (loadingContext()) {
+
+    <p role="status">
+        Carregando configurações do estabelecimento...
+    </p>
+    }
+
+    @if (error()) {
+
+    <div class="message error" role="alert">
+        {{ error() }}
+    </div>
+    }
+
+    @if (!ready() && !loadingContext() && error()) {
+
+    <button type="button" class="button" (click)="loadContext()">
+        Tentar novamente
+    </button>
+    }
+
+    @if (ready()) {
+
+    <form class="panel" [formGroup]="form" (ngSubmit)="search()" novalidate>
+
+        <div class="section-heading">
+
+            <h2>Parâmetros da consulta</h2>
+
+            <span class="muted">
+                Fuso horário: {{ timezone() }}
+            </span>
+
+        </div>
+
+        <div class="form-grid">
+
+            <div class="field">
+
+                <label for="professionalId">
+                    Profissional *
+                </label>
+
+                <select id="professionalId" formControlName="professionalId" (change)="changeProfessional(
+                            $any($event.target).value
+                        )">
+
+                    <option value="">
+                        Selecione um profissional
+                    </option>
+
+                    @for (
+                    professional of professionalOptions();
+                    track professional.id
+                    ) {
+
+                    <option [value]="professional.id">
+                        {{ professional.fullName }}
+                    </option>
+                    }
+
+                </select>
+
+                @if (
+                form.controls.professionalId.touched
+                && form.controls.professionalId.invalid
+                ) {
+
+                <small class="field-error">
+                    Selecione um profissional.
+                </small>
+                }
+
+                <div class="pagination">
+
+                    <button type="button" class="button" [disabled]="
+                                busy()
+                                || professionalPage() === 0
+                            " (click)="previousProfessionalPage()">
+                        Anterior
+                    </button>
+
+                    <span>
+                        {{ professionalPage() + 1 }}
+                        /
+                        {{ professionalTotalPages() || 1 }}
+                    </span>
+
+                    <button type="button" class="button" [disabled]="
+                                busy()
+                                || professionalPage() + 1
+                                    >= professionalTotalPages()
+                            " (click)="nextProfessionalPage()">
+                        Próxima
+                    </button>
+
+                </div>
+
+                @if (loadingProfessionals()) {
+
+                <small role="status">
+                    Carregando profissionais...
+                </small>
+                }
+
+                @if (professionalError()) {
+
+                <small class="field-error" role="alert">
+                    {{ professionalError() }}
+                </small>
+
+                <button type="button" class="button" [disabled]="busy()" (click)="loadProfessionals(
+                                professionalPage()
+                            )">
+                    Recarregar profissionais
+                </button>
+                }
+
+            </div>
+
+            <div class="field">
+
+                <label for="date">
+                    Data *
+                </label>
+
+                <input id="date" type="date" formControlName="date" required>
+
+                @if (
+                form.controls.date.touched
+                && form.controls.date.invalid
+                ) {
+
+                <small class="field-error">
+                    Informe uma data válida.
+                </small>
+                }
+
+            </div>
+
+            <div class="field">
+
+                <label for="durationMinutes">
+                    Duração do atendimento (minutos) *
+                </label>
+
+                <input id="durationMinutes" type="number" formControlName="durationMinutes"
+                    [min]="policy.MIN_DURATION_MINUTES" [max]="policy.MAX_DURATION_MINUTES" step="1" required>
+
+                <small class="muted">
+                    Entre 5 e 480 minutos.
+                </small>
+
+                @if (
+                form.controls.durationMinutes.touched
+                && form.controls.durationMinutes.invalid
+                ) {
+
+                <small class="field-error">
+                    Informe uma duração válida.
+                </small>
+                }
+
+            </div>
+
+            <div class="field">
+
+                <label for="stepMinutes">
+                    Passo entre horários (minutos) *
+                </label>
+
+                <input id="stepMinutes" type="number" formControlName="stepMinutes" [min]="policy.MIN_SLOT_STEP_MINUTES"
+                    [max]="policy.MAX_SLOT_STEP_MINUTES" step="1" required>
+
+                <small class="muted">
+                    Intervalo entre os possíveis horários de início.
+                </small>
+
+                @if (
+                form.controls.stepMinutes.touched
+                && form.controls.stepMinutes.invalid
+                ) {
+
+                <small class="field-error">
+                    Informe um passo entre 5 e 120 minutos.
+                </small>
+                }
+
+            </div>
+
+            <div class="field">
+
+                <label for="bufferBeforeMinutes">
+                    Intervalo anterior (minutos)
+                </label>
+
+                <input id="bufferBeforeMinutes" type="number" formControlName="bufferBeforeMinutes"
+                    [min]="policy.MIN_BUFFER_MINUTES" [max]="policy.MAX_BUFFER_MINUTES" step="1">
+
+                <small class="muted">
+                    Tempo reservado para preparação.
+                </small>
+
+                @if (
+                form.controls.bufferBeforeMinutes.touched
+                && form.controls.bufferBeforeMinutes.invalid
+                ) {
+
+                <small class="field-error">
+                    Informe um intervalo entre 0 e 240 minutos.
+                </small>
+                }
+
+            </div>
+
+            <div class="field">
+
+                <label for="bufferAfterMinutes">
+                    Intervalo posterior (minutos)
+                </label>
+
+                <input id="bufferAfterMinutes" type="number" formControlName="bufferAfterMinutes"
+                    [min]="policy.MIN_BUFFER_MINUTES" [max]="policy.MAX_BUFFER_MINUTES" step="1">
+
+                <small class="muted">
+                    Tempo reservado após o atendimento.
+                </small>
+
+                @if (
+                form.controls.bufferAfterMinutes.touched
+                && form.controls.bufferAfterMinutes.invalid
+                ) {
+
+                <small class="field-error">
+                    Informe um intervalo entre 0 e 240 minutos.
+                </small>
+                }
+
+            </div>
+
+        </div>
+
+        <div class="occupied-summary">
+
+            <span>Tempo total de ocupação</span>
+
+            <strong>
+                {{ occupiedMinutes() }} minutos
+            </strong>
+
+            <small>
+                Duração do atendimento + intervalos.
+            </small>
+
+        </div>
+
+        <footer class="form-actions">
+
+            <button type="button" class="button" [disabled]="busy()" (click)="reset()">
+                Limpar filtros
+            </button>
+
+            <button type="submit" class="button button-primary" [disabled]="busy()">
+
+                {{ searching()
+                ? 'Consultando...'
+                : 'Consultar disponibilidade' }}
+
+            </button>
+
+        </footer>
+
+    </form>
+    }
+
+    @if (searching()) {
+
+    <div class="panel" role="status">
+        Consultando horários disponíveis...
+    </div>
+    }
+
+    @if (searched() && lastQuery(); as query) {
+
+    <section class="panel results-panel" aria-labelledby="results-title">
+
+        <div class="section-heading">
+
+            <div>
+
+                <h2 id="results-title">
+                    Horários encontrados
+                </h2>
+
+                <p class="muted">
+                    {{ selectedProfessional()?.fullName }}
+                    — {{ query.date }}
+                </p>
+
+            </div>
+
+            <span class="result-count">
+                {{ slotCount() }}
+                {{ slotCount() === 1
+                ? 'horário'
+                : 'horários' }}
+            </span>
+
+        </div>
+
+        @if (slots().length === 0) {
+
+        <div class="empty-state" role="status">
+
+            <strong>
+                Nenhum horário disponível
+            </strong>
+
+            <p>
+                Altere a data, o profissional ou os
+                parâmetros do atendimento e consulte novamente.
+            </p>
+
+        </div>
+
+        } @else {
+
+        <div class="slots-grid">
+
+            @for (
+            slot of slots();
+            track slot.start
+            ) {
+
+            <article class="slot-card">
+
+                <span class="slot-status">
+                    Disponível
+                </span>
+
+                <dl>
+
+                    <div>
+
+                        <dt>Início</dt>
+
+                        <dd>
+                            {{ formatSlotInstant(slot.start) }}
+                        </dd>
+
+                    </div>
+
+                    <div>
+
+                        <dt>Término</dt>
+
+                        <dd>
+                            {{ formatSlotInstant(slot.end) }}
+                        </dd>
+
+                    </div>
+
+                </dl>
+
+            </article>
+            }
+
+        </div>
+
+        <p class="message information">
+
+            Os horários apresentados são alternativas
+            disponíveis no momento da consulta.
+            Eles não representam uma reserva ou garantia
+            de disponibilidade futura.
+
+        </p>
+        }
+
+    </section>
+    }
+
+</section>

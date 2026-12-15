@@ -1,0 +1,102 @@
+<section class="catalog-page">
+
+    <header class="catalog-header">
+
+        <div>
+
+            <span class="catalog-eyebrow">
+                GESTÃO DO CATÁLOGO
+            </span>
+
+            <h1>
+                {{ editing() ? 'Editar categoria' : 'Nova categoria' }}
+            </h1>
+
+            <p>
+                Informe os dados da categoria de serviços.
+            </p>
+
+        </div>
+
+    </header>
+
+    @if (error(); as message) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+
+        {{ message }}
+
+    </div>
+    }
+
+    @if (loading()) {
+
+    <p role="status">Carregando categoria...</p>
+
+    }
+
+    @if (ready()) {
+
+    <form class="catalog-panel catalog-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+
+        <label class="catalog-field">
+
+            <span>Nome da categoria *</span>
+
+            <input type="text" formControlName="name" maxlength="100" required placeholder="Ex.: Massagens">
+
+            @if (
+            form.controls.name.touched
+            && form.controls.name.invalid
+            ) {
+
+            <small class="catalog-field-error">
+
+                Informe um nome válido com até 100 caracteres.
+
+            </small>
+            }
+
+        </label>
+
+        <label class="catalog-field">
+
+            <span>Descrição</span>
+
+            <textarea formControlName="description" rows="5" maxlength="500" placeholder="Descreva a categoria">
+                </textarea>
+
+            <small>
+                {{ form.controls.description.value.length }}/500
+            </small>
+
+        </label>
+
+        <div class="catalog-actions">
+
+            <button type="button" class="catalog-button" [disabled]="saving()" (click)="cancel()">
+
+                Cancelar
+
+            </button>
+
+            <button type="submit" class="catalog-button catalog-button-primary" [disabled]="saving() || loading()">
+
+                {{ saving() ? 'Salvando...' : 'Salvar categoria' }}
+
+            </button>
+
+        </div>
+
+    </form>
+
+    } @else if (!loading()) {
+
+    <button type="button" class="catalog-button" (click)="cancel()">
+
+        Voltar
+
+    </button>
+    }
+
+</section>

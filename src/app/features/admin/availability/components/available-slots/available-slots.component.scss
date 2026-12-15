@@ -1,0 +1,213 @@
+@use '../../styles/availability' as availability;
+
+:host {
+    display: block;
+}
+
+.slots-page {
+    @include availability.page;
+}
+
+.page-header {
+    @include availability.page-header;
+}
+
+.eyebrow {
+    @include availability.eyebrow;
+}
+
+.panel {
+    @include availability.panel;
+}
+
+.field {
+    @include availability.field;
+}
+
+input,
+select {
+    @include availability.form-control;
+}
+
+.button {
+    @include availability.button;
+}
+
+.button-primary {
+    @include availability.primary-button;
+}
+
+.pagination {
+    @include availability.pagination;
+}
+
+.form-actions {
+    @include availability.form-actions;
+}
+
+.error {
+    @include availability.message(availability.$color-error-background,
+        availability.$color-error-text );
+}
+
+.information {
+    @include availability.message(availability.$color-surface-soft,
+        availability.$color-text );
+}
+
+.section-heading {
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    h2 {
+
+        margin: 0;
+        font-size: 1.15rem;
+    }
+}
+
+.form-grid {
+
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.muted {
+
+    color: availability.$color-muted;
+    font-size: 0.85rem;
+}
+
+.field-error {
+
+    color: availability.$color-error-text;
+    font-size: 0.8rem;
+}
+
+.occupied-summary {
+
+    display: grid;
+    gap: 0.4rem;
+
+    padding: 1rem;
+
+    border-radius: availability.$radius-small;
+
+    background: availability.$color-surface-soft;
+
+    strong {
+
+        color: availability.$color-primary-dark;
+        font-size: 1.5rem;
+    }
+}
+
+.result-count {
+
+    color: availability.$color-primary-dark;
+    font-weight: 600;
+}
+
+.slots-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fill, minmax(210px, 1fr));
+
+    gap: 0.85rem;
+}
+
+.slot-card {
+
+    display: grid;
+    gap: 0.85rem;
+
+    padding: 1rem;
+
+    border: 1px solid availability.$color-border;
+    border-radius: availability.$radius-medium;
+
+    dl {
+
+        display: grid;
+        gap: 0.75rem;
+        margin: 0;
+    }
+
+    dt {
+
+        color: availability.$color-muted;
+        font-size: 0.75rem;
+    }
+
+    dd {
+
+        margin: 0.25rem 0 0;
+        font-weight: 600;
+    }
+}
+
+.slot-status {
+
+    width: fit-content;
+
+    padding: 0.3rem 0.5rem;
+
+    border-radius: availability.$radius-small;
+
+    background: availability.$color-success-background;
+    color: availability.$color-success-text;
+
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.empty-state {
+
+    padding: 2rem 1rem;
+
+    text-align: center;
+
+    background: availability.$color-surface-soft;
+    border-radius: availability.$radius-medium;
+
+    p {
+
+        color: availability.$color-muted;
+    }
+}
+
+.ng-invalid.ng-touched:not(form) {
+
+    border-color: availability.$color-error-text;
+}
+
+@media (max-width: 650px) {
+
+    .form-grid {
+
+        grid-template-columns: 1fr;
+    }
+
+    .panel {
+
+        padding: 1rem;
+    }
+
+    .form-actions {
+
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .slots-grid {
+
+        grid-template-columns: 1fr;
+    }
+}

@@ -8,7 +8,8 @@ import {
 
 export type AccessEndpointScope =
     | 'PLATFORM'
-    | 'TENANT';
+    | 'TENANT'
+    | 'TENANT_SELF';
 
 export interface AccessEndpointPolicy {
 
@@ -33,6 +34,9 @@ const UUID =
 
 const NIL_UUID =
     '00000000-0000-0000-0000-000000000000';
+
+const TENANT_SELF_PERMISSIONS =
+    '/access/me/permissions';
 
 const SUPPORT_GRANT_BASE =
     '/access/platform/support-grants';
@@ -239,8 +243,7 @@ function isSafePath(
 }
 
 /**
- * Utilizado exclusivamente para identificar
- * caminhos potencialmente sensíveis.
+ * Identifica caminhos potencialmente sensíveis.
  *
  * Nunca utilizar o resultado para autorizar
  * requisições.
@@ -376,6 +379,34 @@ export function resolveAccessEndpointPolicy(
         return null;
     }
 
+    /*
+     * Consulta das próprias permissões.
+     *
+     * O estabelecimento e o usuário são
+     * determinados exclusivamente pelo backend
+     * a partir da autenticação.
+     */
+    if (path === TENANT_SELF_PERMISSIONS) {
+
+        if (
+
+            method !== 'GET'
+
+            || url !==
+            `${environment.apiUrl}${TENANT_SELF_PERMISSIONS}`
+        ) {
+
+            return null;
+        }
+
+        return {
+
+            scope: 'TENANT_SELF',
+
+            tenantId: null
+        };
+    }
+
     for (const rule of PLATFORM_RULES) {
 
         if (
@@ -425,14 +456,44 @@ export function isAccessContextAllowed(
 
 ): boolean {
 
-    if (policy.scope === 'PLATFORM') {
+    switch (policy.scope) {
 
-        return context === 'PLATFORM';
+        case 'PLATFORM':
+
+            return context === 'PLATFORM';
+
+        case 'TENANT_SELF':
+
+            return context === 'TENANT';
+
+        case 'TENANT':
+
+            return context === 'PLATFORM'
+
+                || context === 'TENANT';
+
+        default:
+
+            return false;
     }
+}
 
-    return context === 'PLATFORM'
+/**
+ * Identifica somente a consulta das próprias
+ * permissões efetivas.
+ */
+export function isTenantEffectivePermissionsEndpoint(
 
-        || context === 'TENANT';
+    url: string,
+
+    method: string
+
+): boolean {
+
+    return resolveAccessEndpointPolicy(
+        url,
+        method
+    )?.scope === 'TENANT_SELF';
 }
 
 /**
