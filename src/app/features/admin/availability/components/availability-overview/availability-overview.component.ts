@@ -1,6 +1,11 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
-    Component
+    Component,
+    computed,
+    inject
 } from '@angular/core';
 
 interface AvailabilityNavigationItem {
@@ -21,11 +26,30 @@ interface AvailabilityNavigationItem {
 @Component({
     selector: 'app-availability-overview',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './availability-overview.component.html',
     styleUrl: './availability-overview.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AvailabilityOverviewComponent {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    
+    readonly canAccess = computed(() =>
+        this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        ])
+    );
+
+    readonly canManage = computed(() =>
+        this.canAccess() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.AVAILABILITY_MANAGE
+        ])
+    );
+
 
     readonly navigationItems:
         readonly AvailabilityNavigationItem[] =

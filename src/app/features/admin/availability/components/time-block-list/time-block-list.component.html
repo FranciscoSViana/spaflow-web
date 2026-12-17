@@ -19,7 +19,7 @@
                 Voltar
             </a>
 
-            @if (timezone()) {
+            @if (timezone() && canManage()) {
 
             <a class="button-primary" routerLink="/admin/availability/blocks/new" [queryParams]="{
                         professionalId: professionalId() || null
@@ -31,6 +31,13 @@
         </div>
 
     </header>
+
+    @if (!canAccess()) {
+    <p role="alert">
+        Permissões insuficientes ou indisponíveis.
+        Retorne e reabra esta página.
+    </p>
+    } @else {
 
     @if (loadingContext()) {
 
@@ -183,6 +190,7 @@
     </p>
     }
 
+    @if (canManage()) {
     @if (selectedCancellation(); as block) {
 
     <section class="panel confirmation">
@@ -228,6 +236,8 @@
         </div>
 
     </section>
+    }
+
     }
 
     @if (loaded() && !loading()) {
@@ -337,6 +347,8 @@
         }
 
     </section>
+    }
+
     }
 
     }

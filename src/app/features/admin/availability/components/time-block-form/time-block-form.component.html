@@ -26,6 +26,13 @@
 
     </header>
 
+    @if (!canAccess()) {
+    <p role="alert">
+        Permissões insuficientes ou indisponíveis.
+        Retorne e reabra esta página.
+    </p>
+    } @else {
+
     @if (loading()) {
 
     <p role="status">
@@ -264,6 +271,8 @@
         </footer>
 
     </form>
+    }
+
     }
 
 </section>

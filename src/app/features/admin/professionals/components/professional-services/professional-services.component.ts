@@ -1,9 +1,13 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -66,11 +70,38 @@ import {
 @Component({
     selector: 'app-professional-services',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './professional-services.component.html',
     styleUrl: './professional-services.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfessionalServicesComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(() =>
+        this.authorization.canRead(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        )
+    );
+
+    readonly canManage = computed(() =>
+        this.authorization.canManage(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_MANAGE
+        )
+    );
+
+    readonly canManageSpecialties = computed(() =>
+        this.authorization.canExecute([
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_MANAGE,
+            TENANT_PERMISSIONS.SERVICES_READ
+        ])
+    );
+
+
 
     private readonly formBuilder =
         inject(FormBuilder);
@@ -171,6 +202,14 @@ export class ProfessionalServicesComponent implements OnInit {
             )
     });
 
+    constructor() {
+        effect(() => {
+            if (!this.canManageSpecialties()) {
+                this.selectedRemoval.set(null);
+            }
+        });
+    }
+
     ngOnInit(): void {
 
         const id =
@@ -191,6 +230,10 @@ export class ProfessionalServicesComponent implements OnInit {
     }
 
     load(): void {
+
+        if (!this.canManageSpecialties()) {
+            return;
+        }
 
         const id = this.professionalId();
 
@@ -226,6 +269,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             next: result => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.professional.set(
                     result.professional
                 );
@@ -241,6 +288,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             error: error => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.error.set(
                     resolveCatalogError(
                         error,
@@ -252,6 +303,10 @@ export class ProfessionalServicesComponent implements OnInit {
     }
 
     loadCatalog(page: number): void {
+
+        if (!this.canManageSpecialties()) {
+            return;
+        }
 
         if (
             this.loadingCatalog()
@@ -290,6 +345,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             next: result => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.services.set(result.content);
 
                 this.catalogPage.set(result.number);
@@ -300,6 +359,10 @@ export class ProfessionalServicesComponent implements OnInit {
             },
 
             error: error => {
+
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
 
                 this.catalogError.set(
                     resolveCatalogError(
@@ -344,6 +407,10 @@ export class ProfessionalServicesComponent implements OnInit {
     }
 
     assign(): void {
+
+        if (!this.canManageSpecialties()) {
+            return;
+        }
 
         const id = this.professionalId();
 
@@ -415,6 +482,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             next: association => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.associations.update(items =>
 
                     Object.freeze([
@@ -441,6 +512,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             error: error => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.error.set(
                     resolveCatalogError(
                         error,
@@ -454,6 +529,10 @@ export class ProfessionalServicesComponent implements OnInit {
     requestRemoval(
         association: ProfessionalServiceAssociation
     ): void {
+
+        if (!this.canManageSpecialties()) {
+            return;
+        }
 
         if (this.busy()) {
             return;
@@ -485,6 +564,11 @@ export class ProfessionalServicesComponent implements OnInit {
     }
 
     confirmRemoval(): void {
+
+        if (!this.canManageSpecialties()) {
+            this.selectedRemoval.set(null);
+            return;
+        }
 
         const id = this.professionalId();
 
@@ -525,6 +609,10 @@ export class ProfessionalServicesComponent implements OnInit {
 
             next: () => {
 
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
+
                 this.associations.update(items =>
 
                     Object.freeze(
@@ -540,6 +628,10 @@ export class ProfessionalServicesComponent implements OnInit {
             },
 
             error: error => {
+
+                if (!this.canManageSpecialties()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

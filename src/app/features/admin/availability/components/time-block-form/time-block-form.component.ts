@@ -1,3 +1,6 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
@@ -94,11 +97,24 @@ import {
 @Component({
     selector: 'app-time-block-form',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './time-block-form.component.html',
     styleUrl: './time-block-form.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TimeBlockFormComponent implements OnInit {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    private readonly accessRevoked = signal(false);
+    
+    readonly canAccess = computed(() =>
+        !this.accessRevoked() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.AVAILABILITY_MANAGE
+        ])
+    );
+
 
     private readonly auth = inject(AuthService);
 
@@ -881,6 +897,11 @@ export class TimeBlockFormComponent implements OnInit {
                 this.auth,
                 this.session
             );
+
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                throw new Error('Permissoes indisponiveis.');
+            }
 
             return true;
 

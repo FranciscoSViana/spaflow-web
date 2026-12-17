@@ -20,6 +20,18 @@
 
     </header>
 
+    @if (!canManage()) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+        Permissões indisponíveis ou insuficientes para gerenciar o catálogo.
+    </div>
+
+    <button type="button" class="catalog-button" [disabled]="saving()" (click)="cancel()">
+        Voltar
+    </button>
+
+    } @else {
+
     @if (error(); as message) {
 
     <div class="catalog-alert catalog-alert-error" role="alert">
@@ -229,7 +241,7 @@
             </button>
 
             <button type="submit" class="catalog-button catalog-button-primary"
-                [disabled]="saving() || activeCategories().length === 0">
+                [disabled]="!canManage() || saving() || activeCategories().length === 0">
 
                 {{ saving() ? 'Salvando...' : 'Salvar serviço' }}
 
@@ -246,6 +258,8 @@
         Voltar
 
     </button>
+    }
+
     }
 
 </section>

@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -204,7 +208,33 @@ describe('AvailableSlotsComponent', () => {
             .setValue('2026-12-18');
     }
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         vi.resetAllMocks();
 
@@ -286,6 +316,13 @@ describe('AvailableSlotsComponent', () => {
                     }
                 }
             ]
+        }).overrideComponent(AvailableSlotsComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         fixture = TestBed.createComponent(
@@ -1061,5 +1098,59 @@ describe('AvailableSlotsComponent', () => {
         expect(
             element.querySelector('.empty-state')
         ).not.toBeNull();
+    });
+
+
+    it('should deny consultation without professionals permission', () => {
+        granted.set([AUTH_READ]);
+
+        initialize();
+
+        expect(getContext).not.toHaveBeenCalled();
+        expect(listProfessionals).not.toHaveBeenCalled();
+        expect(component.form.disabled).toBe(true);
+    });
+
+    it('should deny initialization while permissions are unavailable', () => {
+        permissionReady.set(false);
+
+        initialize();
+
+        expect(getContext).not.toHaveBeenCalled();
+        expect(component.canAccess()).toBe(false);
+    });
+
+    it('should allow slot consultation without management permission', () => {
+        granted.set(AUTH_READ_ONLY);
+
+        prepareSearch();
+        component.search();
+
+        expect(component.canAccess()).toBe(true);
+        expect(listSlots).toHaveBeenCalledOnce();
+    });
+
+    it('should discard delayed slot results after permission revocation', () => {
+        const pending = new Subject<readonly AvailableSlot[]>();
+
+        listSlots.mockReturnValue(pending);
+
+        prepareSearch();
+        component.search();
+
+        granted.set([]);
+        fixture.detectChanges();
+
+        granted.set(AUTH_ALL);
+
+        pending.next(slots);
+        pending.complete();
+
+        expect(component.slots()).toEqual([]);
+        expect(component.canAccess()).toBe(false);
+
+        component.search();
+
+        expect(listSlots).toHaveBeenCalledOnce();
     });
 });

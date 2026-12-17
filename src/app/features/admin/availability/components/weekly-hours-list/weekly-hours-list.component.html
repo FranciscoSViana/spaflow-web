@@ -26,7 +26,7 @@
 
             </a>
 
-            @if (!busy()) {
+            @if (canManage() && !busy()) {
 
             <a class="wh-button wh-primary" routerLink="/admin/availability/weekly-hours/new" [queryParams]="{
             professionalId: professionalId()
@@ -41,6 +41,13 @@
         </nav>
 
     </header>
+
+    @if (!canAccess()) {
+    <p role="alert">
+        Permissões insuficientes ou indisponíveis.
+        Retorne e reabra esta página.
+    </p>
+    } @else {
 
     <section class="wh-panel" aria-label="Filtros">
 
@@ -254,7 +261,7 @@
 
                             <div class="wh-actions">
 
-                                @if (!busy()) {
+                                @if (canManage() && !busy()) {
 
                                 <a class="wh-button" [routerLink]="[
                           '/admin/availability/weekly-hours',
@@ -268,12 +275,14 @@
 
                                 }
 
+                                @if (canManage()) {
                                 <button type="button" class="wh-button wh-danger" [disabled]="busy()"
                                     (click)="requestDeletion(item)">
 
                                     Excluir
 
                                 </button>
+                                }
 
                             </div>
 
@@ -293,6 +302,7 @@
 
     </section>
 
+    @if (canManage()) {
     @if (selectedDeletion(); as selected) {
 
     <section class="wh-panel wh-confirmation" aria-labelledby="wh-confirmation-title">
@@ -331,6 +341,10 @@
         </div>
 
     </section>
+
+    }
+
+    }
 
     }
 

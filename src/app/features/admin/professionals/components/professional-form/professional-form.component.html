@@ -24,6 +24,19 @@
 
     </header>
 
+    @if (!canManage()) {
+
+    <div class="pf-error" role="alert">
+        Permissões insuficientes ou indisponíveis.
+    </div>
+    <button type="button"
+        class="pf-button"
+        [disabled]="saving()"
+        (click)="cancel()">
+        Voltar
+    </button>
+    } @else {
+
     @if (error()) {
 
     <div class="pf-error" role="alert">
@@ -121,6 +134,8 @@
         Voltar
 
     </button>
+    }
+
     }
 
 </section>

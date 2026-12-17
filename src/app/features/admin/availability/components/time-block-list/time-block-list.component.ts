@@ -1,7 +1,12 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     Component,
     DestroyRef,
     OnInit,
+    computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -60,10 +65,30 @@ import {
 @Component({
     selector: 'app-time-block-list',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './time-block-list.component.html',
     styleUrl: './time-block-list.component.scss'
 })
 export class TimeBlockListComponent implements OnInit {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    private readonly accessRevoked = signal(false);
+    
+    readonly canAccess = computed(() =>
+        !this.accessRevoked() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        ])
+    );
+
+    readonly canManage = computed(() =>
+        this.canAccess() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.AVAILABILITY_MANAGE
+        ])
+    );
+
 
     private readonly auth = inject(AuthService);
 
@@ -122,6 +147,19 @@ export class TimeBlockListComponent implements OnInit {
     readonly professionalPageSize = 20;
 
     readonly statusLabels = TIME_BLOCK_STATUS_LABELS;
+
+    constructor() {
+        effect(() => {
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                this.ensureSession();
+            }
+            if (!this.canManage()) {
+                this.selectedCancellation.set(null);
+            }
+        });
+    }
+
 
     ngOnInit(): void {
 
@@ -513,10 +551,14 @@ export class TimeBlockListComponent implements OnInit {
 
     canMutate(block: TimeBlock): boolean {
 
-        return canMutateTimeBlock(block);
+        return this.canManage() && canMutateTimeBlock(block);
     }
 
     requestCancellation(block: TimeBlock): void {
+
+        if (!this.ensureSession() || !this.canManage()) {
+            return;
+        }
 
         if (
             this.busy()
@@ -557,6 +599,11 @@ export class TimeBlockListComponent implements OnInit {
     }
 
     confirmCancellation(): void {
+
+        if (!this.ensureSession() || !this.canManage()) {
+            this.selectedCancellation.set(null);
+            return;
+        }
 
         if (
             this.busy()
@@ -651,6 +698,11 @@ export class TimeBlockListComponent implements OnInit {
                 this.auth,
                 this.session
             );
+
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                throw new Error('Permissoes indisponiveis.');
+            }
 
             return true;
 

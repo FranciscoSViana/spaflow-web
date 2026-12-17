@@ -14,13 +14,23 @@
             </p>
         </div>
 
+        @if (canManage()) {
         <a class="catalog-button catalog-button-primary" routerLink="new">
 
             Nova categoria
 
         </a>
+        }
 
     </header>
+
+    @if (!canRead()) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+        Permissões indisponíveis ou insuficientes para consultar o catálogo.
+    </div>
+
+    } @else {
 
     <div class="catalog-summary">
 
@@ -123,7 +133,9 @@
                         <th scope="col">Categoria</th>
                         <th scope="col">Descrição</th>
                         <th scope="col">Status</th>
+                        @if (canManage()) {
                         <th scope="col">Ações</th>
+                        }
                     </tr>
                 </thead>
 
@@ -154,6 +166,7 @@
 
                         </td>
 
+                        @if (canManage()) {
                         <td>
 
                             <div class="catalog-actions">
@@ -174,7 +187,7 @@
                             </div>
 
                         </td>
-
+                        }
                     </tr>
                     }
 
@@ -187,6 +200,7 @@
 
     </div>
 
+    @if (canManage()) {
     @if (selectedCategory(); as category) {
 
     <section class="catalog-confirmation" aria-labelledby="category-confirmation-title">
@@ -227,6 +241,8 @@
         </div>
 
     </section>
+    }
+    }
     }
 
 </section>

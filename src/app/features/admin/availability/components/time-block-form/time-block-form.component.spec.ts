@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -140,7 +144,33 @@ describe('TimeBlockFormComponent', () => {
             });
     }
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         vi.resetAllMocks();
 
@@ -291,6 +321,13 @@ describe('TimeBlockFormComponent', () => {
                     }
                 }
             ]
+        }).overrideComponent(TimeBlockFormComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         fixture = TestBed.createComponent(
@@ -791,5 +828,59 @@ describe('TimeBlockFormComponent', () => {
         ]);
 
         expect(createBlock).not.toHaveBeenCalled();
+    });
+
+
+    it('should deny block creation without management permission', () => {
+        granted.set(AUTH_READ_ONLY);
+        initialize();
+
+        component.save();
+
+        expect(getContext).not.toHaveBeenCalled();
+        expect(createBlock).not.toHaveBeenCalled();
+        expect(component.form.disabled).toBe(true);
+    });
+
+    it('should deny block editing without professionals permission', () => {
+        granted.set([AUTH_READ, AUTH_MANAGE]);
+
+        editMode();
+        initialize();
+
+        expect(getBlock).not.toHaveBeenCalled();
+        expect(updateBlock).not.toHaveBeenCalled();
+        expect(component.form.disabled).toBe(true);
+    });
+
+    it('should reject direct save after management revocation', () => {
+        initialize();
+        granted.set(AUTH_READ_ONLY);
+
+        component.save();
+        fixture.detectChanges();
+
+        expect(createBlock).not.toHaveBeenCalled();
+        expect(component.ready()).toBe(false);
+        expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('should discard delayed block save after permission revocation', () => {
+        const pending = new Subject<TimeBlock>();
+
+        createBlock.mockReturnValue(pending);
+
+        initialize();
+        component.save();
+
+        expect(createBlock).toHaveBeenCalledOnce();
+
+        permissionReady.set(false);
+
+        pending.next(block);
+        pending.complete();
+
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.ready()).toBe(false);
     });
 });

@@ -59,11 +59,20 @@ import {
     resolveCatalogError
 } from '../../utils/catalog-error.util';
 
+import {
+    TenantActionAuthorizationService
+} from '../../../../../core/auth/services/tenant-action-authorization.service';
+
+import {
+    TENANT_PERMISSIONS
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 @Component({
 
     selector: 'app-service-form',
 
     standalone: false,
+    providers: [TenantActionAuthorizationService],
 
     templateUrl: './service-form.component.html',
 
@@ -72,6 +81,23 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ServiceFormComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(
+        () => this.authorization.canRead(
+            TENANT_PERMISSIONS.SERVICES_READ
+        )
+    );
+
+    readonly canManage = computed(
+        () => this.authorization.canManage(
+            TENANT_PERMISSIONS.SERVICES_READ,
+            TENANT_PERMISSIONS.SERVICES_MANAGE
+        )
+    );
+
 
     private readonly formBuilder = inject(FormBuilder);
 
@@ -179,6 +205,10 @@ export class ServiceFormComponent implements OnInit {
 
     load(): void {
 
+        if (!this.canManage()) {
+            return;
+        }
+
         if (this.loading() || this.saving()) {
             return;
         }
@@ -208,6 +238,10 @@ export class ServiceFormComponent implements OnInit {
         ).subscribe({
 
             next: ({ categories, service }) => {
+
+                if (!this.canManage()) {
+                    return;
+                }
 
                 this.categories.set(categories);
 
@@ -245,6 +279,10 @@ export class ServiceFormComponent implements OnInit {
 
             error: error => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.error.set(
                     resolveCatalogError(
                         error,
@@ -270,6 +308,10 @@ export class ServiceFormComponent implements OnInit {
     }
 
     save(): void {
+
+        if (!this.canManage()) {
+            return;
+        }
 
         if (
             !this.ready()
@@ -345,6 +387,10 @@ export class ServiceFormComponent implements OnInit {
 
             next: () => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.form.markAsPristine();
 
                 void this.router.navigate([
@@ -353,6 +399,10 @@ export class ServiceFormComponent implements OnInit {
             },
 
             error: error => {
+
+                if (!this.canManage()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

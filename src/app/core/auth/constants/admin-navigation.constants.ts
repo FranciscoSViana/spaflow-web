@@ -1,0 +1,139 @@
+import {
+    AdminNavigationGroup,
+    AdminNavigationItem
+} from '../models/admin-navigation-item.model';
+
+import {
+    TenantPermissionCode,
+    TENANT_PERMISSIONS
+} from './tenant-permissions.constants';
+
+function navigationItem(
+    id: string,
+    label: string,
+    path: string,
+    ...permissions: TenantPermissionCode[]
+): AdminNavigationItem {
+
+    return Object.freeze({
+
+        id,
+
+        label,
+
+        path,
+
+        requirement: Object.freeze({
+
+            mode: 'ALL' as const,
+
+            permissions: Object.freeze([
+                ...permissions
+            ])
+        })
+    });
+}
+
+function navigationGroup(
+    id: string,
+    label: string,
+    items: readonly AdminNavigationItem[]
+): AdminNavigationGroup {
+
+    return Object.freeze({
+
+        id,
+
+        label,
+
+        items: Object.freeze([...items])
+    });
+}
+
+export const ADMIN_NAVIGATION_GROUPS:
+    readonly AdminNavigationGroup[] = Object.freeze([
+
+        navigationGroup(
+            'overview',
+            'Visão geral',
+            [
+                navigationItem(
+                    'dashboard',
+                    'Dashboard operacional',
+                    '/admin/dashboard',
+                    TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ
+                )
+            ]
+        ),
+
+        navigationGroup(
+            'catalog',
+            'Catálogo',
+            [
+                navigationItem(
+                    'categories',
+                    'Categorias',
+                    '/admin/catalog/categories',
+                    TENANT_PERMISSIONS.SERVICES_READ
+                ),
+
+                navigationItem(
+                    'services',
+                    'Serviços',
+                    '/admin/catalog/services',
+                    TENANT_PERMISSIONS.SERVICES_READ
+                )
+            ]
+        ),
+
+        navigationGroup(
+            'team',
+            'Equipe',
+            [
+                navigationItem(
+                    'professionals',
+                    'Profissionais',
+                    '/admin/professionals',
+                    TENANT_PERMISSIONS.PROFESSIONALS_READ
+                )
+            ]
+        ),
+
+        navigationGroup(
+            'availability',
+            'Agenda e disponibilidade',
+            [
+                navigationItem(
+                    'availability-overview',
+                    'Disponibilidade',
+                    '/admin/availability',
+                    TENANT_PERMISSIONS.AVAILABILITY_READ
+                ),
+
+                navigationItem(
+                    'weekly-hours',
+                    'Horários semanais',
+                    '/admin/availability/weekly-hours',
+                    TENANT_PERMISSIONS.AVAILABILITY_READ,
+                    TENANT_PERMISSIONS.PROFESSIONALS_READ
+                ),
+
+                navigationItem(
+                    'time-blocks',
+                    'Bloqueios de agenda',
+                    '/admin/availability/blocks',
+                    TENANT_PERMISSIONS.AVAILABILITY_READ,
+                    TENANT_PERMISSIONS.PROFESSIONALS_READ
+                ),
+
+                navigationItem(
+                    'available-slots',
+                    'Horários disponíveis',
+                    '/admin/availability/slots',
+                    TENANT_PERMISSIONS.AVAILABILITY_READ,
+                    TENANT_PERMISSIONS.PROFESSIONALS_READ
+                )
+            ]
+        )
+    ]);
+    

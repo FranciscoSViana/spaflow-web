@@ -1,9 +1,13 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -87,11 +91,24 @@ import {
 @Component({
     selector: 'app-weekly-hours-form',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './weekly-hours-form.component.html',
     styleUrl: './weekly-hours-form.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WeeklyHoursFormComponent implements OnInit {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    private readonly accessRevoked = signal(false);
+    
+    readonly canAccess = computed(() =>
+        !this.accessRevoked() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.AVAILABILITY_MANAGE
+        ])
+    );
+
 
     private readonly formBuilder = inject(FormBuilder);
 
@@ -194,6 +211,16 @@ export class WeeklyHoursFormComponent implements OnInit {
 
     });
 
+    constructor() {
+        effect(() => {
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                this.ensureSession();
+            }
+        });
+    }
+
+
     ngOnInit(): void {
 
         this.form.disable();
@@ -202,6 +229,10 @@ export class WeeklyHoursFormComponent implements OnInit {
 
             this.session =
                 requireAvailabilitySession(this.auth);
+
+            if (!this.ensureSession()) {
+                return;
+            }
 
             const id = this.route.snapshot.paramMap.get('id');
 
@@ -683,6 +714,11 @@ export class WeeklyHoursFormComponent implements OnInit {
                 this.auth,
                 this.session
             );
+
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                throw new Error('Permissoes indisponiveis.');
+            }
 
             return true;
 

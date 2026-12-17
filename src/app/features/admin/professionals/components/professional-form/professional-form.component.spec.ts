@@ -1,3 +1,11 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../../../../../core/auth/services/auth';
+import { TenantPermissionService } from '../../../../../core/auth/services/tenant-permission.service';
+import {
+    TENANT_PERMISSIONS,
+    TenantPermissionCode
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -79,7 +87,58 @@ describe('ProfessionalFormComponent', () => {
         update: vi.fn()
     };
 
+    const READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+    const MANAGE = TENANT_PERMISSIONS.PROFESSIONALS_MANAGE;
+    const CATALOG_READ = TENANT_PERMISSIONS.SERVICES_READ;
+
+    const initialUser = {
+        userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        context: 'TENANT',
+        role: 'TENANT_OWNER'
+    };
+
+    const currentUser =
+        signal<typeof initialUser | null>(initialUser);
+
+    const authenticated = signal(true);
+    const authBusy = signal(false);
+    const generation = signal(1);
+    const permissionReady = signal(true);
+
+    const granted =
+        signal<readonly TenantPermissionCode[]>([
+            READ,
+            MANAGE,
+            CATALOG_READ
+        ]);
+
+    const auth = {
+        user: (_context: string) => currentUser(),
+        isAuthenticated: (_context: string) => authenticated(),
+        busy: (_context: string) => authBusy(),
+        generation: (_context: string) => generation()
+    };
+
+    const permissions = {
+        ready: () => permissionReady(),
+        hasAllPermissions: (
+            required: readonly TenantPermissionCode[]
+        ) =>
+            required.every(permission =>
+                granted().includes(permission)
+            )
+    };
+
     beforeEach(async () => {
+
+        currentUser.set({ ...initialUser });
+        authenticated.set(true);
+        authBusy.set(false);
+        generation.set(1);
+        permissionReady.set(true);
+        granted.set([READ, MANAGE, CATALOG_READ]);
+
 
         vi.resetAllMocks();
 
@@ -102,6 +161,8 @@ describe('ProfessionalFormComponent', () => {
             ],
 
             providers: [
+                { provide: AuthService, useValue: auth },
+                { provide: TenantPermissionService, useValue: permissions },
 
                 provideRouter([]),
 
@@ -346,4 +407,89 @@ describe('ProfessionalFormComponent', () => {
                 '/admin/professionals'
             ]);
     });
+
+
+    it('denies create mode without management permission', () => {
+        granted.set([READ]);
+        initialize();
+        component.form.controls.fullName.setValue('Ana Oliveira');
+        component.save();
+        expect(component.ready()).toBe(false);
+        expect(api.create).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('denies edit load without management permission', () => {
+        granted.set([READ]);
+        initialize(professional.id);
+        component.load();
+        expect(api.get).not.toHaveBeenCalled();
+        expect(component.professionalId()).toBe(professional.id);
+    });
+
+    it('blocks direct update after management revocation', () => {
+        initialize(professional.id);
+        granted.set([READ]);
+        component.save();
+        expect(api.update).not.toHaveBeenCalled();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('blocks direct creation while permissions are not ready', () => {
+        initialize();
+        component.form.controls.fullName.setValue('Ana Oliveira');
+        permissionReady.set(false);
+        component.save();
+        expect(api.create).not.toHaveBeenCalled();
+    });
+
+    it('blocks direct creation during authentication transition', () => {
+        initialize();
+        component.form.controls.fullName.setValue('Ana Oliveira');
+        authBusy.set(true);
+        component.save();
+        expect(api.create).not.toHaveBeenCalled();
+    });
+
+    it('ignores a delayed professional response after session replacement', () => {
+        const pending = new Subject<Professional>();
+        api.get.mockReturnValue(pending);
+
+        initialize(professional.id);
+
+        generation.update(value => value + 1);
+        pending.next(professional);
+        pending.complete();
+
+        expect(component.ready()).toBe(false);
+        expect(component.form.controls.fullName.value).toBe('');
+        expect(component.loading()).toBe(false);
+    });
+
+    it('does not navigate after a save response from a replaced session', () => {
+        const pending = new Subject<Professional>();
+        api.create.mockReturnValue(pending);
+
+        initialize();
+        component.form.controls.fullName.setValue('Ana Oliveira');
+        component.save();
+
+        generation.update(value => value + 1);
+        pending.next(professional);
+        pending.complete();
+
+        expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+        expect(component.saving()).toBe(false);
+    });
+
+    it('allows cancel after management permission is revoked', () => {
+        initialize();
+        granted.set([READ]);
+        component.cancel();
+
+        expect(TestBed.inject(Router).navigate)
+            .toHaveBeenCalledWith(['/admin/professionals']);
+    });
+
 });

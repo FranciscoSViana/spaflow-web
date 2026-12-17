@@ -4,6 +4,7 @@ import {
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -28,6 +29,14 @@ import {
     resolveCatalogError
 } from '../../utils/catalog-error.util';
 
+import {
+    TenantActionAuthorizationService
+} from '../../../../../core/auth/services/tenant-action-authorization.service';
+
+import {
+    TENANT_PERMISSIONS
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 type CategoryStatusFilter =
     | 'ALL'
     | 'ACTIVE'
@@ -38,6 +47,7 @@ type CategoryStatusFilter =
     selector: 'app-category-list',
 
     standalone: false,
+    providers: [TenantActionAuthorizationService],
 
     templateUrl: './category-list.component.html',
 
@@ -46,6 +56,23 @@ type CategoryStatusFilter =
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CategoryListComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(
+        () => this.authorization.canRead(
+            TENANT_PERMISSIONS.SERVICES_READ
+        )
+    );
+
+    readonly canManage = computed(
+        () => this.authorization.canManage(
+            TENANT_PERMISSIONS.SERVICES_READ,
+            TENANT_PERMISSIONS.SERVICES_MANAGE
+        )
+    );
+
 
     private readonly categoryService =
         inject(ServiceCategoryService);
@@ -123,12 +150,25 @@ export class CategoryListComponent implements OnInit {
         });
     });
 
+    constructor() {
+        // Discard an unconfirmed action when permission is no longer available.
+        effect(() => {
+            if (!this.canManage()) {
+                this.selectedCategory.set(null);
+            }
+        });
+    }
+
     ngOnInit(): void {
 
         this.load();
     }
 
     load(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         if (this.loading() || this.mutating()) {
             return;
@@ -148,10 +188,18 @@ export class CategoryListComponent implements OnInit {
 
             next: categories => {
 
+                if (!this.canRead()) {
+                    return;
+                }
+
                 this.categories.set(categories);
             },
 
             error: error => {
+
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(
@@ -190,7 +238,7 @@ export class CategoryListComponent implements OnInit {
         category: ServiceCategory
     ): void {
 
-        if (this.loading() || this.mutating()) {
+        if (!this.canManage() || this.loading() || this.mutating()) {
             return;
         }
 
@@ -207,9 +255,14 @@ export class CategoryListComponent implements OnInit {
 
     confirmStatusChange(): void {
 
+        if (!this.canManage()) {
+            this.selectedCategory.set(null);
+            return;
+        }
+
         const category = this.selectedCategory();
 
-        if (!category || this.mutating()) {
+        if (!category || this.loading() || this.mutating()) {
             return;
         }
 
@@ -235,6 +288,11 @@ export class CategoryListComponent implements OnInit {
 
             next: updated => {
 
+                this.selectedCategory.set(null);
+                if (!this.canRead()) {
+                    return;
+                }
+
                 this.categories.update(categories =>
 
                     categories.map(item =>
@@ -244,8 +302,6 @@ export class CategoryListComponent implements OnInit {
                             : item
                     )
                 );
-
-                this.selectedCategory.set(null);
 
                 this.success.set(
 
@@ -260,6 +316,9 @@ export class CategoryListComponent implements OnInit {
             error: error => {
 
                 this.selectedCategory.set(null);
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

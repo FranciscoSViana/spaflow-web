@@ -1,9 +1,13 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -54,11 +58,31 @@ import {
 @Component({
     selector: 'app-weekly-hours-list',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './weekly-hours-list.component.html',
     styleUrl: './weekly-hours-list.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WeeklyHoursListComponent implements OnInit {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    private readonly accessRevoked = signal(false);
+    
+    readonly canAccess = computed(() =>
+        !this.accessRevoked() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        ])
+    );
+
+    readonly canManage = computed(() =>
+        this.canAccess() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.AVAILABILITY_MANAGE
+        ])
+    );
+
 
     private readonly service = inject(WeeklyHoursService);
 
@@ -147,6 +171,19 @@ export class WeeklyHoursListComponent implements OnInit {
         }
     );
 
+    constructor() {
+        effect(() => {
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                this.checkAccess();
+            }
+            if (!this.canManage()) {
+                this.selectedDeletion.set(null);
+            }
+        });
+    }
+
+
     ngOnInit(): void {
 
         this.loadProfessionals(0);
@@ -155,6 +192,10 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     loadProfessionals(page: number): void {
+
+        if (!this.checkAccess()) {
+            return;
+        }
 
         if (
             this.loadingProfessionals()
@@ -186,6 +227,10 @@ export class WeeklyHoursListComponent implements OnInit {
         ).subscribe({
 
             next: result => {
+
+                if (!this.checkAccess()) {
+                    return;
+                }
 
                 const selectedId = this.professionalId();
 
@@ -219,6 +264,10 @@ export class WeeklyHoursListComponent implements OnInit {
 
             error: (error: unknown): void => {
 
+                if (!this.checkAccess()) {
+                    return;
+                }
+
                 this.professionalError.set(
                     resolveAvailabilityError(
                         error,
@@ -231,6 +280,10 @@ export class WeeklyHoursListComponent implements OnInit {
 
     previousProfessionalPage(): void {
 
+        if (!this.checkAccess()) {
+            return;
+        }
+
         if (this.professionalPage() > 0) {
 
             this.loadProfessionals(
@@ -240,6 +293,10 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     nextProfessionalPage(): void {
+
+        if (!this.checkAccess()) {
+            return;
+        }
 
         if (
             this.professionalPage() + 1
@@ -253,6 +310,10 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     changeProfessional(value: string): void {
+
+        if (!this.checkAccess()) {
+            return;
+        }
 
         if (this.busy()) {
             return;
@@ -283,6 +344,10 @@ export class WeeklyHoursListComponent implements OnInit {
 
     changeDay(value: string): void {
 
+        if (!this.checkAccess()) {
+            return;
+        }
+
         if (this.busy()) {
             return;
         }
@@ -306,6 +371,10 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     load(): void {
+
+        if (!this.checkAccess()) {
+            return;
+        }
 
         if (this.busy()) {
             return;
@@ -346,12 +415,20 @@ export class WeeklyHoursListComponent implements OnInit {
 
             next: (result: readonly WeeklyHours[]): void => {
 
+                if (!this.checkAccess()) {
+                    return;
+                }
+
                 this.hours.set(result);
 
                 this.loaded.set(true);
             },
 
             error: (error: unknown): void => {
+
+                if (!this.checkAccess()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveAvailabilityError(
@@ -364,6 +441,10 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     requestDeletion(hours: WeeklyHours): void {
+
+        if (!this.checkAccess() || !this.canManage()) {
+            return;
+        }
 
         if (
             this.busy()
@@ -390,6 +471,11 @@ export class WeeklyHoursListComponent implements OnInit {
     }
 
     confirmDeletion(): void {
+
+        if (!this.checkAccess() || !this.canManage()) {
+            this.selectedDeletion.set(null);
+            return;
+        }
 
         const selected: WeeklyHours | null =
             this.selectedDeletion();
@@ -420,6 +506,10 @@ export class WeeklyHoursListComponent implements OnInit {
 
             next: (): void => {
 
+                if (!this.checkAccess()) {
+                    return;
+                }
+
                 this.hours.update(
                     current => Object.freeze(
                         current.filter(
@@ -437,6 +527,10 @@ export class WeeklyHoursListComponent implements OnInit {
 
             error: (error: unknown): void => {
 
+                if (!this.checkAccess()) {
+                    return;
+                }
+
                 this.selectedDeletion.set(null);
 
                 this.error.set(
@@ -447,5 +541,25 @@ export class WeeklyHoursListComponent implements OnInit {
                 );
             }
         });
+    }
+
+    private checkAccess(): boolean {
+        if (this.canAccess()) {
+            return true;
+        }
+
+        this.accessRevoked.set(true);
+
+        this.hours.set([]);
+        this.professionals.set([]);
+        this.professionalId.set(null);
+        this.dayFilter.set(null);
+        this.selectedDeletion.set(null);
+        this.loaded.set(false);
+        this.success.set(null);
+        this.error.set(null);
+        this.professionalError.set(null);
+
+        return false;
     }
 }

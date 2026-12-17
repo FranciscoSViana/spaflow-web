@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -110,7 +114,33 @@ describe('TimeBlockListComponent', () => {
         fixture.detectChanges();
     }
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         vi.resetAllMocks();
 
@@ -230,6 +260,13 @@ describe('TimeBlockListComponent', () => {
                     }
                 }
             ]
+        }).overrideComponent(TimeBlockListComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         fixture = TestBed.createComponent(
@@ -587,5 +624,84 @@ describe('TimeBlockListComponent', () => {
         expect(component.blocks()).toEqual([]);
 
         expect(component.timezone()).toBe('');
+    });
+
+
+    it('should deny initial reads without professionals permission', () => {
+        granted.set([AUTH_READ, AUTH_MANAGE]);
+
+        initialize();
+
+        expect(getContext).not.toHaveBeenCalled();
+        expect(listProfessionals).not.toHaveBeenCalled();
+        expect(listBlocks).not.toHaveBeenCalled();
+    });
+
+    it('should hide block mutations for read-only users', () => {
+        granted.set(AUTH_READ_ONLY);
+        initialize();
+
+        expect(component.canAccess()).toBe(true);
+        expect(component.canMutate(block)).toBe(false);
+
+        component.requestCancellation(block);
+        component.confirmCancellation();
+
+        expect(cancelBlock).not.toHaveBeenCalled();
+        expect(component.selectedCancellation()).toBeNull();
+
+        const element = fixture.nativeElement as HTMLElement;
+
+        expect(element.querySelector('a[href*="/blocks/new"]')).toBeNull();
+        expect(element.querySelector('button.button-danger')).toBeNull();
+    });
+
+    it('should reject pending cancellation after management revocation', () => {
+        initialize();
+        component.requestCancellation(block);
+
+        expect(component.selectedCancellation()).not.toBeNull();
+
+        granted.set(AUTH_READ_ONLY);
+        component.confirmCancellation();
+
+        expect(cancelBlock).not.toHaveBeenCalled();
+        expect(component.selectedCancellation()).toBeNull();
+    });
+
+    it('should block direct requests when permissions are unavailable', () => {
+        initialize();
+
+        getContext.mockClear();
+        listBlocks.mockClear();
+        listProfessionals.mockClear();
+
+        permissionReady.set(false);
+
+        component.loadContext();
+        component.loadProfessionals(0);
+        component.load();
+
+        expect(getContext).not.toHaveBeenCalled();
+        expect(listBlocks).not.toHaveBeenCalled();
+        expect(listProfessionals).not.toHaveBeenCalled();
+    });
+
+    it('should discard delayed blocks after observed permission revocation', () => {
+        const pending = new Subject<readonly TimeBlock[]>();
+
+        listBlocks.mockReturnValue(pending);
+        initialize();
+
+        granted.set([]);
+        fixture.detectChanges();
+
+        granted.set(AUTH_ALL);
+
+        pending.next([block]);
+        pending.complete();
+
+        expect(component.canAccess()).toBe(false);
+        expect(component.blocks()).toEqual([]);
     });
 });

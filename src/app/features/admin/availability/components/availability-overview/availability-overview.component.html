@@ -27,6 +27,13 @@
 
     </header>
 
+    @if (!canAccess()) {
+    <p role="alert">
+        Permissões insuficientes ou indisponíveis.
+        Retorne e reabra esta página.
+    </p>
+    } @else {
+
     <div class="availability-grid">
 
         @for (item of navigationItems; track item.id) {
@@ -90,7 +97,7 @@
 
             <a class="availability-action" [routerLink]="item.route">
 
-                {{ item.action }}
+                {{ !canManage() && item.id !== 'available-slots' ? 'Consultar' : item.action }}
 
                 <span aria-hidden="true">→</span>
 
@@ -119,5 +126,7 @@
         </p>
 
     </aside>
+
+    }
 
 </section>

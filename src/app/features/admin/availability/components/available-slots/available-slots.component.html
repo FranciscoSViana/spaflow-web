@@ -23,6 +23,13 @@
 
     </header>
 
+    @if (!canAccess()) {
+    <p role="alert">
+        Permissões insuficientes ou indisponíveis.
+        Retorne e reabra esta página.
+    </p>
+    } @else {
+
     @if (loadingContext()) {
 
     <p role="status">
@@ -403,6 +410,8 @@
         }
 
     </section>
+    }
+
     }
 
 </section>

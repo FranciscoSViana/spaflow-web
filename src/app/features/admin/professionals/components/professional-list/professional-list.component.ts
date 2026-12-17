@@ -1,9 +1,13 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -46,11 +50,38 @@ interface ProfessionalMutation {
 @Component({
     selector: 'app-professional-list',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './professional-list.component.html',
     styleUrl: './professional-list.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfessionalListComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(() =>
+        this.authorization.canRead(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        )
+    );
+
+    readonly canManage = computed(() =>
+        this.authorization.canManage(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_MANAGE
+        )
+    );
+
+    readonly canManageSpecialties = computed(() =>
+        this.authorization.canExecute([
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_MANAGE,
+            TENANT_PERMISSIONS.SERVICES_READ
+        ])
+    );
+
+
 
     private readonly service =
         inject(ProfessionalService);
@@ -121,12 +152,24 @@ export class ProfessionalListComponent implements OnInit {
         this.result()?.totalPages ?? 0
     );
 
+    constructor() {
+        effect(() => {
+            if (!this.canManage()) {
+                this.selectedMutation.set(null);
+            }
+        });
+    }
+
     ngOnInit(): void {
 
         this.load();
     }
 
     load(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         if (this.loading() || this.mutating()) {
             return;
@@ -156,10 +199,18 @@ export class ProfessionalListComponent implements OnInit {
 
             next: response => {
 
+                if (!this.canRead()) {
+                    return;
+                }
+
                 this.result.set(response);
             },
 
             error: error => {
+
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(
@@ -198,6 +249,10 @@ export class ProfessionalListComponent implements OnInit {
 
     previousPage(): void {
 
+        if (!this.canRead()) {
+            return;
+        }
+
         if (
             this.loading()
             || this.mutating()
@@ -212,6 +267,10 @@ export class ProfessionalListComponent implements OnInit {
     }
 
     nextPage(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         if (
             this.loading()
@@ -230,6 +289,10 @@ export class ProfessionalListComponent implements OnInit {
         professional: Professional,
         type: MutationType
     ): void {
+
+        if (!this.canManage()) {
+            return;
+        }
 
         if (this.loading() || this.mutating()) {
             return;
@@ -264,6 +327,11 @@ export class ProfessionalListComponent implements OnInit {
     }
 
     confirmMutation(): void {
+
+        if (!this.canManage()) {
+            this.selectedMutation.set(null);
+            return;
+        }
 
         const mutation =
             this.selectedMutation();
@@ -321,6 +389,10 @@ export class ProfessionalListComponent implements OnInit {
 
             next: updated => {
 
+                if (!this.canRead()) {
+                    return;
+                }
+
                 this.result.update(current => {
 
                     if (!current) {
@@ -347,6 +419,10 @@ export class ProfessionalListComponent implements OnInit {
             },
 
             error: error => {
+
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

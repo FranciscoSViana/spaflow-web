@@ -16,13 +16,23 @@
 
         </div>
 
+        @if (canManage()) {
         <a class="catalog-button catalog-button-primary" routerLink="new">
 
             Novo serviço
 
         </a>
+        }
 
     </header>
+
+    @if (!canRead()) {
+
+    <div class="catalog-alert catalog-alert-error" role="alert">
+        Permissões indisponíveis ou insuficientes para consultar o catálogo.
+    </div>
+
+    } @else {
 
     @if (error(); as message) {
 
@@ -139,7 +149,9 @@
                         <th scope="col">Preço</th>
                         <th scope="col">Status</th>
                         <th scope="col">Portal público</th>
+                        @if (canManage()) {
                         <th scope="col">Ações</th>
+                        }
                     </tr>
 
                 </thead>
@@ -195,6 +207,7 @@
 
                         </td>
 
+                        @if (canManage()) {
                         <td>
 
                             <div class="catalog-actions">
@@ -222,7 +235,7 @@
                             </div>
 
                         </td>
-
+                        }
                     </tr>
                     }
 
@@ -271,6 +284,7 @@
 
     </div>
 
+    @if (canManage()) {
     @if (selectedMutation(); as mutation) {
 
     <section class="catalog-confirmation" aria-labelledby="service-confirmation-title">
@@ -326,6 +340,8 @@
         </div>
 
     </section>
+    }
+    }
     }
 
 </section>

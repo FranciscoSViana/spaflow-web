@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -28,7 +32,33 @@ describe('AvailabilityOverviewComponent', () => {
 
     let element: HTMLElement;
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         await TestBed.configureTestingModule({
 
@@ -44,6 +74,13 @@ describe('AvailabilityOverviewComponent', () => {
                 provideRouter([])
             ]
 
+        }).overrideComponent(AvailabilityOverviewComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         fixture = TestBed.createComponent(
@@ -171,5 +208,39 @@ describe('AvailabilityOverviewComponent', () => {
                 '.availability-information'
             )?.textContent
         ).toContain('agendamentos existentes');
+    });
+
+
+    it('should hide navigation without availability permission', () => {
+        granted.set([AUTH_PROFESSIONALS_READ]);
+        fixture.detectChanges();
+
+        expect(component.canAccess()).toBe(false);
+        expect(element.querySelectorAll('.availability-card')).toHaveLength(0);
+    });
+
+    it('should hide consultation links without professionals permission', () => {
+        granted.set([AUTH_READ]);
+        fixture.detectChanges();
+
+        expect(element.querySelectorAll('.availability-card')).toHaveLength(0);
+        expect(element.querySelector('a[href="/admin/dashboard"]')).not.toBeNull();
+    });
+
+    it('should preserve consultation navigation for read-only users', () => {
+        granted.set(AUTH_READ_ONLY);
+        fixture.detectChanges();
+
+        expect(component.canAccess()).toBe(true);
+        expect(component.canManage()).toBe(false);
+        expect(element.querySelectorAll('.availability-card')).toHaveLength(3);
+    });
+
+    it('should hide navigation while permissions are unavailable', () => {
+        permissionReady.set(false);
+        fixture.detectChanges();
+
+        expect(component.canAccess()).toBe(false);
+        expect(element.querySelector('[role="alert"]')).not.toBeNull();
     });
 });

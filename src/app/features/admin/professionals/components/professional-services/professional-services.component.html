@@ -10,9 +10,11 @@
 
             <h1>Especialidades</h1>
 
+            @if (canManageSpecialties()) {
             @if (professional(); as current) {
 
             <p>{{ current.fullName }}</p>
+            }
             }
 
         </div>
@@ -24,6 +26,13 @@
         </a>
 
     </header>
+
+    @if (!canManageSpecialties()) {
+
+    <div class="pf-error" role="alert">
+        Permissões insuficientes ou indisponíveis.
+    </div>
+    } @else {
 
     @if (error()) {
 
@@ -312,6 +321,8 @@
         Tentar novamente
 
     </button>
+    }
+
     }
 
 </section>

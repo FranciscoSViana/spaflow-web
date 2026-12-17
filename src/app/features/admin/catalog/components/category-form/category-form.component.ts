@@ -46,11 +46,20 @@ import {
     resolveCatalogError
 } from '../../utils/catalog-error.util';
 
+import {
+    TenantActionAuthorizationService
+} from '../../../../../core/auth/services/tenant-action-authorization.service';
+
+import {
+    TENANT_PERMISSIONS
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 @Component({
 
     selector: 'app-category-form',
 
     standalone: false,
+    providers: [TenantActionAuthorizationService],
 
     templateUrl: './category-form.component.html',
 
@@ -59,6 +68,23 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CategoryFormComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(
+        () => this.authorization.canRead(
+            TENANT_PERMISSIONS.SERVICES_READ
+        )
+    );
+
+    readonly canManage = computed(
+        () => this.authorization.canManage(
+            TENANT_PERMISSIONS.SERVICES_READ,
+            TENANT_PERMISSIONS.SERVICES_MANAGE
+        )
+    );
+
 
     private readonly formBuilder = inject(FormBuilder);
 
@@ -110,7 +136,7 @@ export class CategoryFormComponent implements OnInit {
 
         if (id === null) {
 
-            this.ready.set(true);
+            this.ready.set(this.canManage());
             return;
         }
 
@@ -127,6 +153,10 @@ export class CategoryFormComponent implements OnInit {
 
     private load(id: string): void {
 
+        if (!this.canManage()) {
+            return;
+        }
+
         this.loading.set(true);
         this.ready.set(false);
         this.error.set(null);
@@ -141,6 +171,10 @@ export class CategoryFormComponent implements OnInit {
 
             next: category => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.form.reset({
 
                     name: category.name,
@@ -153,6 +187,10 @@ export class CategoryFormComponent implements OnInit {
 
             error: error => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.error.set(
                     resolveCatalogError(
                         error,
@@ -164,6 +202,10 @@ export class CategoryFormComponent implements OnInit {
     }
 
     save(): void {
+
+        if (!this.canManage()) {
+            return;
+        }
 
         if (
             this.saving()
@@ -215,6 +257,10 @@ export class CategoryFormComponent implements OnInit {
 
             next: () => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.form.markAsPristine();
 
                 void this.router.navigate([
@@ -223,6 +269,10 @@ export class CategoryFormComponent implements OnInit {
             },
 
             error: error => {
+
+                if (!this.canManage()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

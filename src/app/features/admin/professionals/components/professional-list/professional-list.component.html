@@ -14,11 +14,20 @@
             </p>
         </div>
 
+        @if (canManage()) {
         <a class="pf-button pf-primary" routerLink="new">
             Novo profissional
         </a>
+        }
 
     </header>
+
+    @if (!canRead()) {
+
+    <div class="pf-error" role="alert">
+        Permissões insuficientes ou indisponíveis.
+    </div>
+    } @else {
 
     @if (error()) {
 
@@ -107,7 +116,9 @@
                         <th scope="col">Contato</th>
                         <th scope="col">Status</th>
                         <th scope="col">Visibilidade</th>
+                        @if (canManage()) {
                         <th scope="col">Ações</th>
+                        }
                     </tr>
                 </thead>
 
@@ -156,6 +167,7 @@
                             }}
                         </td>
 
+                        @if (canManage()) {
                         <td>
 
                             <div class="pf-actions">
@@ -166,11 +178,13 @@
 
                                 </a>
 
+                                @if (canManageSpecialties()) {
                                 <a class="pf-button" [routerLink]="[professional.id, 'services']">
 
                                     Especialidades
 
                                 </a>
+                                }
 
                                 <button type="button" class="pf-button" [disabled]="mutating()"
                                     (click)="requestMutation(professional, 'STATUS')">
@@ -197,6 +211,7 @@
                             </div>
 
                         </td>
+                        }
 
                     </tr>
                     }
@@ -241,6 +256,7 @@
 
     </div>
 
+    @if (canManage()) {
     @if (selectedMutation(); as mutation) {
 
     <section class="pf-panel pf-confirmation">
@@ -274,6 +290,9 @@
         </div>
 
     </section>
+    }
+
+    }
     }
 
 </section>

@@ -2,7 +2,7 @@
 
     <aside id="admin-sidebar" class="sidebar" [class.sidebar--open]="menuOpen()">
 
-        <a class="brand" routerLink="/admin/dashboard" (click)="closeMenu()">
+        <a class="brand" routerLink="/admin" (click)="closeMenu()">
 
             SpaFlow
 
@@ -12,39 +12,71 @@
 
         </a>
 
-        <nav aria-label="Menu administrativo">
+        <nav aria-label="Menu administrativo" [attr.aria-busy]="navigationLoading()">
+
+            @if (navigationLoading()) {
+
+            <p class="navigation-label" role="status">
+                Carregando permissões...
+            </p>
+
+            } @else if (navigationFailed()) {
+
+            <p class="navigation-label" role="alert">
+                Não foi possível consultar as permissões.
+            </p>
+
+            <a class="navigation-link" routerLink="/admin" (click)="closeMenu()">
+
+                Tentar novamente
+
+            </a>
+
+            } @else if (navigationReady() && !hasNavigation()) {
+
+            <p class="navigation-label" role="status">
+                Nenhuma funcionalidade disponível.
+            </p>
+
+            } @else {
+
+            @for (group of navigationGroups(); track group.id) {
 
             <div class="navigation-group">
 
                 <span class="navigation-label">
 
-                    Visão geral
+                    {{ group.label }}
 
                 </span>
 
-                <a class="navigation-link" routerLink="/admin/dashboard" routerLinkActive="navigation-link--active"
-                    ariaCurrentWhenActive="page" (click)="closeMenu()">
+                @for (item of group.items; track item.id) {
 
-                    Dashboard operacional
+                <a class="navigation-link" [routerLink]="item.path" routerLinkActive="navigation-link--active"
+                    [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page" (click)="closeMenu()">
+
+                    {{ item.label }}
 
                 </a>
 
+                }
+
             </div>
+
+            }
+
+            }
 
         </nav>
 
         <footer class="sidebar-footer">
 
             <span class="sidebar-footer-label">
-
                 Ambiente administrativo
-
             </span>
 
             <small>
-
                 Gestão do estabelecimento
-
             </small>
 
         </footer>
@@ -71,9 +103,7 @@
             </button>
 
             <span class="workspace-title">
-
                 Área administrativa
-
             </span>
 
             <app-session-menu style="margin-left: auto" context="TENANT">

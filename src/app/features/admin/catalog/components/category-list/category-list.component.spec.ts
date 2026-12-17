@@ -1,3 +1,16 @@
+import { signal } from '@angular/core';
+
+import { AuthService } from '../../../../../core/auth/services/auth';
+
+import {
+    TenantPermissionService
+} from '../../../../../core/auth/services/tenant-permission.service';
+
+import {
+    TENANT_PERMISSIONS,
+    TenantPermissionCode
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -71,7 +84,45 @@ describe('CategoryListComponent', () => {
         changeStatus: vi.fn()
     };
 
+    const READ = TENANT_PERMISSIONS.SERVICES_READ;
+    const MANAGE = TENANT_PERMISSIONS.SERVICES_MANAGE;
+
+    const initialUser = {
+        userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        context: 'TENANT',
+        role: 'TENANT_OWNER'
+    };
+
+    const currentUser = signal<typeof initialUser | null>(initialUser);
+    const authenticated = signal(true);
+    const busy = signal(false);
+    const generation = signal(1);
+    const permissionReady = signal(true);
+    const granted = signal<readonly TenantPermissionCode[]>([READ, MANAGE]);
+
+    const auth = {
+        user: (_context: string) => currentUser(),
+        isAuthenticated: (_context: string) => authenticated(),
+        busy: (_context: string) => busy(),
+        generation: (_context: string) => generation()
+    };
+
+    const permissions = {
+        ready: () => permissionReady(),
+        hasAllPermissions: (required: readonly TenantPermissionCode[]) =>
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+
+        currentUser.set({ ...initialUser });
+        authenticated.set(true);
+        busy.set(false);
+        generation.set(1);
+        permissionReady.set(true);
+        granted.set([READ, MANAGE]);
+
 
         vi.resetAllMocks();
 
@@ -94,6 +145,8 @@ describe('CategoryListComponent', () => {
             ],
 
             providers: [
+                { provide: AuthService, useValue: auth },
+                { provide: TenantPermissionService, useValue: permissions },
 
                 provideRouter([]),
 
@@ -448,5 +501,117 @@ describe('CategoryListComponent', () => {
 
         expect(categoryService.changeStatus)
             .not.toHaveBeenCalled();
+    });
+
+    it('should preserve read-only access without management controls', () => {
+        granted.set([READ]);
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        expect(component.canRead()).toBe(true);
+        expect(component.canManage()).toBe(false);
+        expect(host.querySelector('table')).not.toBeNull();
+        expect(host.querySelector('a[routerLink="new"]')).toBeNull();
+        expect(host.querySelector('tbody .catalog-actions')).toBeNull();
+        component.requestStatusChange(activeCategory);
+        component.confirmStatusChange();
+        expect(component.selectedCategory()).toBeNull();
+        expect(categoryService.changeStatus).not.toHaveBeenCalled();
+    });
+
+    it('should block all reads without read permission', () => {
+        granted.set([MANAGE]);
+        fixture.detectChanges();
+        component.load();
+        expect(categoryService.list).not.toHaveBeenCalled();
+        const host: HTMLElement = fixture.nativeElement;
+        expect(host.querySelector('table')).toBeNull();
+        expect(host.querySelector('a[routerLink="new"]')).toBeNull();
+        expect(component.canManage()).toBe(false);
+    });
+
+    it('should deny loading before permissions are ready', () => {
+        permissionReady.set(false);
+        fixture.detectChanges();
+        component.load();
+        expect(categoryService.list).not.toHaveBeenCalled();
+    });
+
+    it('should expose management controls when both permissions are granted', () => {
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        expect(host.querySelector('a[routerLink="new"]')).not.toBeNull();
+        expect(host.querySelector('tbody .catalog-actions')).not.toBeNull();
+    });
+
+    it('should recheck permission before confirming a pending action', () => {
+        fixture.detectChanges();
+        component.requestStatusChange(activeCategory);
+        expect(component.selectedCategory()).not.toBeNull();
+        granted.set([READ]);
+        component.confirmStatusChange();
+        expect(categoryService.changeStatus).not.toHaveBeenCalled();
+        expect(component.selectedCategory()).toBeNull();
+    });
+
+    it('should hide confirmation and remove pending action on observed revocation', () => {
+        fixture.detectChanges();
+        component.requestStatusChange(activeCategory);
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        expect(host.querySelector('.catalog-confirmation')).not.toBeNull();
+        granted.set([READ]);
+        fixture.detectChanges();
+        expect(host.querySelector('.catalog-confirmation')).toBeNull();
+        granted.set([READ, MANAGE]);
+        fixture.detectChanges();
+        expect(component.selectedCategory()).toBeNull();
+        component.confirmStatusChange();
+        expect(categoryService.changeStatus).not.toHaveBeenCalled();
+    });
+
+    it('should block confirmation after a tenant session change', () => {
+        fixture.detectChanges();
+        component.requestStatusChange(activeCategory);
+        generation.update(value => value + 1);
+        component.confirmStatusChange();
+        expect(categoryService.changeStatus).not.toHaveBeenCalled();
+        fixture.detectChanges();
+        const host: HTMLElement = fixture.nativeElement;
+        expect(host.querySelector('table')).toBeNull();
+    });
+
+    it('should ignore delayed read responses after a session change', () => {
+        const response = new Subject<readonly ServiceCategory[]>();
+        categoryService.list.mockReturnValue(response);
+        fixture.detectChanges();
+        generation.update(value => value + 1);
+        response.next([activeCategory]);
+        response.complete();
+        expect(component.categories()).toEqual([]);
+        expect(component.loading()).toBe(false);
+    });
+
+    it('should ignore delayed read responses after losing read permission', () => {
+        const response = new Subject<readonly ServiceCategory[]>();
+        categoryService.list.mockReturnValue(response);
+        fixture.detectChanges();
+        granted.set([]);
+        response.next([activeCategory]);
+        response.complete();
+        expect(component.categories()).toEqual([]);
+    });
+
+    it('should ignore delayed management responses after session replacement', () => {
+        const response = new Subject<ServiceCategory>();
+        categoryService.changeStatus.mockReturnValue(response);
+        fixture.detectChanges();
+        component.requestStatusChange(activeCategory);
+        component.confirmStatusChange();
+        generation.update(value => value + 1);
+        response.next(activeCategory);
+        response.complete();
+        expect(component.success()).toBeNull();
+        expect(component.mutating()).toBe(false);
+        expect(categoryService.list).toHaveBeenCalledTimes(1);
     });
 });

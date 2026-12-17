@@ -1,3 +1,6 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
@@ -80,11 +83,23 @@ import {
 @Component({
     selector: 'app-available-slots',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './available-slots.component.html',
     styleUrl: './available-slots.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AvailableSlotsComponent implements OnInit {
+
+    private readonly authorization = inject(TenantActionAuthorizationService);
+    private readonly accessRevoked = signal(false);
+    
+    readonly canAccess = computed(() =>
+        !this.accessRevoked() && this.authorization.canExecute([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        ])
+    );
+
 
     private readonly auth = inject(AuthService);
 
@@ -737,6 +752,11 @@ export class AvailableSlotsComponent implements OnInit {
                 this.auth,
                 this.session
             );
+
+            if (!this.canAccess()) {
+                this.accessRevoked.set(true);
+                throw new Error('Permissoes indisponiveis.');
+            }
 
             return true;
 

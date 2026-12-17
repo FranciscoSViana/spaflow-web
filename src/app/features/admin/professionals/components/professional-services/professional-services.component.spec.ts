@@ -1,3 +1,11 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../../../../../core/auth/services/auth';
+import { TenantPermissionService } from '../../../../../core/auth/services/tenant-permission.service';
+import {
+    TENANT_PERMISSIONS,
+    TenantPermissionCode
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     CommonModule
 } from '@angular/common';
@@ -145,7 +153,58 @@ describe('ProfessionalServicesComponent', () => {
         list: vi.fn()
     };
 
+    const READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+    const MANAGE = TENANT_PERMISSIONS.PROFESSIONALS_MANAGE;
+    const CATALOG_READ = TENANT_PERMISSIONS.SERVICES_READ;
+
+    const initialUser = {
+        userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        context: 'TENANT',
+        role: 'TENANT_OWNER'
+    };
+
+    const currentUser =
+        signal<typeof initialUser | null>(initialUser);
+
+    const authenticated = signal(true);
+    const authBusy = signal(false);
+    const generation = signal(1);
+    const permissionReady = signal(true);
+
+    const granted =
+        signal<readonly TenantPermissionCode[]>([
+            READ,
+            MANAGE,
+            CATALOG_READ
+        ]);
+
+    const auth = {
+        user: (_context: string) => currentUser(),
+        isAuthenticated: (_context: string) => authenticated(),
+        busy: (_context: string) => authBusy(),
+        generation: (_context: string) => generation()
+    };
+
+    const permissions = {
+        ready: () => permissionReady(),
+        hasAllPermissions: (
+            required: readonly TenantPermissionCode[]
+        ) =>
+            required.every(permission =>
+                granted().includes(permission)
+            )
+    };
+
     beforeEach(async () => {
+
+        currentUser.set({ ...initialUser });
+        authenticated.set(true);
+        authBusy.set(false);
+        generation.set(1);
+        permissionReady.set(true);
+        granted.set([READ, MANAGE, CATALOG_READ]);
+
 
         vi.resetAllMocks();
 
@@ -194,6 +253,8 @@ describe('ProfessionalServicesComponent', () => {
             ],
 
             providers: [
+                { provide: AuthService, useValue: auth },
+                { provide: TenantPermissionService, useValue: permissions },
 
                 provideRouter([]),
 
@@ -503,4 +564,126 @@ describe('ProfessionalServicesComponent', () => {
         expect(component.catalogError())
             .not.toBe('');
     });
+
+
+    it('blocks specialties without professionals read', () => {
+        granted.set([MANAGE, CATALOG_READ]);
+        initialize();
+
+        expect(api.get).not.toHaveBeenCalled();
+        expect(api.listServices).not.toHaveBeenCalled();
+        expect(catalog.list).not.toHaveBeenCalled();
+    });
+
+    it('blocks specialties without professionals manage', () => {
+        granted.set([READ, CATALOG_READ]);
+        initialize();
+
+        expect(api.get).not.toHaveBeenCalled();
+        expect(api.listServices).not.toHaveBeenCalled();
+        expect(catalog.list).not.toHaveBeenCalled();
+    });
+
+    it('blocks specialties without catalog read', () => {
+        granted.set([READ, MANAGE]);
+        initialize();
+
+        component.loadCatalog(0);
+
+        expect(api.get).not.toHaveBeenCalled();
+        expect(catalog.list).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('blocks direct assignment after catalog read is revoked', () => {
+        initialize();
+
+        component.form.controls.serviceId.setValue(serviceId);
+        granted.set([READ, MANAGE]);
+        component.assign();
+
+        expect(api.assignService).not.toHaveBeenCalled();
+    });
+
+    it('blocks direct assignment after management revocation', () => {
+        initialize();
+
+        component.form.controls.serviceId.setValue(serviceId);
+        granted.set([READ, CATALOG_READ]);
+        component.assign();
+
+        expect(api.assignService).not.toHaveBeenCalled();
+    });
+
+    it('rechecks catalog permission before confirming removal', () => {
+        api.listServices.mockReturnValue(of([association]));
+
+        initialize();
+
+        component.requestRemoval(association);
+        granted.set([READ, MANAGE]);
+        component.confirmRemoval();
+
+        expect(api.removeService).not.toHaveBeenCalled();
+        expect(component.selectedRemoval()).toBeNull();
+    });
+
+    it('blocks direct catalog pagination after session replacement', () => {
+        initialize();
+
+        generation.update(value => value + 1);
+        component.loadCatalog(1);
+
+        expect(catalog.list).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores delayed association load from a replaced session', () => {
+        const pending =
+            new Subject<readonly ProfessionalServiceAssociation[]>();
+
+        api.listServices.mockReturnValue(pending);
+
+        initialize();
+
+        generation.update(value => value + 1);
+
+        pending.next([association]);
+        pending.complete();
+
+        expect(component.associations()).toEqual([]);
+        expect(component.ready()).toBe(false);
+        expect(catalog.list).not.toHaveBeenCalled();
+    });
+
+    it('ignores delayed assignment response from a replaced session', () => {
+        const pending = new Subject<ProfessionalServiceAssociation>();
+        api.assignService.mockReturnValue(pending);
+
+        initialize();
+
+        component.form.controls.serviceId.setValue(serviceId);
+        component.assign();
+
+        generation.update(value => value + 1);
+
+        pending.next(association);
+        pending.complete();
+
+        expect(component.associations()).toEqual([]);
+        expect(component.success()).toBe('');
+        expect(component.saving()).toBe(false);
+    });
+
+    it('hides previously loaded professional data when authorization is lost', () => {
+        initialize();
+
+        granted.set([READ, MANAGE]);
+        fixture.detectChanges();
+
+        const host: HTMLElement = fixture.nativeElement;
+
+        expect(host.textContent).not.toContain(professional.fullName);
+        expect(host.querySelector('form')).toBeNull();
+    });
+
 });

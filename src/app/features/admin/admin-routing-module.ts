@@ -5,31 +5,60 @@ import {
   Routes
 } from '@angular/router';
 
-import { Dashboard } from './dashboard/dashboard';
+import {
+  Dashboard
+} from './dashboard/dashboard';
 
-const routes: Routes = [
+import {
+  adminEntryGuard
+} from '../../core/auth/guards/admin-entry.guard';
+
+import {
+  tenantPermissionGuard
+} from '../../core/auth/guards/tenant-permission.guard';
+
+import {
+  TENANT_PERMISSIONS
+} from '../../core/auth/constants/tenant-permissions.constants';
+
+import {
+  tenantPermissionData
+} from '../../core/auth/policies/tenant-route-permission.policy';
+
+export const ADMIN_ROUTES: Routes = [
+
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'dashboard'
+    canActivate: [adminEntryGuard],
+    children: []
   },
+
   {
     path: 'dashboard',
     component: Dashboard,
+    canActivate: [tenantPermissionGuard],
+    data: tenantPermissionData(
+      'ALL',
+      TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ
+    ),
     title: 'Dashboard | SpaFlow'
   },
+
   {
     path: 'catalog',
     loadChildren: () =>
       import('./catalog/catalog.module')
         .then(module => module.CatalogModule)
   },
+
   {
     path: 'professionals',
     loadChildren: () =>
       import('./professionals/professionals.module')
         .then(module => module.ProfessionalsModule)
   },
+
   {
     path: 'availability',
     loadChildren: () =>
@@ -39,8 +68,9 @@ const routes: Routes = [
 ];
 
 @NgModule({
+
   imports: [
-    RouterModule.forChild(routes)
+    RouterModule.forChild(ADMIN_ROUTES)
   ],
 
   exports: [

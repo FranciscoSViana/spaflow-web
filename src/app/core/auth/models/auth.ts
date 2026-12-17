@@ -135,7 +135,7 @@ export const AUTH_CONTEXT_ROUTES: Readonly<
     },
     TENANT: {
         login: '/admin/login',
-        home: '/admin/dashboard',
+        home: '/admin',
         endpoint: '/auth'
     },
     CUSTOMER: {

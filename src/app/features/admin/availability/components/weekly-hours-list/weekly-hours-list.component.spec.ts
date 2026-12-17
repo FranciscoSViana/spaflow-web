@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     CommonModule
 } from '@angular/common';
@@ -132,7 +136,33 @@ describe('WeeklyHoursListComponent', () => {
         list: vi.fn()
     };
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         vi.resetAllMocks();
 
@@ -175,6 +205,13 @@ describe('WeeklyHoursListComponent', () => {
 
             ]
 
+        }).overrideComponent(WeeklyHoursListComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         fixture = TestBed.createComponent(
@@ -510,5 +547,79 @@ describe('WeeklyHoursListComponent', () => {
 
         expect(element.textContent)
             .toContain('Nenhum horário semanal encontrado.');
+    });
+
+
+    it('should hide mutations and reject deletion for read-only users', () => {
+        granted.set(AUTH_READ_ONLY);
+        fixture.detectChanges();
+
+        expect(component.canAccess()).toBe(true);
+        expect(component.canManage()).toBe(false);
+
+        component.requestDeletion(hours);
+        component.confirmDeletion();
+
+        expect(component.selectedDeletion()).toBeNull();
+        expect(service.delete).not.toHaveBeenCalled();
+
+        const element = fixture.nativeElement as HTMLElement;
+
+        expect(element.querySelector('a[href*="/weekly-hours/new"]')).toBeNull();
+        expect(element.querySelector('button.wh-danger')).toBeNull();
+    });
+
+    it('should cancel pending confirmation after management revocation', () => {
+        component.requestDeletion(hours);
+
+        expect(component.selectedDeletion()).not.toBeNull();
+
+        granted.set(AUTH_READ_ONLY);
+        component.confirmDeletion();
+
+        expect(component.selectedDeletion()).toBeNull();
+        expect(service.delete).not.toHaveBeenCalled();
+    });
+
+    it('should block direct reads after availability permission revocation', () => {
+        service.list.mockClear();
+        professionalService.list.mockClear();
+
+        granted.set([AUTH_PROFESSIONALS_READ]);
+
+        component.load();
+        component.loadProfessionals(0);
+
+        expect(service.list).not.toHaveBeenCalled();
+        expect(professionalService.list).not.toHaveBeenCalled();
+        expect(component.hours()).toEqual([]);
+    });
+
+    it('should discard delayed results after observed access revocation', () => {
+        const pending = new Subject<readonly WeeklyHours[]>();
+
+        service.list.mockReturnValue(pending);
+        component.load();
+
+        granted.set([]);
+        fixture.detectChanges();
+
+        granted.set(AUTH_ALL);
+
+        pending.next([hours]);
+        pending.complete();
+
+        expect(component.canAccess()).toBe(false);
+        expect(component.hours()).toEqual([]);
+    });
+
+    it('should deny new requests while permissions are unavailable', () => {
+        permissionReady.set(false);
+        service.list.mockClear();
+
+        component.load();
+
+        expect(service.list).not.toHaveBeenCalled();
+        expect(component.canAccess()).toBe(false);
     });
 });

@@ -1,3 +1,7 @@
+import { signal as authorizationSignal } from '@angular/core';
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS, TenantPermissionCode } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ComponentFixture,
     TestBed
@@ -163,7 +167,33 @@ describe('WeeklyHoursFormComponent', () => {
 
     let navigate: ReturnType<typeof vi.spyOn>;
 
+    const AUTH_READ = TENANT_PERMISSIONS.AVAILABILITY_READ;
+    const AUTH_MANAGE = TENANT_PERMISSIONS.AVAILABILITY_MANAGE;
+    const AUTH_PROFESSIONALS_READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+
+    const AUTH_ALL: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_MANAGE,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const AUTH_READ_ONLY: readonly TenantPermissionCode[] = [
+        AUTH_READ,
+        AUTH_PROFESSIONALS_READ
+    ];
+
+    const granted = authorizationSignal<readonly TenantPermissionCode[]>(AUTH_ALL);
+    const permissionReady = authorizationSignal(true);
+
+    const actionAuthorization = {
+        canExecute: (required: readonly TenantPermissionCode[]): boolean =>
+            permissionReady() &&
+            required.every(permission => granted().includes(permission))
+    };
+
     beforeEach(async () => {
+        granted.set(AUTH_ALL);
+        permissionReady.set(true);
 
         vi.resetAllMocks();
 
@@ -245,6 +275,13 @@ describe('WeeklyHoursFormComponent', () => {
 
             ]
 
+        }).overrideComponent(WeeklyHoursFormComponent, {
+            set: {
+                providers: [{
+                    provide: TenantActionAuthorizationService,
+                    useValue: actionAuthorization
+                }]
+            }
         }).compileComponents();
 
         navigate = vi.spyOn(
@@ -781,5 +818,59 @@ describe('WeeklyHoursFormComponent', () => {
         expect(
             element.querySelector('h1')?.textContent
         ).toContain('Editar horário semanal');
+    });
+
+
+    it('should deny creation form without management permission', () => {
+        granted.set(AUTH_READ_ONLY);
+        initialize();
+
+        component.save();
+
+        expect(component.ready()).toBe(false);
+        expect(component.form.disabled).toBe(true);
+        expect(professionalService.list).not.toHaveBeenCalled();
+        expect(service.create).not.toHaveBeenCalled();
+    });
+
+    it('should deny edit load without professionals permission', () => {
+        granted.set([AUTH_READ, AUTH_MANAGE]);
+        routeParams = { id: hoursId };
+
+        initialize();
+
+        expect(service.get).not.toHaveBeenCalled();
+        expect(component.form.disabled).toBe(true);
+    });
+
+    it('should reject direct save after management revocation', () => {
+        initialize();
+        granted.set(AUTH_READ_ONLY);
+
+        component.save();
+        fixture.detectChanges();
+
+        expect(service.create).not.toHaveBeenCalled();
+        expect(component.ready()).toBe(false);
+        expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
+
+    it('should discard delayed save after permission revocation', () => {
+        const pending = new Subject<WeeklyHours>();
+
+        service.create.mockReturnValue(pending);
+
+        initialize();
+        component.save();
+
+        expect(service.create).toHaveBeenCalledOnce();
+
+        permissionReady.set(false);
+
+        pending.next(hours);
+        pending.complete();
+
+        expect(navigate).not.toHaveBeenCalled();
+        expect(component.form.disabled).toBe(true);
     });
 });

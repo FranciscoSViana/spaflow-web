@@ -1,3 +1,6 @@
+import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     ChangeDetectionStrategy,
     Component,
@@ -50,11 +53,30 @@ import {
 @Component({
     selector: 'app-professional-form',
     standalone: false,
+    providers: [TenantActionAuthorizationService],
     templateUrl: './professional-form.component.html',
     styleUrl: './professional-form.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfessionalFormComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(() =>
+        this.authorization.canRead(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ
+        )
+    );
+
+    readonly canManage = computed(() =>
+        this.authorization.canManage(
+            TENANT_PERMISSIONS.PROFESSIONALS_READ,
+            TENANT_PERMISSIONS.PROFESSIONALS_MANAGE
+        )
+    );
+
+
 
     private readonly formBuilder =
         inject(FormBuilder);
@@ -114,7 +136,7 @@ export class ProfessionalFormComponent implements OnInit {
 
         if (id === null) {
 
-            this.ready.set(true);
+            this.ready.set(this.canManage());
 
             return;
         }
@@ -134,6 +156,10 @@ export class ProfessionalFormComponent implements OnInit {
     }
 
     load(): void {
+
+        if (!this.canManage()) {
+            return;
+        }
 
         const id = this.professionalId();
 
@@ -157,6 +183,10 @@ export class ProfessionalFormComponent implements OnInit {
 
             next: professional => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.form.reset({
 
                     fullName: professional.fullName,
@@ -173,6 +203,10 @@ export class ProfessionalFormComponent implements OnInit {
 
             error: error => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 this.error.set(
                     resolveCatalogError(
                         error,
@@ -184,6 +218,10 @@ export class ProfessionalFormComponent implements OnInit {
     }
 
     save(): void {
+
+        if (!this.canManage()) {
+            return;
+        }
 
         if (
             !this.ready()
@@ -242,12 +280,20 @@ export class ProfessionalFormComponent implements OnInit {
 
             next: () => {
 
+                if (!this.canManage()) {
+                    return;
+                }
+
                 void this.router.navigate([
                     '/admin/professionals'
                 ]);
             },
 
             error: error => {
+
+                if (!this.canManage()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(

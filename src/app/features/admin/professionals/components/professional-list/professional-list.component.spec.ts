@@ -1,3 +1,11 @@
+import { signal } from '@angular/core';
+import { AuthService } from '../../../../../core/auth/services/auth';
+import { TenantPermissionService } from '../../../../../core/auth/services/tenant-permission.service';
+import {
+    TENANT_PERMISSIONS,
+    TenantPermissionCode
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 import {
     CommonModule
 } from '@angular/common';
@@ -100,7 +108,58 @@ describe('ProfessionalListComponent', () => {
         changeVisibility: vi.fn()
     };
 
+    const READ = TENANT_PERMISSIONS.PROFESSIONALS_READ;
+    const MANAGE = TENANT_PERMISSIONS.PROFESSIONALS_MANAGE;
+    const CATALOG_READ = TENANT_PERMISSIONS.SERVICES_READ;
+
+    const initialUser = {
+        userId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+        tenantId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        context: 'TENANT',
+        role: 'TENANT_OWNER'
+    };
+
+    const currentUser =
+        signal<typeof initialUser | null>(initialUser);
+
+    const authenticated = signal(true);
+    const authBusy = signal(false);
+    const generation = signal(1);
+    const permissionReady = signal(true);
+
+    const granted =
+        signal<readonly TenantPermissionCode[]>([
+            READ,
+            MANAGE,
+            CATALOG_READ
+        ]);
+
+    const auth = {
+        user: (_context: string) => currentUser(),
+        isAuthenticated: (_context: string) => authenticated(),
+        busy: (_context: string) => authBusy(),
+        generation: (_context: string) => generation()
+    };
+
+    const permissions = {
+        ready: () => permissionReady(),
+        hasAllPermissions: (
+            required: readonly TenantPermissionCode[]
+        ) =>
+            required.every(permission =>
+                granted().includes(permission)
+            )
+    };
+
     beforeEach(async () => {
+
+        currentUser.set({ ...initialUser });
+        authenticated.set(true);
+        authBusy.set(false);
+        generation.set(1);
+        permissionReady.set(true);
+        granted.set([READ, MANAGE, CATALOG_READ]);
+
 
         vi.resetAllMocks();
 
@@ -118,6 +177,8 @@ describe('ProfessionalListComponent', () => {
             ],
 
             providers: [
+                { provide: AuthService, useValue: auth },
+                { provide: TenantPermissionService, useValue: permissions },
 
                 provideRouter([]),
 
@@ -373,4 +434,102 @@ describe('ProfessionalListComponent', () => {
         expect(component.mutating())
             .toBe(false);
     });
+
+
+    it('renders read-only data without management actions', () => {
+        granted.set([READ]);
+        initialize();
+
+        const host: HTMLElement = fixture.nativeElement;
+
+        expect(host.textContent).toContain('Ana Oliveira');
+        expect(host.querySelector('tbody .pf-actions')).toBeNull();
+        expect(host.querySelector('a[routerLink="new"]')).toBeNull();
+
+        component.requestMutation(professional, 'STATUS');
+        component.confirmMutation();
+
+        expect(api.changeStatus).not.toHaveBeenCalled();
+    });
+
+    it('blocks list without read permission', () => {
+        granted.set([MANAGE, CATALOG_READ]);
+        initialize();
+        component.load();
+
+        expect(api.list).not.toHaveBeenCalled();
+        expect(fixture.nativeElement.querySelector('table')).toBeNull();
+    });
+
+    it('blocks list when permissions are unavailable', () => {
+        permissionReady.set(false);
+        initialize();
+
+        expect(api.list).not.toHaveBeenCalled();
+    });
+
+    it('hides specialties when catalog read is missing', () => {
+        granted.set([READ, MANAGE]);
+        initialize();
+
+        expect(component.canManage()).toBe(true);
+        expect(component.canManageSpecialties()).toBe(false);
+        expect(fixture.nativeElement.textContent)
+            .not.toContain('Especialidades');
+    });
+
+    it('rechecks management permission before status confirmation', () => {
+        initialize();
+
+        component.requestMutation(professional, 'STATUS');
+        granted.set([READ]);
+        component.confirmMutation();
+
+        expect(api.changeStatus).not.toHaveBeenCalled();
+        expect(component.selectedMutation()).toBeNull();
+    });
+
+    it('rechecks management permission before visibility confirmation', () => {
+        initialize();
+
+        component.requestMutation(professional, 'VISIBILITY');
+        granted.set([READ]);
+        component.confirmMutation();
+
+        expect(api.changeVisibility).not.toHaveBeenCalled();
+    });
+
+    it('ignores late list responses from a replaced session', () => {
+        const pending = new Subject<ProfessionalPage>();
+        api.list.mockReturnValue(pending);
+
+        initialize();
+
+        generation.update(value => value + 1);
+        pending.next(page);
+        pending.complete();
+
+        expect(component.result()).toBeNull();
+        expect(component.loading()).toBe(false);
+    });
+
+    it('discards pending confirmation after observed permission loss', () => {
+        initialize();
+
+        component.requestMutation(professional, 'STATUS');
+        fixture.detectChanges();
+
+        granted.set([READ]);
+        fixture.detectChanges();
+
+        granted.set([READ, MANAGE, CATALOG_READ]);
+        fixture.detectChanges();
+
+        expect(component.selectedMutation()).toBeNull();
+
+        component.confirmMutation();
+
+        expect(api.changeStatus).not.toHaveBeenCalled();
+    });
+
 });

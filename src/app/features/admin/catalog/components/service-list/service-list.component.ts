@@ -4,6 +4,7 @@ import {
     DestroyRef,
     OnInit,
     computed,
+    effect,
     inject,
     signal
 } from '@angular/core';
@@ -53,6 +54,14 @@ import {
     resolveCatalogError
 } from '../../utils/catalog-error.util';
 
+import {
+    TenantActionAuthorizationService
+} from '../../../../../core/auth/services/tenant-action-authorization.service';
+
+import {
+    TENANT_PERMISSIONS
+} from '../../../../../core/auth/constants/tenant-permissions.constants';
+
 interface ServiceMutation {
 
     readonly service: SpaService;
@@ -65,6 +74,7 @@ interface ServiceMutation {
     selector: 'app-service-list',
 
     standalone: false,
+    providers: [TenantActionAuthorizationService],
 
     templateUrl: './service-list.component.html',
 
@@ -73,6 +83,23 @@ interface ServiceMutation {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ServiceListComponent implements OnInit {
+
+    private readonly authorization =
+        inject(TenantActionAuthorizationService);
+
+    readonly canRead = computed(
+        () => this.authorization.canRead(
+            TENANT_PERMISSIONS.SERVICES_READ
+        )
+    );
+
+    readonly canManage = computed(
+        () => this.authorization.canManage(
+            TENANT_PERMISSIONS.SERVICES_READ,
+            TENANT_PERMISSIONS.SERVICES_MANAGE
+        )
+    );
+
 
     private readonly serviceApi =
         inject(SpaServiceService);
@@ -139,11 +166,24 @@ export class ServiceListComponent implements OnInit {
         () => this.result()?.totalPages ?? 0
     );
 
+    constructor() {
+        // Discard an unconfirmed action when permission is no longer available.
+        effect(() => {
+            if (!this.canManage()) {
+                this.selectedMutation.set(null);
+            }
+        });
+    }
+
     ngOnInit(): void {
 
         this.queries.pipe(
 
             switchMap(query => {
+
+                if (!this.canRead()) {
+                    return EMPTY;
+                }
 
                 this.loading.set(true);
                 this.error.set(null);
@@ -152,6 +192,10 @@ export class ServiceListComponent implements OnInit {
                 return this.serviceApi.list(query).pipe(
 
                     catchError(error => {
+
+                        if (!this.canRead()) {
+                            return EMPTY;
+                        }
 
                         this.error.set(
                             resolveCatalogError(
@@ -171,6 +215,10 @@ export class ServiceListComponent implements OnInit {
 
         ).subscribe(result => {
 
+            if (!this.canRead()) {
+                return;
+            }
+
             this.result.set(result);
             this.page.set(result.number);
         });
@@ -182,6 +230,10 @@ export class ServiceListComponent implements OnInit {
 
     private loadCategories(): void {
 
+        if (!this.canRead()) {
+            return;
+        }
+
         this.categoryError.set(null);
 
         this.categoryApi.list().pipe(
@@ -192,11 +244,17 @@ export class ServiceListComponent implements OnInit {
 
             next: categories => {
 
+                if (!this.canRead()) {
+                    return;
+                }
+
                 this.categories.set(categories);
             },
 
             error: error => {
-
+                if (!this.canRead()) {
+                    return;
+                }
                 this.categoryError.set(
                     resolveCatalogError(
                         error,
@@ -208,6 +266,10 @@ export class ServiceListComponent implements OnInit {
     }
 
     load(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         if (this.mutating()) {
             return;
@@ -237,11 +299,19 @@ export class ServiceListComponent implements OnInit {
 
     applyFilters(): void {
 
+        if (!this.canRead()) {
+            return;
+        }
+
         this.page.set(0);
         this.load();
     }
 
     clearFilters(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         this.search.set('');
         this.categoryId.set('');
@@ -260,6 +330,10 @@ export class ServiceListComponent implements OnInit {
 
     previousPage(): void {
 
+        if (!this.canRead()) {
+            return;
+        }
+
         if (this.page() > 0 && !this.loading()) {
 
             this.page.update(value => value - 1);
@@ -269,6 +343,10 @@ export class ServiceListComponent implements OnInit {
     }
 
     nextPage(): void {
+
+        if (!this.canRead()) {
+            return;
+        }
 
         if (
             this.page() + 1 < this.totalPages()
@@ -292,7 +370,7 @@ export class ServiceListComponent implements OnInit {
         type: ServiceMutation['type']
     ): void {
 
-        if (this.loading() || this.mutating()) {
+        if (!this.canManage() || this.loading() || this.mutating()) {
             return;
         }
 
@@ -314,9 +392,14 @@ export class ServiceListComponent implements OnInit {
 
     confirmMutation(): void {
 
+        if (!this.canManage()) {
+            this.selectedMutation.set(null);
+            return;
+        }
+
         const mutation = this.selectedMutation();
 
-        if (!mutation || this.mutating()) {
+        if (!mutation || this.loading() || this.mutating()) {
             return;
         }
 
@@ -359,6 +442,9 @@ export class ServiceListComponent implements OnInit {
             next: () => {
 
                 this.selectedMutation.set(null);
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.success.set(
                     'Serviço atualizado com sucesso.'
@@ -374,6 +460,9 @@ export class ServiceListComponent implements OnInit {
             error: error => {
 
                 this.selectedMutation.set(null);
+                if (!this.canRead()) {
+                    return;
+                }
 
                 this.error.set(
                     resolveCatalogError(
