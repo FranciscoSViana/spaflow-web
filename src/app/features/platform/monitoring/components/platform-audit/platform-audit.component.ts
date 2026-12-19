@@ -1,3 +1,4 @@
+import { recordIdentityLabel } from '../../../../../shared/utils/record-identity.util';
 import {
     Component,
     DestroyRef,
@@ -59,6 +60,8 @@ import {
     styleUrl: './platform-audit.component.scss'
 })
 export class PlatformAuditComponent {
+    readonly identityLabel = recordIdentityLabel;
+
 
     private readonly monitoring =
         inject(PlatformMonitoringService);

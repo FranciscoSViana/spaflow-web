@@ -1,3 +1,4 @@
+import { freezeRecordIdentity } from '../../../shared/utils/record-identity.util';
 import {
     Injectable,
     inject
@@ -373,6 +374,10 @@ export class SupportGrantService {
         return Object.freeze({
 
             id: grant.id,
+            ...(grant.recordNumber !== undefined ? { recordNumber: grant.recordNumber } : {}),
+            ...(grant.userIdentity !== undefined ? { userIdentity: freezeRecordIdentity(grant.userIdentity) } : {}),
+            ...(grant.tenantIdentity !== undefined ? { tenantIdentity: freezeRecordIdentity(grant.tenantIdentity) } : {}),
+            ...(grant.grantedByIdentity !== undefined ? { grantedByIdentity: freezeRecordIdentity(grant.grantedByIdentity) } : {}),
 
             userId: grant.userId,
 

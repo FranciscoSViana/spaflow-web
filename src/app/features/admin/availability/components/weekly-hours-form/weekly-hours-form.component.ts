@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../../shared/utils/business-record-number.util';
+
 import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
 import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
 
@@ -97,6 +99,8 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WeeklyHoursFormComponent implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
     private readonly authorization = inject(TenantActionAuthorizationService);
     private readonly accessRevoked = signal(false);

@@ -249,9 +249,30 @@ describe('AdminLayout', () => {
         '.navigation-group'
       );
 
-    expect(elements).toHaveLength(4);
+    expect(elements).toHaveLength(6);
 
-    expect(navigationLinks()).toHaveLength(8);
+    expect(navigationLinks()).toHaveLength(11);
+  });
+
+  it('should render the bookings navigation link when authorized', () => {
+
+    const agenda = ADMIN_NAVIGATION_GROUPS.find(
+      group => group.id === 'availability'
+    );
+
+    if (!agenda) {
+      throw new Error('Missing agenda navigation group.');
+    }
+
+    groups.set([{
+      ...agenda,
+      items: agenda.items.filter(item => item.id === 'bookings')
+    }]);
+
+    render();
+
+    expect(navigationPaths()).toEqual(['/admin/bookings']);
+    expect(navigationText()).toContain('Agendamentos');
   });
 
   it('should render only authorized catalog links', () => {
@@ -297,7 +318,7 @@ describe('AdminLayout', () => {
 
     render();
 
-    expect(navigationLinks()).toHaveLength(8);
+    expect(navigationLinks()).toHaveLength(11);
 
     groups.set([]);
 

@@ -32,14 +32,14 @@
                 de permissões.
             </p>
 
-            @if (tenantId(); as currentTenantId) {
+            @if (tenantId()) {
 
             <small class="access-tenant-identifier">
 
                 Estabelecimento:
 
                 <span class="access-code">
-                    {{ currentTenantId }}
+                    Da sessão atual
                 </span>
 
             </small>
@@ -230,7 +230,7 @@
 
                             <strong>
 
-                                {{ user.fullName }}
+                                {{ userRecordLabel(user.recordNumber, user.fullName) }}
 
                             </strong>
 
@@ -411,7 +411,7 @@
 
                 <h2 id="tenant-user-detail-heading">
 
-                    {{ user.fullName }}
+                    {{ userRecordLabel(user.recordNumber, user.fullName) }}
 
                 </h2>
 

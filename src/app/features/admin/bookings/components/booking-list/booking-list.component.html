@@ -1,0 +1,364 @@
+<section class="booking-page">
+
+    <header class="page-header">
+        <div>
+            <h1>Agendamentos</h1>
+            <p>Consulte os atendimentos do estabelecimento.</p>
+        </div>
+
+        @if (canCreate()) {
+            <a
+                class="button button-primary"
+                data-testid="booking-create-link"
+                routerLink="/admin/bookings/new">
+                Novo agendamento
+            </a>
+        }
+
+        @if (canRead() && timezone()) {
+            <button
+                type="button"
+                class="button button-secondary"
+                [disabled]="loading()"
+                (click)="search()">
+                Atualizar
+            </button>
+        }
+    </header>
+
+    @if (!canRead()) {
+
+        <div class="notice" role="status">
+            A consulta está indisponível para a sessão atual.
+        </div>
+
+    } @else {
+
+        @if (contextError(); as message) {
+
+            <div class="notice notice-error" role="alert">
+
+                <p>{{ message }}</p>
+
+                <button
+                    type="button"
+                    class="button button-secondary"
+                    (click)="reloadContext()">
+                    Tentar novamente
+                </button>
+
+            </div>
+
+        } @else if (timezone(); as zone) {
+
+            <div class="timezone">
+
+                Fuso horário: <strong>{{ zone }}</strong>
+
+                @if (!canReadTimezone()) {
+                    <span>
+                        — Horários exibidos em UTC, pois o contexto
+                        temporal do estabelecimento não está disponível
+                        para este perfil.
+                    </span>
+                }
+
+            </div>
+
+            <form
+                class="filters"
+                [formGroup]="filters"
+                (ngSubmit)="search()">
+
+                <div class="field">
+                    <label for="booking-from">
+                        Data inicial
+                    </label>
+                    <input
+                        id="booking-from"
+                        type="date"
+                        formControlName="fromDate">
+                </div>
+
+                <div class="field">
+                    <label for="booking-to">
+                        Data final
+                    </label>
+                    <input
+                        id="booking-to"
+                        type="date"
+                        formControlName="toDate">
+                </div>
+
+                <div class="field">
+                    <label for="booking-status">
+                        Status
+                    </label>
+
+                    <select
+                        id="booking-status"
+                        formControlName="status">
+
+                        <option value="">Todos</option>
+
+                        @for (status of statuses; track status) {
+
+                            <option [value]="status">
+                                {{ statusLabels[status] }}
+                            </option>
+                        }
+
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="booking-customer">
+                        Nº de registro do cliente
+                    </label>
+
+                    <input
+                        id="booking-customer"
+                        type="text"
+                        maxlength="19"
+                        inputmode="numeric"
+                        placeholder="Ex.: 000001"
+                        [attr.disabled]="canReadCustomers() ? null : true"
+                        formControlName="customerRecordNumber">
+                </div>
+
+                <div class="field">
+                    <label for="booking-professional">
+                        Nº de registro do profissional
+                    </label>
+
+                    <input
+                        id="booking-professional"
+                        type="text"
+                        maxlength="19"
+                        inputmode="numeric"
+                        placeholder="Ex.: 000001"
+                        [attr.disabled]="canReadProfessionals() ? null : true"
+                        formControlName="professionalRecordNumber">
+                </div>
+
+                <div class="filter-actions">
+                    <button
+                        type="submit"
+                        class="button button-primary"
+                        [disabled]="loading()">
+                        Consultar
+                    </button>
+
+                    <button
+                        type="button"
+                        class="button button-secondary"
+                        [disabled]="loading()"
+                        (click)="resetFilters()">
+                        Limpar
+                    </button>
+                </div>
+
+                <small>
+                    Período de até 31 dias, incluindo a data final.
+                </small>
+
+            </form>
+
+            @if (error(); as message) {
+
+                <div class="notice notice-error" role="alert">
+                    {{ message }}
+                </div>
+            }
+
+            @if (loading()) {
+
+                <div class="notice" role="status">
+                    Carregando agendamentos...
+                </div>
+
+            } @else if (loaded()) {
+
+                <section
+                    class="summary"
+                    aria-label="Resumo dos resultados">
+
+                    <article>
+                        <span>Total encontrado</span>
+                        <strong>{{ summary().total }}</strong>
+                    </article>
+
+                    <article>
+                        <span>Pendentes</span>
+                        <strong>{{ summary().pending }}</strong>
+                    </article>
+
+                    <article>
+                        <span>Confirmados</span>
+                        <strong>{{ summary().confirmed }}</strong>
+                    </article>
+
+                    <article>
+                        <span>Concluídos</span>
+                        <strong>{{ summary().completed }}</strong>
+                    </article>
+
+                </section>
+
+                @if (bookings().length === 0) {
+
+                    <div class="notice" role="status">
+
+                        Nenhum agendamento encontrado para os filtros
+                        selecionados.
+
+                    </div>
+
+                } @else {
+
+                    <div class="table-container">
+
+                        <table aria-label="Lista de agendamentos">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">Horário</th>
+                                    <th scope="col">Serviço</th>
+                                    <th scope="col">Cliente</th>
+                                    <th scope="col">Profissional</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Valor</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @for (
+                                    booking of visibleBookings();
+                                    track booking.id
+                                ) {
+
+                                    <tr>
+
+                                        <td>
+                                            <strong>
+                                                {{ formatDate(booking.start) }}
+                                            </strong>
+
+                                            <small>
+                                                Até {{ formatDate(booking.end) }}
+                                            </small>
+                                        </td>
+
+                                        <td>
+                                            <strong>
+                                                <a class="party-link" [routerLink]="['/admin', 'bookings', booking.id]">{{ booking.serviceNameSnapshot }}</a>
+                                            </strong>
+
+                                            <small>
+                                                {{ booking.durationMinutesSnapshot }}
+                                                min
+                                            </small>
+
+                                            <small class="identifier">
+                                                Registro {{ formatRecordNumber(booking.recordNumber) }}
+                                            </small>
+                                        </td>
+
+                                        <td>
+                                            <button
+                                                type="button"
+                                                class="party-link"
+                                                [disabled]="!canReadCustomers() || !booking.customerRecordNumber"
+                                                (click)="filterBy(
+                                                    'customer',
+                                                    booking.customerId
+                                                )">
+                                                {{
+                                                    partyLabel(
+                                                        'customer',
+                                                        booking.customerId
+                                                    )
+                                                }}
+                                            </button>
+                                        </td>
+
+                                        <td>
+                                            <button
+                                                type="button"
+                                                class="party-link"
+                                                [disabled]="!canReadProfessionals() || !booking.professionalRecordNumber"
+                                                (click)="filterBy(
+                                                    'professional',
+                                                    booking.professionalId
+                                                )">
+                                                {{
+                                                    partyLabel(
+                                                        'professional',
+                                                        booking.professionalId
+                                                    )
+                                                }}
+                                            </button>
+                                        </td>
+
+                                        <td>
+                                            <span
+                                                class="status"
+                                                [attr.data-status]="booking.status">
+                                                {{ statusLabels[booking.status] }}
+                                            </span>
+                                        </td>
+
+                                        <td class="price">
+                                            {{ formatPrice(booking.priceSnapshot) }}
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <footer class="pagination">
+
+                        <span>
+                            Página {{ page() }} de {{ pageCount() }}
+                            — {{ bookings().length }} registros
+                        </span>
+
+                        <div>
+
+                            <button
+                                type="button"
+                                class="button button-secondary"
+                                [disabled]="page() === 1"
+                                (click)="goToPage(page() - 1)">
+                                Anterior
+                            </button>
+
+                            <button
+                                type="button"
+                                class="button button-secondary"
+                                [disabled]="page() === pageCount()"
+                                (click)="goToPage(page() + 1)">
+                                Próxima
+                            </button>
+
+                        </div>
+
+                    </footer>
+                }
+            }
+
+        } @else if (loading()) {
+
+            <div class="notice" role="status">
+                Carregando contexto do estabelecimento...
+            </div>
+        }
+    }
+
+</section>

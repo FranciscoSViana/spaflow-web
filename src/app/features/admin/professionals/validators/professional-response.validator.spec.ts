@@ -626,4 +626,10 @@ describe('ProfessionalResponseValidator', () => {
             ).toThrow();
         });
     });
+    it('preserves a valid business registration from the professional response', () => {
+        const numbered = { ...professional, recordNumber: '9223372036854775807' };
+        expect(normalizeProfessional(numbered)).toEqual(numbered);
+        expect(() => normalizeProfessional({ ...numbered, recordNumber: professional.id })).toThrow();
+    });
+
 });

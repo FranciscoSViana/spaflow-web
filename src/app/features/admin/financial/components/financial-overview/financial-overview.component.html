@@ -1,0 +1,95 @@
+<section class="finance">
+  <header class="heading">
+    <div><h1>Gestão financeira</h1><p>Consulte recebíveis, despesas e movimentações do estabelecimento.</p></div>
+    @if (canRead()) { <button type="button" class="secondary" [disabled]="loading()" (click)="load(page()?.page ?? 0)">Atualizar</button> }
+  </header>
+
+  @if (canRead()) {
+    <nav class="tabs" aria-label="Áreas financeiras">
+      @for (tab of tabs; track tab.key) {
+        <button type="button" [class.active]="root() === tab.key" [attr.aria-pressed]="root() === tab.key"
+          (click)="selectRoot(tab.key)">{{ tab.label }}</button>
+      }
+    </nav>
+
+    @if (root() === 'movements') {
+      <form class="period" (submit)="$event.preventDefault(); applyRange()">
+        <label>Data inicial <input type="date" [formControl]="startDate" required></label>
+        <label>Data final <input type="date" [formControl]="endDate" required></label>
+        <button type="submit" [disabled]="loading()">Consultar período</button>
+        <small>Datas no fuso horário do navegador.</small>
+      </form>
+      @if (summary(); as totals) {
+        <div class="metrics">
+          @for (metric of totals.labels; track metric.label) {
+            <article class="metric"><span>{{ metric.label }}</span><strong>{{ metric.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong></article>
+          }
+        </div>
+      }
+    }
+
+    @if (selected(); as chosen) {
+      <div class="detail">
+        <button type="button" class="secondary" (click)="back()">Voltar</button>
+        <h2>{{ register(chosen.recordNumber) }} — {{ chosen.title }}</h2>
+        @if (detail(); as values) {
+          <p>{{ values.row.reference }} · {{ values.row.status }}</p>
+          <div class="metrics">
+            @for (metric of values.labels; track metric.label) {
+              <article class="metric"><span>{{ metric.label }}</span><strong>{{ metric.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</strong></article>
+            }
+          </div>
+        }
+        <nav class="tabs sub-tabs" aria-label="Detalhes financeiros">
+          @if (root() === 'receivables') {
+            <button type="button" [class.active]="view() === 'payments'" (click)="selectChild('payments')">Pagamentos</button>
+            <button type="button" [class.active]="view() === 'refunds'" (click)="selectChild('refunds')">Estornos</button>
+            <button type="button" [class.active]="view() === 'discounts'" (click)="selectChild('discounts')">Descontos</button>
+          } @else {
+            <button type="button" [class.active]="view() === 'expense-payments' || view() === 'reversals'" (click)="selectChild('expense-payments')">Pagamentos</button>
+            <button type="button" [class.active]="view() === 'history'" (click)="selectChild('history')">Histórico</button>
+          }
+        </nav>
+      </div>
+    }
+    @if (payment(); as chosenPayment) { <h3>Pagamento {{ register(chosenPayment.recordNumber) }}</h3> }
+
+    <section class="records" [attr.aria-busy]="loading()">
+      <h2>{{ titles[view()] }}</h2>
+      @if (loading()) { <p role="status">Carregando registros...</p> }
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (page(); as rows) {
+        @if (rows.content.length === 0) {
+          <p class="empty">Nenhum registro encontrado.</p>
+        } @else {
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Registro</th><th scope="col">Identificação</th><th scope="col">Referência</th>
+                <th scope="col">{{ view() === 'receivables' ? 'Valor original' : 'Valor' }}</th><th scope="col">Situação</th>
+                <th scope="col">Responsável</th><th scope="col">Data</th>@if (canOpen()) { <th scope="col">Ações</th> }</tr></thead>
+              <tbody>
+                @for (row of rows.content; track row.id) {
+                  <tr>
+                    <td>{{ row.recordNumber ? register(row.recordNumber) : '—' }}</td>
+                    <td>{{ row.title }}</td><td>{{ row.reference || '—' }}</td>
+                    <td>{{ row.amount === null ? '—' : (row.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</td>
+                    <td>{{ row.status || '—' }}</td><td>{{ row.actor }}</td>
+                    <td>{{ row.date ? (row.date | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    @if (canOpen()) { <td><button class="secondary" type="button" (click)="open(row)">{{ view() === 'expense-payments' ? 'Reversões' : 'Detalhes' }}</button></td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <footer class="pagination">
+          <button class="secondary" type="button" [disabled]="rows.page === 0 || loading()" (click)="load(rows.page - 1)">Anterior</button>
+          <span>Página {{ rows.page + 1 }}</span>
+          <button class="secondary" type="button" [disabled]="!rows.hasNext || loading()" (click)="load(rows.page + 1)">Próxima</button>
+        </footer>
+      }
+    </section>
+  } @else {
+    <p role="status">Consulta financeira indisponível para a sessão atual.</p>
+  }
+</section>

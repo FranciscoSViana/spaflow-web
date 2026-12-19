@@ -60,6 +60,7 @@ describe('TenantDetail', () => {
 
   const tenant: PlatformTenant = {
     id: tenantId,
+    recordNumber: '42',
     name: 'Spa da Lu',
     slug: 'spa-da-lu',
     status: 'ACTIVE',
@@ -155,7 +156,29 @@ describe('TenantDetail', () => {
 
     expect(text).toContain(tenant.timezone);
 
-    expect(text).toContain(tenant.id);
+    expect(text).toContain('000042');
+
+    expect(text).not.toContain(tenant.id);
+  });
+
+  it('should not expose the technical UUID when the record number is unavailable', () => {
+
+    findById.mockReturnValue(of({
+      id: tenant.id,
+      name: tenant.name,
+      slug: tenant.slug,
+      status: tenant.status,
+      timezone: tenant.timezone,
+      createdAt: tenant.createdAt,
+      updatedAt: tenant.updatedAt
+    }));
+
+    create();
+
+    const text = fixture.nativeElement.textContent;
+
+    expect(text).toContain('Registro indisponível');
+    expect(text).not.toContain(tenant.id);
   });
 
   it('should render the active status', () => {

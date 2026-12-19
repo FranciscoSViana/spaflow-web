@@ -94,6 +94,30 @@ import {
     AVAILABILITY_ROUTES
 } from './availability/availability-routing.module';
 
+import { CUSTOMERS_ROUTES } from './customers/customers-routing.module';
+
+import {
+    BOOKINGS_ROUTES
+} from './bookings/bookings-routing.module';
+
+import { FINANCIAL_ROUTES } from './financial/financial-routing.module';
+
+import {
+    BookingsModule
+} from './bookings/bookings.module';
+
+import {
+    BookingCreateComponent
+} from './bookings/components/booking-create/booking-create.component';
+
+import {
+    BookingListComponent
+} from './bookings/components/booking-list/booking-list.component';
+
+import {
+    BookingDetailsComponent
+} from './bookings/components/booking-details/booking-details.component';
+
 @Component({
   selector: 'app-test-authorized-content',
 
@@ -267,6 +291,30 @@ describe('AdminRoutingSecurity', () => {
                         children:
                             replaceComponents(AVAILABILITY_ROUTES)
                     };
+
+                case 'customers':
+                    return {
+                        path: route.path,
+                        data: route.data,
+                        canActivate: route.canActivate,
+                        children: replaceComponents(CUSTOMERS_ROUTES)
+                    };
+
+                case 'bookings':
+
+                    return {
+                        path: route.path,
+
+                        data: route.data,
+
+                        canActivate: route.canActivate,
+
+                        children:
+                            replaceComponents(BOOKINGS_ROUTES)
+                    };
+
+                case 'financial':
+                    return { path: route.path, data: route.data, canActivate: route.canActivate, children: replaceComponents(FINANCIAL_ROUTES) };
 
                 default:
 
@@ -458,6 +506,165 @@ describe('AdminRoutingSecurity', () => {
         expect(
             await navigate('/admin')
         ).toBe('/admin/availability');
+    });
+
+    const bookingId = '55555555-5555-4555-8555-555555555555';
+
+    const creationPermissions = [
+        TENANT_PERMISSIONS.BOOKINGS_READ,
+        TENANT_PERMISSIONS.BOOKINGS_CREATE,
+        TENANT_PERMISSIONS.CUSTOMERS_READ,
+        TENANT_PERMISSIONS.SERVICES_READ,
+        TENANT_PERMISSIONS.PROFESSIONALS_READ,
+        TENANT_PERMISSIONS.AVAILABILITY_READ
+    ] as const;
+
+    function bookingCreationUrl(): string {
+
+        const route = BOOKINGS_ROUTES.find(
+            item => item.component === BookingCreateComponent
+        );
+
+        if (!route?.path || route.path.includes(':')) {
+            throw new Error('Missing static administrative booking creation route.');
+        }
+
+        return `/admin/bookings/${route.path}`;
+    }
+
+    it('should open customer list and details with read permission only', async () => {
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ]);
+        expect(await navigate('/admin')).toBe('/admin/customers');
+        expect(await navigate('/admin/customers/' + bookingId)).toBe('/admin/customers/' + bookingId);
+        expect(await navigate('/admin/customers/new')).toBe('/403');
+        expect(await navigate('/admin/customers/' + bookingId + '/edit')).toBe('/403');
+    });
+
+    it('should protect customer create and edit independently', async () => {
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ, TENANT_PERMISSIONS.CUSTOMERS_CREATE]);
+        expect(await navigate('/admin/customers/new')).toBe('/admin/customers/new');
+        expect(await navigate('/admin/customers/' + bookingId + '/edit')).toBe('/403');
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ, TENANT_PERMISSIONS.CUSTOMERS_UPDATE]);
+        expect(await navigate('/admin/customers/' + bookingId + '/edit')).toBe('/admin/customers/' + bookingId + '/edit');
+        expect(await navigate('/admin/customers/new')).toBe('/403');
+    });
+
+    it('should deny customer routes without permissions', async () => {
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_CREATE, TENANT_PERMISSIONS.CUSTOMERS_UPDATE]);
+        expect(await navigate('/admin/customers')).toBe('/403');
+    });
+
+    it('should deny access to the financial area without finance read', async () => {
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+        expect(await navigate('/admin/financial')).toBe('/403');
+    });
+
+    it('should allow finance read without booking or catalog permissions', async () => {
+        granted.set([TENANT_PERMISSIONS.FINANCE_READ]);
+        expect(await navigate('/admin/financial')).toBe('/admin/financial');
+    });
+
+    it('should lazy load the actual bookings module', async () => {
+
+        const route = ADMIN_ROUTES.find(item => item.path === 'bookings');
+
+        expect(route?.loadChildren).toBeTypeOf('function');
+        expect(route?.component).toBeUndefined();
+
+        const loaded = await route!.loadChildren!();
+        expect(loaded).toBe(BookingsModule);
+    });
+
+    it('should route bookings-only users from the administrative entry', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+
+        expect(await navigate('/admin')).toBe('/admin/bookings');
+    });
+
+    it('should allow booking list and details with booking read alone', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+
+        expect(await navigate('/admin/bookings')).toBe('/admin/bookings');
+
+        expect(await navigate(`/admin/bookings/${bookingId}`))
+            .toBe(`/admin/bookings/${bookingId}`);
+    });
+
+    it('should deny the booking list without booking read', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_MANAGE]);
+
+        expect(await navigate('/admin/bookings')).toBe('/403');
+    });
+
+    it('should deny direct access to booking details without booking read', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_CREATE]);
+
+        expect(await navigate(`/admin/bookings/${bookingId}`)).toBe('/403');
+    });
+
+    it('should allow creation only with all six permissions', async () => {
+
+        granted.set(creationPermissions);
+
+        const url = bookingCreationUrl();
+
+        expect(await navigate(url)).toBe(url);
+    });
+
+    it.each(creationPermissions)(
+        'should deny booking creation without %s',
+        async permission => {
+
+            granted.set(creationPermissions.filter(code => code !== permission));
+
+            expect(await navigate(bookingCreationUrl())).toBe('/403');
+        }
+    );
+
+    it('should redirect anonymous booking access to login preserving the requested URL', async () => {
+
+        authenticated.set(false);
+
+        await navigate(`/admin/bookings/${bookingId}`);
+
+        const tree = router.parseUrl(router.url);
+
+        expect(router.url.startsWith('/admin/login')).toBe(true);
+        expect(tree.queryParams['returnUrl']).toBe(`/admin/bookings/${bookingId}`);
+    });
+
+    it('should deny a booking permission response from another tenant', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+
+        refresh.mockReturnValueOnce(of({
+            ...response(),
+            tenantId: OTHER_TENANT_ID
+        }));
+
+        expect(await navigate('/admin/bookings')).toBe('/403');
+    });
+
+    it('should deny the next booking navigation after read permission revocation', async () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+        expect(await navigate('/admin/bookings')).toBe('/admin/bookings');
+
+        granted.set([]);
+        expect(await navigate(`/admin/bookings/${bookingId}`)).toBe('/403');
+    });
+
+    it('should preserve list and details route components', () => {
+
+        expect(BOOKINGS_ROUTES.find(route => route.path === '')?.component)
+            .toBe(BookingListComponent);
+
+        expect(BOOKINGS_ROUTES.find(route => route.path === ':id')?.component)
+            .toBe(BookingDetailsComponent);
     });
 
     it('should deny administrative entry without permissions', async () => {
@@ -827,12 +1034,21 @@ describe('AdminRoutingSecurity', () => {
 
             ...AVAILABILITY_ROUTES.filter(
                 route => route.component !== undefined
-            )
+            ),
+
+            ...CUSTOMERS_ROUTES.filter(
+                route => route.component !== undefined
+            ),
+
+            ...BOOKINGS_ROUTES.filter(
+                route => route.component !== undefined
+            ),
+            ...FINANCIAL_ROUTES.filter(route => route.component !== undefined)
         ];
 
         it('should protect every implemented feature route', () => {
 
-            expect(featureRoutes).toHaveLength(19);
+            expect(featureRoutes).toHaveLength(27);
 
             for (const route of featureRoutes) {
 
@@ -902,7 +1118,17 @@ describe('AdminRoutingSecurity', () => {
                     prefix: '/admin/availability',
 
                     routes: AVAILABILITY_ROUTES
-                }
+                },
+                {
+                    prefix: '/admin/customers',
+                    routes: CUSTOMERS_ROUTES
+                },
+                {
+                    prefix: '/admin/bookings',
+
+                    routes: BOOKINGS_ROUTES
+                },
+                { prefix: '/admin/financial', routes: FINANCIAL_ROUTES }
             ];
 
             for (const module of modules) {

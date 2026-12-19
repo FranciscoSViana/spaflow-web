@@ -1,6 +1,7 @@
 export interface PlatformTenant {
 
     readonly id: string;
+    readonly recordNumber?: string;
 
     readonly name: string;
 

@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../../shared/utils/business-record-number.util';
+
 import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
 import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
 
@@ -70,6 +72,8 @@ import {
     styleUrl: './time-block-list.component.scss'
 })
 export class TimeBlockListComponent implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
     private readonly authorization = inject(TenantActionAuthorizationService);
     private readonly accessRevoked = signal(false);
@@ -538,8 +542,8 @@ export class TimeBlockListComponent implements OnInit {
                 item => item.id === block.professionalId
             );
 
-        return professional?.fullName
-            ?? block.professionalId;
+        return professional ? this.recordLabel(professional.recordNumber, professional.fullName)
+            : 'Profissional indisponível';
     }
 
     statusLabel(block: TimeBlock): string {

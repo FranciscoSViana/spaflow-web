@@ -1,3 +1,5 @@
+import { isBusinessRecordNumber } from '../../../../shared/utils/business-record-number.util';
+
 import {
     CatalogPage
 } from '../models/catalog-page.model';
@@ -108,6 +110,7 @@ export function isServiceCategory(
     }
 
     return isCatalogUuid(value['id'])
+        && (value['recordNumber'] === undefined || isBusinessRecordNumber(value['recordNumber']))
 
         && isName(value['name'], 100)
 
@@ -130,6 +133,7 @@ export function isSpaService(
     }
 
     return isCatalogUuid(value['id'])
+        && (value['recordNumber'] === undefined || isBusinessRecordNumber(value['recordNumber']))
 
         && isCatalogUuid(value['categoryId'])
 
@@ -175,6 +179,7 @@ export function normalizeServiceCategory(
     return Object.freeze({
 
         id: value.id,
+        ...(value.recordNumber === undefined ? {} : { recordNumber: value.recordNumber }),
 
         name: value.name,
 
@@ -202,6 +207,7 @@ export function normalizeSpaService(
     return Object.freeze({
 
         id: value.id,
+        ...(value.recordNumber === undefined ? {} : { recordNumber: value.recordNumber }),
 
         categoryId: value.categoryId,
 

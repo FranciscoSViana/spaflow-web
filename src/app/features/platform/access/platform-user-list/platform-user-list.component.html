@@ -131,7 +131,7 @@
 
                         <td>
 
-                            <strong>{{ user.fullName }}</strong>
+                            <strong>{{ userRecordLabel(user.recordNumber, user.fullName) }}</strong>
 
                             <small>{{ user.email }}</small>
 
@@ -209,7 +209,7 @@
 
         <p>
 
-            Usuário: <strong>{{ user.fullName }}</strong>
+            Usuário: <strong>{{ userRecordLabel(user.recordNumber, user.fullName) }}</strong>
 
         </p>
 
@@ -253,7 +253,7 @@
 
             Confirme a atribuição do papel
             <strong>{{ selectedRoleName() }}</strong>
-            ao usuário {{ user.fullName }}.
+            ao usuário {{ userRecordLabel(user.recordNumber, user.fullName) }}.
 
         </div>
 

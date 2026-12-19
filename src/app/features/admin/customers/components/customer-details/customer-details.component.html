@@ -1,0 +1,33 @@
+<header><div><a routerLink="/admin/customers">Voltar aos clientes</a><h1>Detalhes do cliente</h1></div>
+  @if (customer(); as current) { @if (canUpdate()) {
+    <a class="primary" [routerLink]="['/admin/customers', current.id, 'edit']">Editar cliente</a>
+  } }
+</header>
+@if (!canRead()) { <p role="status">Consulta indisponível para a sessão atual.</p> }
+@else {
+  @if (loading()) { <p role="status">Carregando cliente...</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p><button (click)="load()">Tentar novamente</button> }
+  @if (customer(); as current) {
+    <section class="panel">
+      <h2>{{ label(current) }}</h2>
+      <dl class="details"><div><dt>Telefone</dt><dd>{{ current.phone }}</dd></div>
+        <div><dt>E-mail</dt><dd>{{ current.email || 'Não informado' }}</dd></div>
+        <div><dt>Cadastrado em (horário local)</dt><dd>{{ current.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+        <div><dt>Atualizado em (horário local)</dt><dd>{{ current.updatedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div></dl>
+      <h3>Observações</h3><p class="notes">{{ current.notes || 'Sem observações' }}</p>
+    </section>
+    @if (canReadBookings()) {
+      <section class="panel">
+        <h2>Agendamentos do cliente</h2>
+        <button class="secondary" (click)="loadHistory()" [disabled]="historyLoading()">{{ historyLoaded() ? 'Atualizar histórico' : 'Consultar histórico' }}</button>
+        @if (historyLoading()) { <p role="status">Carregando agendamentos...</p> }
+        @if (historyError()) { <p class="error" role="alert">{{ historyError() }}</p> }
+        @if (historyLoaded()) {
+          @for (booking of bookings(); track booking.id) {
+            <div class="booking"><div><strong>{{ booking.serviceNameSnapshot }}</strong><p>{{ booking.start | date:'dd/MM/yyyy HH:mm' }} (horário local) · {{ statusLabels[booking.status] }}</p></div><a [routerLink]="['/admin/bookings', booking.id]">Ver atendimento</a></div>
+          } @empty { <p>Nenhum agendamento encontrado.</p> }
+        }
+      </section>
+    }
+  }
+}

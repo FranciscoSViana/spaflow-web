@@ -74,7 +74,7 @@
 
                     <option [value]="professional.id">
 
-                        {{ professional.fullName }}
+                        {{ recordLabel(professional.recordNumber, professional.fullName) }}
 
                         @if (professional.status === 'INACTIVE') {
                         (Inativo)

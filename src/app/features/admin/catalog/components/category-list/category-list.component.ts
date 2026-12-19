@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../../shared/utils/business-record-number.util';
+
 import {
     ChangeDetectionStrategy,
     Component,
@@ -56,6 +58,8 @@ type CategoryStatusFilter =
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CategoryListComponent implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
     private readonly authorization =
         inject(TenantActionAuthorizationService);

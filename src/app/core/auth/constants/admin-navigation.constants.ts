@@ -87,6 +87,19 @@ export const ADMIN_NAVIGATION_GROUPS:
         ),
 
         navigationGroup(
+            'customers',
+            'Relacionamento',
+            [
+                navigationItem(
+                    'customers',
+                    'Clientes',
+                    '/admin/customers',
+                    TENANT_PERMISSIONS.CUSTOMERS_READ
+                )
+            ]
+        ),
+
+        navigationGroup(
             'team',
             'Equipe',
             [
@@ -132,8 +145,20 @@ export const ADMIN_NAVIGATION_GROUPS:
                     '/admin/availability/slots',
                     TENANT_PERMISSIONS.AVAILABILITY_READ,
                     TENANT_PERMISSIONS.PROFESSIONALS_READ
+                ),
+
+                navigationItem(
+                    'bookings',
+                    'Agendamentos',
+                    '/admin/bookings',
+                    TENANT_PERMISSIONS.BOOKINGS_READ
                 )
             ]
+        ),
+
+        navigationGroup(
+            'financial',
+            'Financeiro',
+            [navigationItem('financial', 'Gestão financeira', '/admin/financial', TENANT_PERMISSIONS.FINANCE_READ)]
         )
     ]);
-    

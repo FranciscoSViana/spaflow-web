@@ -1,3 +1,4 @@
+import { businessRecordLabel } from '../../../../shared/utils/business-record-number.util';
 import {
     Component,
     DestroyRef,
@@ -78,6 +79,8 @@ interface RoleAssignmentConfirmation {
     styleUrl: './platform-user-list.component.scss'
 })
 export class PlatformUserListComponent implements OnInit {
+    readonly userRecordLabel = businessRecordLabel;
+
 
     private readonly query = inject(AccessQueryService);
 

@@ -1,0 +1,446 @@
+<section class="details-page">
+
+    <header class="page-header">
+
+        <div>
+            <a
+                class="back-link"
+                [routerLink]="['/admin', 'bookings']">
+                Voltar aos agendamentos
+            </a>
+
+            <h1>Detalhes do agendamento</h1>
+        </div>
+
+        @if (canRead()) {
+
+            <button
+                type="button"
+                [disabled]="managementBusy()"
+                (click)="reload()">
+                Atualizar
+            </button>
+        }
+
+    </header>
+
+    @if (!canRead()) {
+
+        <div class="notice" role="status">
+            Consulta indisponível para a sessão atual.
+        </div>
+
+    } @else if (view(); as state) {
+
+        @if (state.loading) {
+
+            <div class="notice" role="status">
+                Carregando agendamento...
+            </div>
+
+        } @else if (state.error; as error) {
+
+            <div class="notice error" role="alert">
+                {{ error }}
+            </div>
+
+        } @else if (state.booking; as booking) {
+
+            <article class="panel">
+
+                <header class="booking-header">
+
+                    <div>
+                        <h2>{{ booking.serviceNameSnapshot }}</h2>
+
+                        <small class="identifier">
+                            Registro {{ formatRecordNumber(booking.recordNumber) }}
+                        </small>
+                    </div>
+
+                    <span
+                        class="status"
+                        [attr.data-status]="booking.status">
+                        {{ statusLabels[booking.status] }}
+                    </span>
+
+                </header>
+
+                <dl class="details-grid">
+
+                    <div>
+                        <dt>Cliente</dt>
+                        <dd>
+                            {{ state.customerName ?? 'Identificação indisponível' }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt>Profissional</dt>
+                        <dd>
+                            {{ state.professionalName ?? 'Identificação indisponível' }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt>Início do atendimento</dt>
+                        <dd>{{ formatDate(booking.start, state.timezone) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Término do atendimento</dt>
+                        <dd>{{ formatDate(booking.end, state.timezone) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Duração contratada</dt>
+                        <dd>{{ booking.durationMinutesSnapshot }} minutos</dd>
+                    </div>
+
+                    <div>
+                        <dt>Valor histórico do atendimento</dt>
+                        <dd class="price">
+                            {{ formatPrice(booking.priceSnapshot) }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt>Início da ocupação</dt>
+                        <dd>{{ formatDate(booking.occupiedStart, state.timezone) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Fim da ocupação</dt>
+                        <dd>{{ formatDate(booking.occupiedEnd, state.timezone) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Intervalo anterior</dt>
+                        <dd>{{ booking.bufferBeforeMinutesSnapshot }} minutos</dd>
+                    </div>
+
+                    <div>
+                        <dt>Intervalo posterior</dt>
+                        <dd>{{ booking.bufferAfterMinutesSnapshot }} minutos</dd>
+                    </div>
+
+                    <div>
+                        <dt>Registrado em</dt>
+                        <dd>{{ formatDate(booking.createdAt, state.timezone) }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Última atualização</dt>
+                        <dd>{{ formatDate(booking.updatedAt, state.timezone) }}</dd>
+                    </div>
+
+                    @if (booking.expiresAt; as expiresAt) {
+
+                        <div>
+                            <dt>Vencimento da confirmação</dt>
+                            <dd>{{ formatDate(expiresAt, state.timezone) }}</dd>
+                        </div>
+                    }
+
+                    <div>
+                        <dt>Revisão da agenda</dt>
+                        <dd>{{ booking.scheduleRevision }}</dd>
+                    </div>
+
+                </dl>
+
+                <p class="muted">
+                    Fuso horário: {{ state.timezone }}
+                </p>
+
+                @if (state.timezoneNotice; as notice) {
+
+                    <div class="notice" role="status">
+                        {{ notice }}
+                    </div>
+                }
+
+                @if (booking.customerMessage; as message) {
+
+                    <section class="customer-message">
+                        <h3>Mensagem do cliente</h3>
+                        <p>{{ message }}</p>
+                    </section>
+                }
+
+            </article>
+
+            @if (visibleManagementFeedback(); as feedback) {
+
+                <div
+                    class="notice"
+                    [class.error]="!feedback.success"
+                    role="status">
+                    {{ feedback.message }}
+                </div>
+            }
+
+            @if (canManage()) {
+
+                <article class="panel">
+
+                    <h2>Gerenciamento do atendimento</h2>
+
+                    @if (managementBusy()) {
+
+                        <p role="status">
+                            Processando operação. Aguarde a confirmação.
+                        </p>
+
+                    } @else if (activeManagementDraft(); as draft) {
+
+                        <section class="management-form">
+
+                            <h3>{{ managementLabels[draft.action] }}</h3>
+
+                            @if (draft.action === 'reschedule') {
+
+                                <p class="muted">
+                                    Duração, intervalos e valor histórico
+                                    serão preservados.
+                                </p>
+
+                                <label for="management-date">
+                                    Nova data
+                                </label>
+
+                                <input
+                                    #managementDate
+                                    id="management-date"
+                                    type="date"
+                                    [value]="draft.date"
+                                    (change)="changeManagementDate(managementDate.value)">
+
+                                <button
+                                    type="button"
+                                    [disabled]="draft.loadingSlots"
+                                    (click)="loadManagementSlots()">
+                                    Consultar horários disponíveis
+                                </button>
+
+                                @if (draft.loadingSlots) {
+
+                                    <p role="status">
+                                        Consultando disponibilidade...
+                                    </p>
+                                }
+
+                                @if (draft.slotsLoaded) {
+
+                                    <div class="management-actions">
+
+                                        @for (slot of draft.slots; track slot.start) {
+
+                                            <button
+                                                type="button"
+                                                [class.selected-slot]="draft.selectedStart === slot.start"
+                                                [attr.aria-pressed]="draft.selectedStart === slot.start"
+                                                (click)="selectManagementSlot(slot.start)">
+                                                {{ formatDate(slot.start, state.timezone) }}
+                                            </button>
+
+                                        } @empty {
+
+                                            <p>
+                                                Nenhum novo horário disponível.
+                                            </p>
+                                        }
+                                    </div>
+                                }
+
+                                <label for="management-reason">
+                                    Motivo do reagendamento (opcional)
+                                </label>
+
+                                <textarea
+                                    #managementReason
+                                    id="management-reason"
+                                    maxlength="500"
+                                    rows="3"
+                                    [value]="draft.reason"
+                                    (input)="changeManagementReason(managementReason.value)">
+                                </textarea>
+                            }
+
+                            @if (
+                                canOverrideBookingPolicy()
+                                && managementSupportsOverride(draft.action)
+                            ) {
+
+                                <label class="override-option">
+
+                                    <input
+                                        #overrideRequested
+                                        type="checkbox"
+                                        [checked]="draft.overrideRequested"
+                                        (change)="setManagementOverride(overrideRequested.checked)">
+
+                                    Aplicar exceção administrativa de antecedência
+                                </label>
+
+                                @if (draft.overrideRequested) {
+
+                                    <label for="override-reason">
+                                        Justificativa obrigatória
+                                    </label>
+
+                                    <textarea
+                                        #overrideReason
+                                        id="override-reason"
+                                        maxlength="500"
+                                        rows="3"
+                                        [value]="draft.overrideReason"
+                                        (input)="changeManagementOverrideReason(overrideReason.value)">
+                                    </textarea>
+
+                                    <p class="muted">
+                                        A exceção será registrada pelo backend
+                                        para auditoria.
+                                    </p>
+                                }
+                            }
+
+                            @if (draft.error; as managementError) {
+
+                                <div class="notice error" role="alert">
+                                    {{ managementError }}
+                                </div>
+                            }
+
+                            @if (draft.action === 'cancel') {
+
+                                <p>
+                                    Confirme o cancelamento deste agendamento.
+                                </p>
+                            }
+
+                            @if (draft.action === 'complete') {
+
+                                <p>
+                                    Confirme que o atendimento foi concluído.
+                                </p>
+                            }
+
+                            @if (draft.action === 'no-show') {
+
+                                <p>
+                                    Confirme que o cliente não compareceu.
+                                </p>
+                            }
+
+                            <div class="management-actions">
+
+                                <button
+                                    type="button"
+                                    class="management-primary"
+                                    [disabled]="draft.loadingSlots"
+                                    (click)="submitManagement()">
+                                    Confirmar operação
+                                </button>
+
+                                <button
+                                    type="button"
+                                    (click)="closeManagement()">
+                                    Voltar
+                                </button>
+                            </div>
+
+                        </section>
+
+                    } @else {
+
+                        <div class="management-actions">
+
+                            @for (action of managementActions(); track action) {
+
+                                <button
+                                    type="button"
+                                    [attr.data-management-action]="action"
+                                    (click)="beginManagement(action)">
+                                    {{ managementLabels[action] }}
+                                </button>
+
+                            } @empty {
+
+                                <p class="muted">
+                                    Nenhuma transição disponível para
+                                    o estado atual do agendamento.
+                                </p>
+                            }
+                        </div>
+                    }
+
+                </article>
+            }
+
+            <article class="panel">
+                <h2>Histórico de reagendamentos</h2>
+                @if (state.reschedulesLoading) {
+                    <p role="status">Carregando reagendamentos...</p>
+                } @else if (state.reschedulesError; as error) {
+                    <div class="notice error" role="alert">
+                        <p>{{ error }}</p>
+                        <button type="button" (click)="reload()">Tentar novamente</button>
+                    </div>
+                } @else {
+                    @for (event of state.reschedules; track event.id) {
+                        <section>
+                            <p><strong>Anterior:</strong> {{ rescheduleDate(event.previousStart, state.timezone) }} a {{ rescheduleDate(event.previousEnd, state.timezone) }}</p>
+                            <p><strong>Novo horário:</strong> {{ rescheduleDate(event.newStart, state.timezone) }} a {{ rescheduleDate(event.newEnd, state.timezone) }}</p>
+                            <p><strong>Responsável:</strong> {{ rescheduleActorLabel(event) }}</p>
+                            <p><strong>Alterado em:</strong> {{ rescheduleDate(event.changedAt, state.timezone) }}</p>
+                            @if (event.reason; as reason) { <p><strong>Motivo:</strong> {{ reason }}</p> }
+                        </section>
+                    } @empty {
+                        <p>Nenhum reagendamento registrado.</p>
+                    }
+                }
+            </article>
+
+            <article class="panel">
+
+                <h2>Histórico de status</h2>
+
+                @if (state.historyLoading) {
+
+                    <p role="status">
+                        Carregando histórico...
+                    </p>
+
+                } @else if (state.historyError; as error) {
+
+                    <div class="notice error" role="alert">
+
+                        <p>{{ error }}</p>
+
+                        <button
+                            type="button"
+                            (click)="reload()">
+                            Tentar novamente
+                        </button>
+
+                    </div>
+
+                } @else {
+
+                    <app-booking-status-history
+                        [events]="state.history"
+                        [timezone]="state.timezone">
+                    </app-booking-status-history>
+                }
+
+            </article>
+        }
+    } @else {
+
+        <div class="notice" role="status">
+            Preparando consulta...
+        </div>
+    }
+
+</section>

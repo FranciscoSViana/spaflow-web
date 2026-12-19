@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../../shared/utils/business-record-number.util';
+
 import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
 import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
 
@@ -76,6 +78,8 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfessionalServicesComponent implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
     private readonly authorization =
         inject(TenantActionAuthorizationService);
@@ -401,9 +405,8 @@ export class ProfessionalServicesComponent implements OnInit {
 
     serviceName(serviceId: string): string {
 
-        return this.services().find(
-            service => service.id === serviceId
-        )?.name ?? serviceId;
+        const service = this.services().find(item => item.id === serviceId);
+        return service ? this.recordLabel(service.recordNumber, service.name) : 'Serviço indisponível';
     }
 
     assign(): void {

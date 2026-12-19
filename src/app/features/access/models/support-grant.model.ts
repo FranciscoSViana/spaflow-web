@@ -1,3 +1,4 @@
+import { RecordIdentity } from '../../../shared/models/record-identity.model';
 export type SupportGrantStatus =
 
     | 'ACTIVE'
@@ -9,6 +10,10 @@ export type SupportGrantStatus =
 export interface SupportGrant {
 
     readonly id: string;
+    readonly recordNumber?: string | null;
+    readonly userIdentity?: RecordIdentity | null;
+    readonly tenantIdentity?: RecordIdentity | null;
+    readonly grantedByIdentity?: RecordIdentity | null;
 
     readonly userId: string;
 

@@ -1,3 +1,5 @@
+import { isBusinessRecordNumber } from '../../../../shared/utils/business-record-number.util';
+
 import {
     Professional
 } from '../models/professional.model';
@@ -54,6 +56,7 @@ export function isProfessional(
     }
 
     return isCatalogUuid(value['id'])
+        && (value['recordNumber'] === undefined || isBusinessRecordNumber(value['recordNumber']))
 
         && typeof value['fullName'] === 'string'
         && value['fullName'].trim().length > 0
@@ -93,6 +96,7 @@ export function normalizeProfessional(
     return Object.freeze({
 
         id: value.id,
+        ...(value.recordNumber === undefined ? {} : { recordNumber: value.recordNumber }),
 
         fullName: value.fullName,
 

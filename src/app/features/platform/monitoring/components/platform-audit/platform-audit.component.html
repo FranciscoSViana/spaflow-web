@@ -94,22 +94,11 @@
 
                 </label>
 
-                <label>
+                <div><label for="audit-tenantId">Estabelecimento</label>
+<app-platform-record-picker inputId="audit-tenantId" kind="tenant" [control]="filters.controls.tenantId"></app-platform-record-picker></div>
 
-                    Identificador do estabelecimento
-
-                    <input type="text" formControlName="tenantId" maxlength="36" autocomplete="off" placeholder="UUID">
-
-                </label>
-
-                <label>
-
-                    Identificador do usuário associado
-
-                    <input type="text" formControlName="actorUserId" maxlength="36" autocomplete="off"
-                        placeholder="UUID">
-
-                </label>
+                <div><label for="audit-actorUserId">Usuário associado</label>
+<app-platform-record-picker inputId="audit-actorUserId" kind="user" [control]="filters.controls.actorUserId"></app-platform-record-picker></div>
 
                 <label>
 
@@ -324,19 +313,19 @@
 
                         <td class="identifier">
 
-                            {{ event.actorUserId ?? '—' }}
+                            {{ event.actorUserId ? identityLabel(event.actorIdentity) : '—' }}
 
                         </td>
 
                         <td class="identifier">
 
-                            {{ event.targetUserId ?? '—' }}
+                            {{ event.targetUserId ? identityLabel(event.targetIdentity) : '—' }}
 
                         </td>
 
                         <td class="identifier">
 
-                            {{ event.tenantId ?? '—' }}
+                            {{ event.tenantId ? identityLabel(event.tenantIdentity) : '—' }}
 
                         </td>
 

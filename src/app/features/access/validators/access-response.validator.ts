@@ -1,3 +1,4 @@
+import { isOptionalRecordNumber } from '../../../shared/utils/record-identity.util';
 import {
     AccessMembershipStatus,
     AccessUser,
@@ -142,6 +143,7 @@ export function isAccessUser(
     }
 
     return isAccessUuid(value['id'])
+        && isOptionalRecordNumber(value['recordNumber'])
         && isNonBlankString(value['fullName'], 150)
         && isNonBlankString(value['email'], 254)
         && isAccessUserStatus(value['userStatus'])

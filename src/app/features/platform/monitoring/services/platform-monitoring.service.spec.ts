@@ -338,6 +338,19 @@ describe('PlatformMonitoringService', () => {
         ).toEqual(page);
     });
 
+    it('preserves authorized audit identities without exposing additional UUIDs', async () => {
+        const result = firstValueFrom(service.findAuditEvents(query));
+        const enriched = { ...page, content: [{ ...event,
+            actorIdentity: { recordNumber: '3', name: 'Ana Oliveira' },
+            tenantIdentity: { recordNumber: '2', name: 'Spa Homologação' },
+            targetIdentity: null
+        }] };
+        http.expectOne(candidate => candidate.url === auditUrl).flush(enriched);
+        const actual = await result;
+        expect(actual).toEqual(enriched);
+        expect(Object.isFrozen(actual.content[0].actorIdentity)).toBe(true);
+    });
+
     it('should send all optional filters', async () => {
 
         const result = firstValueFrom(

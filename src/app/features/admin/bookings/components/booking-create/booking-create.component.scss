@@ -1,0 +1,104 @@
+:host {
+    display: block;
+}
+
+.booking-create {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    color: #30372b;
+}
+
+header {
+    margin-bottom: 1.5rem;
+}
+
+form,
+fieldset {
+    display: grid;
+    gap: 0.85rem;
+}
+
+fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid #d8ddcf;
+    border-radius: 0.75rem;
+    background: #fff;
+}
+
+legend {
+    padding: 0 0.5rem;
+    font-weight: 600;
+}
+
+input,
+textarea,
+button {
+    font: inherit;
+    border: 1px solid #b9c2ad;
+    border-radius: 0.4rem;
+    padding: 0.7rem;
+}
+
+input,
+textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+button {
+    cursor: pointer;
+    background: #f5f6f1;
+    color: inherit;
+}
+
+button[aria-pressed='true'] {
+    background: #e3ead9;
+    border-color: #65734b;
+    font-weight: 600;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid #65734b;
+    outline-offset: 2px;
+}
+
+.primary {
+    background: #65734b;
+    color: #fff;
+}
+
+.pagination,
+.slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.summary {
+    background: #f5f0e6;
+    padding: 1rem;
+    border-radius: 0.5rem;
+}
+
+.error {
+    color: #982d2d;
+    border: 1px solid #d8a3a3;
+    padding: 0.75rem;
+    border-radius: 0.5rem;
+}
+
+@media (max-width: 600px) {
+    .booking-create {
+        padding: 0.75rem;
+    }
+}

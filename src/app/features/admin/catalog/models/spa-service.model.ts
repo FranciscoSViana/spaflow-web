@@ -5,6 +5,7 @@ import {
 export interface SpaService {
 
     readonly id: string;
+    readonly recordNumber?: string;
 
     readonly categoryId: string;
 

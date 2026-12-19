@@ -1,3 +1,4 @@
+import { PlatformRecordPickerComponent } from './access/components/platform-record-picker/platform-record-picker.component';
 import { NgModule } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -95,6 +96,7 @@ import {
     PlatformPermissionListComponent,
 
     PlatformSupportGrantListComponent,
+    PlatformRecordPickerComponent,
 
     PlatformTenantSummaryComponent,
 

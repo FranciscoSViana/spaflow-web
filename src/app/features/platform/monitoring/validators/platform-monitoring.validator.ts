@@ -1,3 +1,4 @@
+import { isOptionalRecordIdentity } from '../../../../shared/utils/record-identity.util';
 import {
     PlatformTenantSummary
 } from '../models/platform-tenant-summary.model';
@@ -251,7 +252,12 @@ export function isPlatformAuditEvent(
 
     if (
         !isPlatformMonitoringUuid(value['id'])
-
+        || !isOptionalRecordIdentity(value['actorIdentity'])
+        || !isOptionalRecordIdentity(value['targetIdentity'])
+        || !isOptionalRecordIdentity(value['tenantIdentity'])
+        || (value['actorUserId'] === null && value['actorIdentity'] != null)
+        || (value['targetUserId'] === null && value['targetIdentity'] != null)
+        || (value['tenantId'] === null && value['tenantIdentity'] != null)
         || !isSource(value['source'])
 
         || !isNullableUuid(value['actorUserId'])

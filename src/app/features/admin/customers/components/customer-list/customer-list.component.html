@@ -1,0 +1,42 @@
+<header>
+  <div><h1>Clientes</h1><p class="muted">Cadastros do estabelecimento</p></div>
+  @if (canCreate()) { <a class="primary" routerLink="new">Novo cliente</a> }
+</header>
+@if (!canRead()) {
+  <p role="status">Consulta indisponível para a sessão atual.</p>
+} @else {
+  <section class="panel">
+    <form class="search" (ngSubmit)="submitSearch()">
+      <div><label for="customer-search">Pesquisar clientes</label>
+      <input id="customer-search" [formControl]="search" maxlength="254" placeholder="Número, nome, telefone ou e-mail"></div>
+      <button type="submit">Pesquisar</button>
+    </form>
+  </section>
+  @if (loading()) { <p role="status">Carregando clientes...</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p><button class="secondary" (click)="load(0)">Tentar novamente</button> }
+  @if (result(); as page) {
+    <section class="panel">
+      <p class="muted">{{ page.totalElements }} cliente(s)</p>
+      @if (page.content.length === 0) { <p>Nenhum cliente encontrado.</p> }
+      @else {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Registro e nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
+            <tbody>
+              @for (customer of page.content; track customer.id) {
+                <tr><td><a [routerLink]="[customer.id]">{{ label(customer) }}</a></td>
+                  <td>{{ customer.phone }}</td><td>{{ customer.email || 'Não informado' }}</td>
+                  <td><a [routerLink]="[customer.id]">Ver detalhes</a></td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <div class="pagination">
+        <button type="button" class="secondary" [disabled]="page.number === 0" (click)="load(page.number - 1)">Anterior</button>
+        <span>Página {{ page.number + 1 }} de {{ page.totalPages || 1 }}</span>
+        <button type="button" class="secondary" [disabled]="page.number + 1 >= page.totalPages" (click)="load(page.number + 1)">Próxima</button>
+      </div>
+    </section>
+  }
+}

@@ -898,6 +898,16 @@ describe('SupportGrantService', () => {
             await expect(result).resolves.toEqual(grant);
         });
 
+        it('preserva a identidade autorizada da concessão sem perder precisão', async () => {
+            const result = firstValueFrom(service.findById(context, grantId));
+            const enriched = { ...grant, recordNumber: '9223372036854775807',
+                userIdentity: { recordNumber: '2', name: 'Ana Oliveira' }, tenantIdentity: null };
+            http.expectOne(`${baseUrl}/${grantId}`).flush(enriched);
+            const actual = await result;
+            expect(actual).toEqual(enriched);
+            expect(Object.isFrozen(actual.userIdentity)).toBe(true);
+        });
+
         it('deve normalizar identificador', async () => {
 
             const result = firstValueFrom(

@@ -1,6 +1,7 @@
 export interface ServiceCategory {
 
     readonly id: string;
+    readonly recordNumber?: string;
 
     readonly name: string;
 

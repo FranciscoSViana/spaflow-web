@@ -1,3 +1,6 @@
+import { PlatformRecordChoice } from '../components/platform-record-picker/platform-record-picker.component';
+import { recordIdentityLabel } from '../../../../shared/utils/record-identity.util';
+import { formatBusinessRecordNumber } from '../../../../shared/utils/business-record-number.util';
 import {
     Component,
     DestroyRef,
@@ -75,6 +78,8 @@ type SupportOperation =
     | {
         readonly type: 'CREATE';
         readonly request: CreateSupportGrantRequest;
+        readonly userLabel: string;
+        readonly tenantLabel: string;
     }
     | {
         readonly type: 'REVOKE';
@@ -100,6 +105,16 @@ interface SupportReconciliation {
 })
 export class PlatformSupportGrantListComponent
     implements OnInit {
+    readonly identityLabel = recordIdentityLabel;
+    readonly grantRecordLabel = formatBusinessRecordNumber;
+    readonly selectedBeneficiary = signal<PlatformRecordChoice | null>(null);
+    readonly selectedEstablishment = signal<PlatformRecordChoice | null>(null);
+
+    private choiceLabel(choice: PlatformRecordChoice | null, id: string): string {
+        return choice && choice.id.toLowerCase() === id.toLowerCase()
+            ? choice.label : 'Identificação indisponível';
+    }
+
 
     private readonly service = inject(SupportGrantService);
 
@@ -673,7 +688,9 @@ export class PlatformSupportGrantListComponent
 
                     operation: Object.freeze({
                         type: 'CREATE' as const,
-                        request
+                        request,
+                        userLabel: this.choiceLabel(this.selectedBeneficiary(), request.userId),
+                        tenantLabel: this.choiceLabel(this.selectedEstablishment(), request.tenantId)
                     })
                 })
             );
@@ -1375,6 +1392,8 @@ export class PlatformSupportGrantListComponent
     }
 
     private resetCreateForm(): void {
+        this.selectedBeneficiary.set(null);
+        this.selectedEstablishment.set(null);
 
         this.createForm.reset({
 

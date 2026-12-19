@@ -11,6 +11,7 @@ export type AccessMembershipStatus =
 export interface AccessUser {
 
     readonly id: string;
+    readonly recordNumber?: string | null;
 
     readonly fullName: string;
 

@@ -149,7 +149,7 @@
                     <tr>
 
                         <td>
-                            <strong>{{ category.name }}</strong>
+                            <strong>{{ recordLabel(category.recordNumber, category.name) }}</strong>
                         </td>
 
                         <td>
@@ -213,7 +213,7 @@
 
         <p>
             Deseja alterar o status de
-            <strong>{{ category.name }}</strong>?
+            <strong>{{ recordLabel(category.recordNumber, category.name) }}</strong>?
         </p>
 
         @if (category.active) {

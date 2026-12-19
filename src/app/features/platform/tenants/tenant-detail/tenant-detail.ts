@@ -1,3 +1,5 @@
+import { formatBusinessRecordNumber } from '../../../../shared/utils/business-record-number.util';
+
 import {
   Component,
   DestroyRef,
@@ -51,6 +53,8 @@ import {
   styleUrl: './tenant-detail.scss'
 })
 export class TenantDetail implements OnInit {
+    readonly formatRecordNumber = formatBusinessRecordNumber;
+
 
   private readonly route =
     inject(ActivatedRoute);

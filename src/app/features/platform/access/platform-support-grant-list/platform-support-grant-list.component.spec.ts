@@ -1,3 +1,4 @@
+import { PlatformRecordPickerComponent } from '../components/platform-record-picker/platform-record-picker.component';
 import {
     signal
 } from '@angular/core';
@@ -297,7 +298,8 @@ describe('PlatformSupportGrantListComponent', () => {
         await TestBed.configureTestingModule({
 
             declarations: [
-                PlatformSupportGrantListComponent
+                PlatformSupportGrantListComponent,
+                PlatformRecordPickerComponent
             ],
 
             imports: [
@@ -1770,6 +1772,23 @@ describe('PlatformSupportGrantListComponent', () => {
             expect(confirmation?.textContent).toContain(
                 'Consultar agendamentos'
             );
+        });
+
+        it('shows support grant records and names instead of UUID labels', () => {
+            findAll.mockReturnValueOnce(of(createPage([createGrant({
+                recordNumber: '8',
+                userIdentity: { recordNumber: '3', name: 'Ana Oliveira' },
+                tenantIdentity: { recordNumber: '5', name: 'Spa Homologação' },
+                grantedByIdentity: { recordNumber: '1', name: 'Administrador Global' }
+            })])));
+            initialize();
+            const content = fixture.nativeElement.textContent;
+            expect(content).toContain('000008');
+            expect(content).toContain('000003 — Ana Oliveira');
+            expect(content).toContain('000005 — Spa Homologação');
+            expect(content).not.toContain(grantId);
+            expect(content).not.toContain(beneficiaryId);
+            expect(content).not.toContain(tenantId);
         });
 
         it('should render historical permission codes', () => {

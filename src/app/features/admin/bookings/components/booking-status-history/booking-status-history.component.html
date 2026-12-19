@@ -1,0 +1,58 @@
+@if (orderedEvents().length === 0) {
+
+    <p class="empty" role="status">
+        Nenhuma alteração de status registrada.
+    </p>
+
+} @else {
+
+    <ol class="timeline">
+
+        @for (event of orderedEvents(); track event.id) {
+
+            <li class="timeline-event">
+
+                <div class="event-header">
+
+                    <strong>
+                        {{ transitionLabel(event) }}
+                    </strong>
+
+                    <time
+                        [attr.datetime]="event.changedAt"
+                        [title]="event.changedAt">
+
+                        {{ formatDate(event.changedAt) }}
+
+                    </time>
+
+                </div>
+
+                <div class="actor">
+
+                    Responsável:
+                    <strong>{{ actorLabel(event) }}</strong>
+
+                </div>
+
+                @if (
+                    event.actorType === 'LEGACY_UNSPECIFIED'
+                ) {
+
+                    <small>
+                        Autor não identificado no registro histórico.
+                    </small>
+                }
+
+                @if (event.reason; as reason) {
+
+                    <p class="reason">
+                        <strong>Motivo:</strong> {{ reason }}
+                    </p>
+                }
+
+            </li>
+        }
+
+    </ol>
+}

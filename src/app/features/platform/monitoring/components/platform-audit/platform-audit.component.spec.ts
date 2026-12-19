@@ -1,3 +1,4 @@
+import { PlatformRecordPickerComponent } from '../../../access/components/platform-record-picker/platform-record-picker.component';
 import {
     CommonModule
 } from '@angular/common';
@@ -182,7 +183,8 @@ describe('PlatformAuditComponent', () => {
         await TestBed.configureTestingModule({
 
             declarations: [
-                PlatformAuditComponent
+                PlatformAuditComponent,
+                PlatformRecordPickerComponent
             ],
 
             imports: [
@@ -722,6 +724,22 @@ describe('PlatformAuditComponent', () => {
         expect(
             pending.observed
         ).toBe(false);
+    });
+
+    it('shows authorized audit identities without UUID labels', () => {
+        monitoring.findAuditEvents.mockImplementation((query: PlatformAuditQueryRequest) => {
+            const page = createPage(query);
+            return of({ ...page, content: page.content.map(event => ({ ...event,
+                actorIdentity: { recordNumber: '3', name: 'Ana Oliveira' },
+                tenantIdentity: { recordNumber: '5', name: 'Spa Homologação' }
+            })) });
+        });
+        createComponent();
+        const content = fixture.nativeElement.textContent;
+        expect(content).toContain('000003 — Ana Oliveira');
+        expect(content).toContain('000005 — Spa Homologação');
+        expect(content).not.toContain(ownerId);
+        expect(content).not.toContain(tenantId);
     });
 
     it('should render audit event rows', () => {

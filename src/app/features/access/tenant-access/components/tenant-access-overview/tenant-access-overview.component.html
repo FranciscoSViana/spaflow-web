@@ -25,14 +25,14 @@
                 do estabelecimento selecionado.
             </p>
 
-            @if (tenantId(); as currentTenantId) {
+            @if (tenantId()) {
 
             <small class="access-tenant-identifier">
 
                 Estabelecimento:
 
                 <span class="access-code">
-                    {{ currentTenantId }}
+                    Da sessão atual
                 </span>
 
             </small>

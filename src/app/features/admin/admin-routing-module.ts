@@ -64,6 +64,26 @@ export const ADMIN_ROUTES: Routes = [
     loadChildren: () =>
       import('./availability/availability.module')
         .then(module => module.AvailabilityModule)
+  },
+
+  {
+    path: 'customers',
+    loadChildren: () =>
+      import('./customers/customers.module')
+        .then(module => module.CustomersModule)
+  },
+
+  {
+    path: 'bookings',
+    loadChildren: () =>
+      import('./bookings/bookings.module')
+        .then(module => module.BookingsModule)
+  },
+  {
+    path: 'financial',
+    canActivate: [tenantPermissionGuard],
+    data: tenantPermissionData('ALL', TENANT_PERMISSIONS.FINANCE_READ),
+    loadChildren: () => import('./financial/financial.module').then(module => module.FinancialModule)
   }
 ];
 

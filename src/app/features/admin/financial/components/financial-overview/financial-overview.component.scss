@@ -1,0 +1,32 @@
+:host { display:block; color:#34392b; }
+.finance { display:grid; gap:1.25rem; }
+.heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:1rem; }
+h1,h2,h3,p { margin:0; }
+h1 { font-size:1.7rem; font-weight:600; }
+h2 { font-size:1.15rem; }
+.heading p,.detail p,small,.empty { color:#65685d; margin-top:.4rem; }
+button,input { font:inherit; border:1px solid #c9cbbd; border-radius:.45rem; padding:.6rem .85rem; }
+button { cursor:pointer; color:white; background:#49563a; font-weight:500; }
+button.secondary,.tabs button { background:#fff; color:#46513a; }
+button:disabled { opacity:.55; cursor:not-allowed; }
+button:focus-visible,input:focus-visible { outline:3px solid #a4985f; outline-offset:2px; }
+.tabs,.period,.pagination { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+.tabs { border-bottom:1px solid #d6d7cd; padding-bottom:.7rem; }
+.tabs button.active { background:#46543a; color:white; border-color:#46543a; }
+.period,.detail,.records { background:#fff; padding:1.15rem; border:1px solid #dedfd5; border-radius:.75rem; }
+.period label { display:grid; gap:.3rem; font-size:.86rem; }
+.period small { flex-basis:100%; }
+.detail,.records { display:grid; gap:1rem; }
+.detail > button { justify-self:start; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.7rem; }
+.metric { background:#f6f5ee; padding:.9rem; border:1px solid #e9e7da; border-radius:.5rem; display:grid; gap:.5rem; }
+.metric span { font-size:.85rem; color:#64665a; }
+.metric strong { font-size:1.1rem; font-variant-numeric:tabular-nums; }
+.table-scroll { overflow:auto; }
+table { width:100%; border-collapse:collapse; font-size:.9rem; }
+th,td { text-align:left; border-bottom:1px solid #e9e8df; padding:.75rem .6rem; vertical-align:top; }
+th { background:#f5f4ed; font-weight:600; white-space:nowrap; }
+td:first-child { font-variant-numeric:tabular-nums; }
+.pagination { justify-content:flex-end; }
+.error { color:#8d2929; background:#fcebea; border-radius:.5rem; padding:.8rem; }
+@media(max-width:620px) { .heading { display:grid; } .period,.detail,.records { padding:.75rem; } }

@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../shared/utils/business-record-number.util';
+
 import {
   Component,
   DestroyRef,
@@ -40,6 +42,8 @@ import {
   styleUrl: './tenant-list.scss'
 })
 export class TenantList implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
   private readonly service =
     inject(PlatformTenantService);

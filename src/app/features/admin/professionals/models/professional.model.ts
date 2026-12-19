@@ -5,6 +5,7 @@ import {
 export interface Professional {
 
     readonly id: string;
+    readonly recordNumber?: string;
 
     readonly fullName: string;
 

@@ -1,0 +1,305 @@
+<section class="booking-create">
+
+    <header>
+        <a routerLink="/admin/bookings">
+            Voltar aos agendamentos
+        </a>
+
+        <h1>Novo agendamento</h1>
+
+        <p>
+            Selecione o cliente, o atendimento e o horário.
+        </p>
+    </header>
+
+    @if (!authorized()) {
+
+        <p role="alert">
+            Você não possui as permissões necessárias.
+        </p>
+
+    } @else {
+
+        @if (error()) {
+            <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        @if (completedId(); as id) {
+
+            <p role="status">Agendamento registrado.</p>
+
+            <a [routerLink]="['/admin', 'bookings', id]">
+                Abrir detalhes
+            </a>
+
+        } @else {
+
+            <form
+                [formGroup]="form"
+                (ngSubmit)="submit()">
+
+                <fieldset
+                    [disabled]="submitting() || unresolved()">
+
+                    <legend>1. Cliente</legend>
+
+                    <label for="customer-search">
+                        Nome ou telefone
+                    </label>
+
+                    <input
+                        id="customer-search"
+                        [formControl]="customerTerm"
+                        maxlength="150">
+
+                    <button
+                        type="button"
+                        [disabled]="loading()"
+                        (click)="searchCustomers()">
+                        Pesquisar
+                    </button>
+
+                    @for (customer of customers(); track customer.id) {
+
+                        <button
+                            type="button"
+                            [attr.aria-pressed]="selectedCustomer()?.id === customer.id"
+                            (click)="selectCustomer(customer)">
+
+                            {{ recordLabel(customer.recordNumber, customer.fullName) }}
+                            — {{ customer.phone }}
+
+                        </button>
+                    }
+
+                    <div class="pagination">
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || customerPage() === 0"
+                            (click)="searchCustomers(customerPage() - 1)">
+                            Anterior
+                        </button>
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || customerLast()"
+                            (click)="searchCustomers(customerPage() + 1)">
+                            Próxima
+                        </button>
+
+                    </div>
+
+                    @if (selectedCustomer(); as customer) {
+                        <p>Selecionado: {{ recordLabel(customer.recordNumber, customer.fullName) }}</p>
+                    }
+
+                </fieldset>
+
+                <fieldset
+                    [disabled]="submitting() || unresolved()">
+
+                    <legend>2. Serviço</legend>
+
+                    <button
+                        type="button"
+                        [disabled]="loading()"
+                        (click)="loadServices()">
+                        Consultar serviços
+                    </button>
+
+                    @for (service of services(); track service.id) {
+
+                        <button
+                            type="button"
+                            [attr.aria-pressed]="selectedService()?.id === service.id"
+                            (click)="selectService(service)">
+
+                            {{ recordLabel(service.recordNumber, service.name) }}
+                            — {{ formatPrice(service.price) }}
+
+                        </button>
+                    }
+
+                    <div class="pagination">
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || servicePage() === 0"
+                            (click)="loadServices(servicePage() - 1)">
+                            Anterior
+                        </button>
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || serviceLast()"
+                            (click)="loadServices(servicePage() + 1)">
+                            Próxima
+                        </button>
+
+                    </div>
+
+                    @if (selectedService(); as service) {
+                        <p>Selecionado: {{ recordLabel(service.recordNumber, service.name) }}</p>
+                    }
+
+                </fieldset>
+
+                <fieldset
+                    [disabled]="submitting() || unresolved()">
+
+                    <legend>3. Profissional</legend>
+
+                    <button
+                        type="button"
+                        [disabled]="loading()"
+                        (click)="loadProfessionals()">
+                        Consultar profissionais
+                    </button>
+
+                    @for (professional of professionals(); track professional.id) {
+
+                        <button
+                            type="button"
+                            [attr.aria-pressed]="selectedProfessional()?.id === professional.id"
+                            (click)="selectProfessional(professional)">
+
+                            {{ recordLabel(professional.recordNumber, professional.fullName) }}
+
+                        </button>
+                    }
+
+                    <div class="pagination">
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || professionalPage() === 0"
+                            (click)="loadProfessionals(professionalPage() - 1)">
+                            Anterior
+                        </button>
+
+                        <button
+                            type="button"
+                            [disabled]="loading() || professionalLast()"
+                            (click)="loadProfessionals(professionalPage() + 1)">
+                            Próxima
+                        </button>
+
+                    </div>
+
+                    @if (selectedProfessional(); as professional) {
+                        <p>Selecionado: {{ recordLabel(professional.recordNumber, professional.fullName) }}</p>
+                    }
+
+                </fieldset>
+
+                <fieldset
+                    [disabled]="submitting() || unresolved()">
+
+                    <legend>4. Disponibilidade</legend>
+
+                    <p>Fuso horário: {{ timezone() || 'Indisponível' }}</p>
+
+                    <label for="booking-date">Data</label>
+
+                    <input
+                        id="booking-date"
+                        type="date"
+                        formControlName="date"
+                        (change)="invalidateSlots()">
+
+                    <button
+                        type="button"
+                        [disabled]="loadingSlots() || !timezone()"
+                        (click)="loadSlots()">
+                        Consultar horários
+                    </button>
+
+                    @if (loadingSlots()) {
+                        <p role="status">Consultando disponibilidade...</p>
+                    }
+
+                    <div class="slots">
+
+                        @for (slot of slots(); track slot.start) {
+
+                            <button
+                                type="button"
+                                [attr.aria-pressed]="form.controls.start.value === slot.start"
+                                (click)="selectSlot(slot)">
+
+                                {{ formatSlot(slot.start) }}
+
+                            </button>
+                        }
+
+                    </div>
+
+                    @if (configuration(); as config) {
+
+                        <div class="summary">
+
+                            <strong>{{ config.serviceName }}</strong>
+
+                            <p>Duração: {{ config.durationMinutes }} min</p>
+
+                            <p>Ocupação: {{ config.occupiedMinutes }} min</p>
+
+                            <p>Valor estimado: {{ formatPrice(config.price) }}</p>
+
+                        </div>
+
+                        @if (!loadingSlots() && slots().length === 0) {
+                            <p>Nenhum horário disponível.</p>
+                        }
+                    }
+
+                </fieldset>
+
+                <fieldset
+                    [disabled]="submitting() || unresolved()">
+
+                    <legend>5. Observações</legend>
+
+                    <label for="booking-message">
+                        Mensagem opcional
+                    </label>
+
+                    <textarea
+                        id="booking-message"
+                        formControlName="customerMessage"
+                        maxlength="1000"
+                        rows="4">
+                    </textarea>
+
+                </fieldset>
+
+                @if (unresolved()) {
+
+                    <p role="status">
+                        Existe uma tentativa de criação em andamento
+                        ou ainda não confirmada.
+                        Uma nova tentativa utilizará a mesma chave.
+                    </p>
+                }
+
+                <button
+                    class="primary"
+                    type="submit"
+                    [disabled]="submitting() || (!unresolved() && (form.invalid || !configuration()))">
+
+                    @if (submitting()) {
+                        Enviando...
+                    } @else if (unresolved()) {
+                        Repetir mesma operação
+                    } @else {
+                        Criar agendamento
+                    }
+
+                </button>
+
+            </form>
+        }
+    }
+
+</section>

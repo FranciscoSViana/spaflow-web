@@ -1,0 +1,24 @@
+<div>
+    <select [id]="inputId()" [formControl]="control()" (change)="select($any($event.target).value)">
+        <option value="">{{ emptyLabel() }}</option>
+        @for (choice of visibleChoices(); track choice.id) {
+            <option [value]="choice.id">{{ choice.label }}</option>
+        }
+    </select>
+    <button type="button" [disabled]="control().disabled || loading()" (click)="load(0)">
+        {{ loaded() ? 'Atualizar lista' : 'Consultar registros' }}
+    </button>
+    @if (loading()) { <small role="status">Consultando...</small> }
+    @if (error(); as message) { <small role="alert">{{ message }}</small> }
+    @if (loaded()) {
+        @if (totalPages() > 0) {
+            <button type="button" [disabled]="control().disabled || loading() || page() === 0"
+                (click)="load(page() - 1)">Anterior</button>
+            <small>Página {{ page() + 1 }} de {{ totalPages() }}</small>
+            <button type="button" [disabled]="control().disabled || loading() || page() + 1 >= totalPages()"
+                (click)="load(page() + 1)">Próxima</button>
+        } @else {
+            <small>Nenhum registro disponível.</small>
+        }
+    }
+</div>

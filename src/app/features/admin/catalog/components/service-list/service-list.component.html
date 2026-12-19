@@ -85,7 +85,7 @@
                     @for (category of categories(); track category.id) {
 
                     <option [value]="category.id">
-                        {{ category.name }}
+                        {{ recordLabel(category.recordNumber, category.name) }}
                     </option>
                     }
 
@@ -163,7 +163,7 @@
                     <tr>
 
                         <td>
-                            <strong>{{ service.name }}</strong>
+                            <strong>{{ recordLabel(service.recordNumber, service.name) }}</strong>
                         </td>
 
                         <td>

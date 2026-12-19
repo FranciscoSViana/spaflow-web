@@ -1,3 +1,4 @@
+import { isOptionalRecordNumber, isOptionalRecordIdentity } from '../../../shared/utils/record-identity.util';
 import {
 
     MAX_SUPPORT_GRANT_DURATION_HOURS,
@@ -250,7 +251,10 @@ export function isSupportGrant(
         !isAccessRecord(value)
 
         || !isAccessUuid(value['id'])
-
+        || !isOptionalRecordNumber(value['recordNumber'])
+        || !isOptionalRecordIdentity(value['userIdentity'])
+        || !isOptionalRecordIdentity(value['tenantIdentity'])
+        || !isOptionalRecordIdentity(value['grantedByIdentity'])
         || !isAccessUuid(value['userId'])
 
         || !isAccessUuid(value['tenantId'])

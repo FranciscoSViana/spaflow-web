@@ -1,3 +1,5 @@
+import { businessRecordLabel } from '../../../../../shared/utils/business-record-number.util';
+
 import {
     ChangeDetectionStrategy,
     Component,
@@ -81,6 +83,8 @@ import {
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ServiceFormComponent implements OnInit {
+    readonly recordLabel = businessRecordLabel;
+
 
     private readonly authorization =
         inject(TenantActionAuthorizationService);

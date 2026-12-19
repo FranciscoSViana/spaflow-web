@@ -137,15 +137,15 @@
 
             <dt>Concessão localizada</dt>
 
-            <dd>{{ grant.id }}</dd>
+            <dd>{{ grantRecordLabel(grant.recordNumber) }}</dd>
 
             <dt>Beneficiário</dt>
 
-            <dd>{{ grant.userId }}</dd>
+            <dd>{{ identityLabel(grant.userIdentity) }}</dd>
 
             <dt>Estabelecimento</dt>
 
-            <dd>{{ grant.tenantId }}</dd>
+            <dd>{{ identityLabel(grant.tenantIdentity) }}</dd>
 
             <dt>Situação</dt>
 
@@ -277,12 +277,11 @@
 
                     <label for="support-user-id">
 
-                        Identificador do beneficiário
+                        Beneficiário
 
                     </label>
 
-                    <input id="support-user-id" type="text" formControlName="userId" maxlength="36" autocomplete="off"
-                        spellcheck="false" placeholder="UUID do usuário" required>
+                    <app-platform-record-picker inputId="support-user-id" kind="user" [control]="createForm.controls.userId" emptyLabel="Selecione o beneficiário" (selectionChange)="selectedBeneficiary.set($event)"></app-platform-record-picker>
 
                     @if (
                     createForm.controls.userId.touched
@@ -303,12 +302,11 @@
 
                     <label for="support-tenant-id">
 
-                        Identificador do estabelecimento
+                        Estabelecimento
 
                     </label>
 
-                    <input id="support-tenant-id" type="text" formControlName="tenantId" maxlength="36"
-                        autocomplete="off" spellcheck="false" placeholder="UUID do estabelecimento" required>
+                    <app-platform-record-picker inputId="support-tenant-id" kind="tenant" [control]="createForm.controls.tenantId" emptyLabel="Selecione o estabelecimento" (selectionChange)="selectedEstablishment.set($event)"></app-platform-record-picker>
 
                     @if (
                     createForm.controls.tenantId.touched
@@ -552,7 +550,7 @@
 
             <dd>
 
-                {{ pending.operation.request.userId }}
+                {{ pending.operation.userLabel }}
 
             </dd>
 
@@ -560,7 +558,7 @@
 
             <dd>
 
-                {{ pending.operation.request.tenantId }}
+                {{ pending.operation.tenantLabel }}
 
             </dd>
 
@@ -633,15 +631,15 @@
 
             <dt>Concessão</dt>
 
-            <dd>{{ pending.operation.grant.id }}</dd>
+            <dd>{{ grantRecordLabel(pending.operation.grant.recordNumber) }}</dd>
 
             <dt>Beneficiário</dt>
 
-            <dd>{{ pending.operation.grant.userId }}</dd>
+            <dd>{{ identityLabel(pending.operation.grant.userIdentity) }}</dd>
 
             <dt>Estabelecimento</dt>
 
-            <dd>{{ pending.operation.grant.tenantId }}</dd>
+            <dd>{{ identityLabel(pending.operation.grant.tenantIdentity) }}</dd>
 
             <dt>Permissões concedidas</dt>
 
@@ -737,8 +735,7 @@
 
                     </label>
 
-                    <input id="filter-support-user" type="text" formControlName="userId" maxlength="36"
-                        autocomplete="off" placeholder="UUID do usuário">
+                    <app-platform-record-picker inputId="filter-support-user" kind="user" [control]="filters.controls.userId" emptyLabel="Todos os beneficiários"></app-platform-record-picker>
 
                 </div>
 
@@ -750,8 +747,7 @@
 
                     </label>
 
-                    <input id="filter-support-tenant" type="text" formControlName="tenantId" maxlength="36"
-                        autocomplete="off" placeholder="UUID do estabelecimento">
+                    <app-platform-record-picker inputId="filter-support-tenant" kind="tenant" [control]="filters.controls.tenantId" emptyLabel="Todos os estabelecimentos"></app-platform-record-picker>
 
                 </div>
 
@@ -857,25 +853,25 @@
 
                         <td class="support-identifier">
 
-                            {{ grant.id }}
+                            {{ grantRecordLabel(grant.recordNumber) }}
 
                         </td>
 
                         <td class="support-identifier">
 
-                            {{ grant.userId }}
+                            {{ identityLabel(grant.userIdentity) }}
 
                         </td>
 
                         <td class="support-identifier">
 
-                            {{ grant.tenantId }}
+                            {{ identityLabel(grant.tenantIdentity) }}
 
                         </td>
 
                         <td class="support-identifier">
 
-                            {{ grant.grantedBy }}
+                            {{ identityLabel(grant.grantedByIdentity) }}
 
                         </td>
 

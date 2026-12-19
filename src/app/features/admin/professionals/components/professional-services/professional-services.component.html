@@ -13,7 +13,7 @@
             @if (canManageSpecialties()) {
             @if (professional(); as current) {
 
-            <p>{{ current.fullName }}</p>
+            <p>{{ recordLabel(current.recordNumber, current.fullName) }}</p>
             }
             }
 
@@ -198,7 +198,7 @@
 
                 <option [value]="service.id">
 
-                    {{ service.name }}
+                    {{ recordLabel(service.recordNumber, service.name) }}
                     — {{ service.durationMinutes }} min
 
                 </option>

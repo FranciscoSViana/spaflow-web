@@ -1,3 +1,4 @@
+import { RecordIdentity } from '../../../../shared/models/record-identity.model';
 export type PlatformAuditSource =
     'ACCESS'
     | 'SECURITY';
@@ -9,6 +10,9 @@ export type PlatformAuditOutcome =
 export interface PlatformAuditEvent {
 
     readonly id: string;
+    readonly actorIdentity?: RecordIdentity | null;
+    readonly targetIdentity?: RecordIdentity | null;
+    readonly tenantIdentity?: RecordIdentity | null;
 
     readonly source: PlatformAuditSource;
 

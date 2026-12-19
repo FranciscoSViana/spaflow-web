@@ -25,13 +25,37 @@ export const TENANT_PERMISSIONS = Object.freeze({
         'tenant.availability.read',
 
     AVAILABILITY_MANAGE:
-        'tenant.availability.manage'
+        'tenant.availability.manage',
+
+    CUSTOMERS_READ:
+        'tenant.customers.read',
+
+    CUSTOMERS_CREATE:
+        'tenant.customers.create',
+
+    CUSTOMERS_UPDATE:
+        'tenant.customers.update',
+
+    BOOKINGS_READ:
+        'tenant.bookings.read',
+
+    BOOKINGS_CREATE:
+        'tenant.bookings.create',
+
+    BOOKINGS_MANAGE:
+        'tenant.bookings.manage',
+
+    BOOKINGS_POLICY_OVERRIDE:
+        'tenant.bookings.policy.override',
+
+    FINANCE_READ:
+        'tenant.finance.read'
 
 } as const);
 
 export type TenantPermissionCode =
     typeof TENANT_PERMISSIONS[
-    keyof typeof TENANT_PERMISSIONS
+        keyof typeof TENANT_PERMISSIONS
     ];
 
 export const TENANT_PERMISSION_CODES:

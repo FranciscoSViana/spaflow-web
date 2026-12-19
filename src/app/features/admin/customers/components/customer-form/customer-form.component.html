@@ -1,0 +1,26 @@
+<header><div><a routerLink="/admin/customers">Voltar aos clientes</a>
+  <h1>{{ isEditing() ? 'Editar cliente' : 'Novo cliente' }}</h1></div></header>
+@if (!canSave()) { <p role="status">Operação indisponível para a sessão atual.</p> }
+@else {
+  @if (loading()) { <p role="status">Carregando cliente...</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (customer(); as current) { <p><strong>{{ label(current) }}</strong></p> }
+  @if (!loading() && (id() === null || customer())) {
+    <form class="panel" [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="saving()">
+        <div class="fields">
+          <div><label for="fullName">Nome completo *</label><input id="fullName" formControlName="fullName" maxlength="150" autocomplete="name" required>
+            @if (form.controls.fullName.touched && form.controls.fullName.invalid) { <small class="error">Informe o nome completo.</small> }</div>
+          <div><label for="phone">Telefone *</label><input id="phone" formControlName="phone" type="tel" maxlength="20" autocomplete="tel" required>
+            @if (form.controls.phone.touched && form.controls.phone.invalid) { <small class="error">Informe o telefone.</small> }</div>
+          <div><label for="email">E-mail</label><input id="email" type="email" formControlName="email" maxlength="254" autocomplete="email">
+            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Informe um e-mail válido.</small> }</div>
+          <div class="wide"><label for="notes">Observações</label><textarea id="notes" formControlName="notes" maxlength="5000" rows="5"></textarea></div>
+        </div>
+      </fieldset>
+      <p class="muted">* Campos obrigatórios. O número de registro é atribuído automaticamente no cadastro.</p>
+      <div class="actions"><button type="submit" [disabled]="saving()">{{ saving() ? 'Salvando...' : 'Salvar cliente' }}</button>
+      <a routerLink="/admin/customers">Cancelar</a></div>
+    </form>
+  }
+}

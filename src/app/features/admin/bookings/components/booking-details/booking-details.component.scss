@@ -1,0 +1,191 @@
+:host {
+    display: block;
+    color: #30362b;
+}
+
+.details-page {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.page-header,
+.booking-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+h1 {
+    margin: .65rem 0 0;
+    font-size: 1.7rem;
+}
+
+h2 {
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+h3 {
+    font-size: 1rem;
+    margin: 0 0 .5rem;
+}
+
+.back-link {
+    color: #48553a;
+    font-size: .9rem;
+}
+
+button {
+    cursor: pointer;
+    color: #48553a;
+    padding: .65rem 1rem;
+    border: 1px solid #c9cfc3;
+    border-radius: .4rem;
+    background: #fff;
+    font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #65734b;
+    outline-offset: 2px;
+}
+
+.panel {
+    display: grid;
+    gap: 1.2rem;
+    background: #fff;
+    border: 1px solid #e2e4dc;
+    border-radius: .75rem;
+    padding: 1.25rem;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1.2rem;
+    margin: 0;
+    padding: 1rem;
+    background: #faf8f3;
+    border-radius: .5rem;
+}
+
+.details-grid div {
+    min-width: 0;
+}
+
+dt,
+.muted,
+.identifier {
+    color: #62685c;
+    font-size: .8rem;
+}
+
+dd {
+    margin: .4rem 0 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.price {
+    font-size: 1.1rem;
+    color: #48553a;
+}
+
+.identifier {
+    overflow-wrap: anywhere;
+}
+
+.status {
+    font-size: .85rem;
+    font-weight: 600;
+    padding: .45rem .7rem;
+    border-radius: .4rem;
+    background: #eceee9;
+}
+
+.status[data-status='CONFIRMED'],
+.status[data-status='COMPLETED'] {
+    color: #36582a;
+    background: #e4edde;
+}
+
+.status[data-status='PENDING_CONFIRMATION'] {
+    color: #765412;
+    background: #f6ead0;
+}
+
+.status[data-status='CANCELLED'],
+.status[data-status='NO_SHOW'] {
+    color: #8c3830;
+    background: #f8e5e3;
+}
+
+.notice {
+    background: #f2f4ed;
+    padding: .9rem;
+    border-radius: .4rem;
+    font-size: .9rem;
+}
+
+.error {
+    background: #fff0ee;
+    color: #8c3830;
+}
+
+.customer-message p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+}
+
+
+
+.management-form {
+    display: grid;
+    gap: .85rem;
+}
+
+.management-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+}
+
+.management-form label {
+    font-weight: 600;
+    font-size: .9rem;
+}
+
+.management-form input:not([type='checkbox']),
+.management-form textarea {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #c9cfc3;
+    border-radius: .4rem;
+    padding: .65rem;
+    font: inherit;
+    background: #fff;
+}
+
+.management-form .override-option {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+button.management-primary,
+button.selected-slot {
+    color: #fff;
+    background: #65734b;
+    border-color: #65734b;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+}

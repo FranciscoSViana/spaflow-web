@@ -1,3 +1,4 @@
+import { freezeRecordIdentity } from '../../../../shared/utils/record-identity.util';
 import {
     Injectable,
     inject
@@ -240,6 +241,9 @@ export class PlatformMonitoringService {
         return Object.freeze({
 
             id: event.id,
+            ...(event.actorIdentity !== undefined ? { actorIdentity: freezeRecordIdentity(event.actorIdentity) } : {}),
+            ...(event.targetIdentity !== undefined ? { targetIdentity: freezeRecordIdentity(event.targetIdentity) } : {}),
+            ...(event.tenantIdentity !== undefined ? { tenantIdentity: freezeRecordIdentity(event.tenantIdentity) } : {}),
 
             source: event.source,
 

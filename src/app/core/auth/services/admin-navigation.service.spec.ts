@@ -156,13 +156,20 @@ describe('AdminNavigationService', () => {
 
         granted.set(TENANT_PERMISSION_CODES);
 
-        expect(service.groups()).toHaveLength(4);
+        expect(service.groups()).toHaveLength(6);
 
-        expect(paths()).toHaveLength(8);
+        expect(paths()).toHaveLength(11);
 
         expect(
             service.firstAuthorizedPath()
         ).toBe('/admin/dashboard');
+    });
+
+    it('should expose only the financial area with finance read', () => {
+        granted.set([TENANT_PERMISSIONS.FINANCE_READ]);
+        expect(paths()).toEqual(['/admin/financial']);
+        granted.set([]);
+        expect(paths()).toEqual([]);
     });
 
     it('should expose only the dashboard', () => {
@@ -228,6 +235,57 @@ describe('AdminNavigationService', () => {
             '/admin/availability/blocks',
             '/admin/availability/slots'
         ]);
+    });
+
+    it('should expose customers only with read permission', () => {
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ]);
+        expect(paths()).toEqual(['/admin/customers']);
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_CREATE, TENANT_PERMISSIONS.CUSTOMERS_UPDATE]);
+        expect(paths()).toEqual([]);
+    });
+
+    it('should expose bookings without other module permissions', () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+
+        expect(paths()).toEqual(['/admin/bookings']);
+        expect(service.firstAuthorizedPath()).toBe('/admin/bookings');
+    });
+
+    it('should not infer booking read from create, manage or override', () => {
+
+        granted.set([
+            TENANT_PERMISSIONS.BOOKINGS_CREATE,
+            TENANT_PERMISSIONS.BOOKINGS_MANAGE,
+            TENANT_PERMISSIONS.BOOKINGS_POLICY_OVERRIDE
+        ]);
+
+        expect(paths()).toEqual([]);
+        expect(service.firstAuthorizedPath()).toBeNull();
+    });
+
+    it('should remove bookings when booking read is revoked', () => {
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
+        expect(paths()).toContain('/admin/bookings');
+
+        granted.set([TENANT_PERMISSIONS.BOOKINGS_MANAGE]);
+        expect(paths()).not.toContain('/admin/bookings');
+    });
+
+    it('should preserve availability as the first authorized agenda destination', () => {
+
+        granted.set([
+            TENANT_PERMISSIONS.AVAILABILITY_READ,
+            TENANT_PERMISSIONS.BOOKINGS_READ
+        ]);
+
+        expect(paths()).toEqual([
+            '/admin/availability',
+            '/admin/bookings'
+        ]);
+
+        expect(service.firstAuthorizedPath()).toBe('/admin/availability');
     });
 
     it('should not infer read permissions from manage permissions', () => {
