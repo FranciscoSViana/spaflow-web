@@ -1,0 +1,109 @@
+@if (!action()) {
+  @if (!loading && canChooseRow() && rows.length) {
+    <label class="pick">Registro para gerenciamento
+      <select [formControl]="rowChoice">
+        <option value="">Selecione um registro</option>
+        @for (row of rows; track row.id; let i=$index) {
+          <option [value]="i">{{ register(row.recordNumber) }} — {{ row.title }} · {{ row.status }}
+            @if (row.amount !== null) { · {{ row.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR' }} }
+          </option>
+        }
+      </select>
+    </label>
+  }
+  @if (available().length) {
+    <div class="action-bar">
+      @for (item of available(); track item) {
+        <button type="button" (click)="begin(item)">{{ actions[item].label }}</button>
+      }
+    </div>
+  }
+}
+@if (success()) { <p class="success" role="status">{{ success() }}</p> }
+@if (action(); as operation) {
+  <section class="operation" aria-label="Operação financeira" [attr.aria-busy]="busy()">
+    <h3>{{ actions[operation].label }}</h3>
+    @if (targetLabel()) { <strong>{{ targetLabel() }}</strong> }
+    @if (!can(operation)) {
+      <p role="alert">A autorização para esta operação não está disponível.</p>
+    }
+    @if (!pending()) {
+      @if (operation==='create-receivable') {
+        <div class="fields">
+          <label>Data inicial <input type="date" [formControl]="bookingFrom"></label>
+          <label>Data final <input type="date" [formControl]="bookingTo"></label>
+          <button type="button" [disabled]="lookupBusy() || !can(operation)" (click)="findBookings()">Buscar agendamentos</button>
+        </div>
+      }
+      @if (needsOption(operation)) {
+        <label>{{ operation==='create-receivable'?'Agendamento':'Categoria ativa' }}
+          <select [formControl]="targetChoice" (change)="selectBookingCustomer()">
+            <option value="">Selecione</option>
+            @for (option of options(); track option.id; let i=$index) {
+              <option [value]="i">{{ option.label }}</option>
+            }
+          </select>
+        </label>
+        @if (customerName()) { <p>{{ customerName() }}</p> }
+        @if (lookupBusy()) { <p role="status">Consultando registros...</p> }
+        @if (lookupError()) { <p role="status">{{ lookupError() }}</p> }
+        @if (operation==='create-expense') {
+          <div class="action-bar">
+            <button type="button" class="secondary" [disabled]="lookupBusy() || optionPage()===0" (click)="findCategories(optionPage()-1)">Categorias anteriores</button>
+            <button type="button" class="secondary" [disabled]="lookupBusy() || !hasNext()" (click)="findCategories(optionPage()+1)">Próximas categorias</button>
+            <span>Página {{ optionPage()+1 }}</span>
+            <button type="button" class="secondary" [disabled]="lookupBusy()" (click)="findCategories(optionPage())">Atualizar categorias</button>
+          </div>
+        }
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <div class="fields">
+          @if (isCategory(operation)) {
+            <label>Nome <input formControlName="name" maxlength="120" required></label>
+            <label>Descrição <textarea formControlName="description" maxlength="500"></textarea></label>
+          }
+          @if (operation==='create-expense') {
+            <label>Descrição da despesa <input formControlName="description" maxlength="500" required></label>
+            <label>Fornecedor <input formControlName="supplierName" maxlength="200"></label>
+            <label>Documento de referência <input formControlName="documentReference" maxlength="120"></label>
+            <label>Competência <input type="date" formControlName="competenceDate" required></label>
+            <label>Vencimento <input type="date" formControlName="dueDate" required></label>
+          }
+          @if (needsAmount(operation)) {
+            <label>{{ operation==='discount'?'Novo desconto total (R$)':'Valor (R$)' }}
+              <input formControlName="amount" inputmode="decimal" placeholder="0,00" maxlength="13" required>
+            </label>
+          }
+          @if (needsMethod(operation)) {
+            <label>Forma de pagamento
+              <select formControlName="method">
+                @for (method of methods; track method.value) { <option [value]="method.value">{{ method.label }}</option> }
+              </select>
+            </label>
+          }
+          @if (needsMethod(operation) || operation==='create-expense') { <label>Observações <textarea formControlName="notes" maxlength="1000"></textarea></label> }
+          @if (needsReason(operation)) { <label>Motivo <textarea formControlName="reason" maxlength="500" required></textarea></label> }
+          @if (needsOccurrence(operation)) { <label>Data e hora da movimentação (opcional) <input type="datetime-local" formControlName="occurredAt"><small>Em branco: horário registrado pelo servidor.</small></label> }
+        </div>
+        @if (operation==='discount') { <p>O valor substitui o desconto total anterior. Informe zero para retirar o desconto.</p> }
+        @if (needsOccurrence(operation)) { <p>Registre apenas movimentações já realizadas. Esta ação não transfere dinheiro.</p> }
+        <label class="check"><input type="checkbox" [formControl]="confirm"> Conferi o registro e os dados e confirmo esta operação.</label>
+        <div class="action-bar">
+          <button type="submit" [disabled]="!confirm.value || !can(operation) || lookupBusy()">Confirmar operação</button>
+          <button type="button" class="secondary" (click)="dismiss()">Cancelar</button>
+        </div>
+      </form>
+    } @else {
+      @if (busy()) { <p role="status">Registrando operação. Aguarde e não feche esta página.</p> }
+      @else {
+        <div class="action-bar">
+          @if (mayRetry()) { <button type="button" (click)="retry()">Repetir a mesma solicitação</button> }
+        </div>
+        <p>Não navegue para outra área enquanto o resultado estiver pendente.</p>
+        <label class="check"><input type="checkbox" [formControl]="acknowledge"> Vou conferir o histórico antes de iniciar outra operação.</label>
+        <button type="button" class="secondary" [disabled]="!acknowledge.value" (click)="dismiss()">Encerrar tentativa e atualizar</button>
+      }
+    }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  </section>
+}

@@ -1,0 +1,145 @@
+<section class="notifications">
+  <header class="heading">
+    <div>
+      <h1>{{ title }}</h1>
+      @if (area==='outbox') { <p>Acompanhe a fila de comunicação e o histórico de tentativas.</p> }
+      @else if (area==='preferences') { <p>Consulte os eventos e canais configurados no estabelecimento.</p> }
+      @else { <p>Consulte as versões dos modelos usados nas comunicações.</p> }
+    </div>
+    @if (canRead()) { <button class="secondary" type="button" [disabled]="loading()||saving()" (click)="applyFilters()">Atualizar</button> }
+  </header>
+  @if (canRead()) {
+    @if (area!=='preferences') {
+      <form class="panel filters" (submit)="$event.preventDefault(); applyFilters()">
+        <label>Evento<select [formControl]="event">
+          @if (area==='outbox') { <option value="">Todos</option> }
+          @for (value of events; track value) { <option [value]="value">{{ eventLabels[value] }}</option> }
+        </select></label>
+        <label>Canal<select [formControl]="channel">
+          @if (area==='outbox') { <option value="">Todos</option> }
+          @for (value of channels; track value) { <option [value]="value">{{ channelLabels[value] }}</option> }
+        </select></label>
+        @if (area==='outbox') {
+          <label>Situação<select [formControl]="status"><option value="">Todas</option>
+            @for (value of statuses; track value) { <option [value]="value">{{ statusLabels[value] }}</option> }
+          </select></label>
+        }
+        <button type="submit" [disabled]="loading()||saving()">Consultar</button>
+      </form>
+    }
+    @if (loading()) { <p role="status">Carregando notificações...</p> }
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (rows(); as page) {
+      <section class="panel" [attr.aria-busy]="loading()">
+        <h2>Histórico de envios</h2>
+        @if (!page.content.length) { <p class="empty">Nenhuma notificação encontrada para os filtros selecionados.</p> }
+        @else {
+          <div class="table-scroll"><table><thead><tr><th scope="col">Evento</th><th scope="col">Referência</th><th scope="col">Canal</th><th scope="col">Situação</th><th scope="col">Tentativas</th><th scope="col">Criada em</th><th scope="col">Ações</th></tr></thead>
+          <tbody>@for (row of page.content; track row.id) {
+            <tr><td>{{ eventLabels[row.eventType] }}</td><td>{{ reference(row) }}</td><td>{{ channelLabels[row.channel] }}</td>
+              <td><span class="status" [class.failed]="row.status==='FAILED'" [class.sent]="row.status==='SENT'">{{ statusLabels[row.status] }}</span></td>
+              <td>{{ row.attempts }} / {{ row.maxAttempts }}</td><td>{{ row.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td><button class="secondary" type="button" [disabled]="loading()||saving()" (click)="open(row)">Detalhes</button></td></tr>
+          }</tbody></table></div>
+        }
+        <footer class="pagination"><button class="secondary" type="button" [disabled]="page.page===0||loading()||saving()" (click)="load(page.page-1)">Anterior</button><span>Página {{ page.page+1 }}</span><button class="secondary" type="button" [disabled]="!page.hasNext||loading()||saving()" (click)="load(page.page+1)">Próxima</button></footer>
+      </section>
+      @if (detail(); as record) {
+        <section class="panel">
+          <header class="heading"><div><h2>{{ eventLabels[record.eventType] }}</h2><p>{{ reference(record) }} · {{ channelLabels[record.channel] }}</p></div><button class="secondary" type="button" (click)="closeDetail()">Fechar detalhes</button></header>
+          <dl class="metrics">
+            <div><dt>Situação</dt><dd>{{ statusLabels[record.status] }}</dd></div>
+            <div><dt>Tentativas</dt><dd>{{ record.attempts }} / {{ record.maxAttempts }}</dd></div>
+            <div><dt>Agendada para</dt><dd>{{ record.scheduledAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div><dt>Próxima tentativa</dt><dd>{{ record.status==='PENDING'||record.status==='RETRY' ? (record.nextAttemptAt | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+            <div><dt>Expiração</dt><dd>{{ record.expiresAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+            <div><dt>Enviada em</dt><dd>{{ record.sentAt ? (record.sentAt | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+            <div><dt>Finalizada em</dt><dd>{{ record.finishedAt ? (record.finishedAt | date:'dd/MM/yyyy HH:mm') : '—' }}</dd></div>
+            @if (record.lastErrorCode) { <div><dt>Código da última falha</dt><dd>{{ record.lastErrorCode }}</dd></div> }
+          </dl>
+          <h3>Tentativas de envio</h3>
+          @if (attemptRows(); as attempts) {
+            @if (!attempts.content.length) { <p class="empty">Ainda não há tentativas registradas.</p> }
+            @else {
+              <div class="table-scroll"><table><thead><tr><th scope="col">Tentativa</th><th scope="col">Resultado</th><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Código da falha</th></tr></thead>
+              <tbody>@for (row of attempts.content; track row.id) { <tr><td>{{ row.attemptNumber }}</td><td>{{ outcomeLabels[row.outcome] }}</td><td>{{ row.startedAt | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ row.finishedAt | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ row.errorCode || '—' }}</td></tr> }</tbody></table></div>
+            }
+            <footer class="pagination"><button class="secondary" type="button" [disabled]="attempts.page===0||loading()" (click)="attemptsPage(attempts.page-1)">Anterior</button><span>Página {{ attempts.page+1 }}</span><button class="secondary" type="button" [disabled]="!attempts.hasNext||loading()" (click)="attemptsPage(attempts.page+1)">Próxima</button></footer>
+          }
+        </section>
+      }
+    }
+    @if (preferenceRows(); as preferences) {
+      <section class="panel"><header class="heading"><h2>Configurações registradas</h2>
+        @if (canManage() && missingPairs().length) { <button type="button" [disabled]="loading()||saving()" (click)="beginPreference()">Nova preferência</button> }
+        </header>
+        @if (!preferences.length) { <p class="empty">Nenhuma preferência cadastrada.</p> }
+        @else {
+          <div class="table-scroll"><table><thead><tr><th scope="col">Evento</th><th scope="col">Canal</th><th scope="col">Situação</th><th scope="col">Antecedência do lembrete</th><th scope="col">Atualização</th>@if (canManage()) {<th scope="col">Ações</th>}</tr></thead>
+          <tbody>@for (row of preferences; track row.id) { <tr><td>{{ eventLabels[row.eventType] }}</td><td>{{ channelLabels[row.channel] }}</td><td>{{ row.enabled ? 'Habilitada' : 'Desabilitada' }}</td><td>{{ row.reminderOffsetMinutes===null ? '—' : row.reminderOffsetMinutes+' min' }}</td><td>{{ row.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td>@if (canManage()) {<td><button type="button" class="secondary" [disabled]="loading()||saving()" (click)="beginPreference(row)">Editar</button></td>}</tr> }</tbody></table></div>
+        }
+      </section>
+    }
+    @if (templateRows(); as page) {
+      <section class="panel"><header class="heading"><h2>Versões disponíveis</h2>
+        @if (canManage()) { <button type="button" [disabled]="loading()||saving()" (click)="beginTemplate()">Nova versão</button> }
+        </header>
+        @if (!page.content.length) { <p class="empty">Nenhum modelo encontrado para o evento e canal selecionados.</p> }
+        @else {
+          <div class="table-scroll"><table><thead><tr><th scope="col">Versão</th><th scope="col">Evento</th><th scope="col">Canal</th><th scope="col">Situação</th><th scope="col">Atualização</th><th scope="col">Ações</th></tr></thead>
+          <tbody>@for (row of page.content; track row.id) { <tr><td>{{ row.templateVersion }}</td><td>{{ eventLabels[row.eventType] }}</td><td>{{ channelLabels[row.channel] }}</td><td>{{ row.active ? 'Ativo' : 'Inativo' }}</td><td>{{ row.updatedAt | date:'dd/MM/yyyy HH:mm' }}</td><td><button class="secondary" type="button" (click)="toggleTemplate(row)">{{ expandedTemplate()?.id===row.id ? 'Fechar' : 'Ver modelo' }}</button>
+              @if (canManage()) {<div class="row-actions"><button class="secondary" type="button" [disabled]="loading()||saving()" (click)="beginTemplate(row)">Usar como base</button>
+              <button class="secondary" type="button" [disabled]="loading()||saving()" (click)="beginTemplateStatus(row)">{{ row.active?'Desativar':'Ativar' }}</button></div>}</td></tr> }</tbody></table></div>
+        }
+        <footer class="pagination"><button class="secondary" type="button" [disabled]="page.page===0||loading()||saving()" (click)="load(page.page-1)">Anterior</button><span>Página {{ page.page+1 }}</span><button class="secondary" type="button" [disabled]="!page.hasNext||loading()||saving()" (click)="load(page.page+1)">Próxima</button></footer>
+      </section>
+      @if (expandedTemplate(); as model) {
+        <section class="panel"><h2>Modelo — versão {{ model.templateVersion }}</h2>
+          @if (model.subject) { <h3>Assunto</h3><p class="message-text">{{ model.subject }}</p> }
+          <h3>Mensagem</h3><pre class="message-text">{{ model.body }}</pre>
+        </section>
+      }
+    }
+    @if (canManage()) {
+      @if (managementNotice()) {<p class="notice" role="status">{{ managementNotice() }}</p>}
+      @if (draft(); as operation) {
+        <section class="panel">
+          <h2>{{ operation.kind==='preference'?'Configurar preferência':operation.kind==='create'?'Criar versão do modelo':operation.kind==='activate'?'Ativar modelo':'Desativar modelo' }}</h2>
+          <form (submit)="$event.preventDefault(); submitMutation()">
+            <fieldset [disabled]="saving()" class="mutation-fields">
+              @if (operation.kind==='preference') {
+                @if (operation.current; as current) {
+                  <p>{{ eventLabels[current.eventType] }} · {{ channelLabels[current.channel] }}</p>
+                } @else {
+                  <label>Evento e canal<select [formControl]="pair">@for (item of missingPairs(); track item.key) {
+                    <option [value]="item.key">{{ eventLabels[item.eventType] }} · {{ channelLabels[item.channel] }}</option>
+                  }</select></label>
+                }
+                <label class="check"><input type="checkbox" [formControl]="enabled"> Habilitar envio para este evento e canal</label>
+                @if (preferenceEvent()==='BOOKING_REMINDER') {
+                  <label>Antecedência do lembrete (minutos)<input type="number" min="15" max="10080" step="1" [formControl]="offset"></label>
+                  <p class="empty">Entre 15 e 10080 minutos. Alterações podem reorganizar lembretes pendentes.</p>
+                }
+              } @else if (operation.kind==='create') {
+                <p>{{ eventLabels[operation.eventType] }} · {{ channelLabels[operation.channel] }}</p>
+                @if (operation.channel==='EMAIL') {<label>Assunto<input type="text" maxlength="200" [formControl]="subject"></label>}
+                <label>Mensagem<textarea rows="7" maxlength="10000" [formControl]="body"></textarea></label>
+                <div><p>Variáveis permitidas para este evento:</p><ul class="variables">@for (variable of variables(operation.eventType); track variable) {<li><code>{{ '{'+'{'+variable+'}'+'}' }}</code></li>}</ul></div>
+                <p class="empty">A nova versão será criada inativa, sem alterar o histórico ou enviar mensagens.</p>
+              } @else {
+                <p>{{ eventLabels[operation.template.eventType] }} · {{ channelLabels[operation.template.channel] }} · Versão {{ operation.template.templateVersion }}</p>
+                @if (operation.kind==='activate') {<p>A versão ativa anterior, se existir, será desativada automaticamente pelo servidor.</p>}
+                @else {<p>Sem um modelo ativo, novos envios deste evento e canal podem deixar de ser gerados.</p>}
+              }
+              <label class="check"><input type="checkbox" [formControl]="confirmed"> Conferi os dados e confirmo a operação.</label>
+              @if (managementError()) {<p class="error" role="alert">{{ managementError() }}</p>}
+              <div class="row-actions"><button type="submit" [disabled]="!confirmed.value||saving()||loading()">Confirmar operação</button>
+              <button type="button" class="secondary" [disabled]="saving()" (click)="cancelMutation()">Cancelar</button></div>
+            </fieldset>
+            @if (saving()) {<p role="status">Registrando alteração...</p>}
+          </form>
+        </section>
+      }
+    }
+  } @else { <p role="status">Consulta indisponível para a sessão atual.</p> }
+</section>

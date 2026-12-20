@@ -9,6 +9,8 @@ export interface FinancialReadRow {
   readonly status: string;
   readonly actor: string;
   readonly date: string | null;
+  readonly categoryDescription?: string | null;
+  readonly paymentSource?: 'MANUAL' | 'ONLINE';
 }
 export interface FinancialPage {
   readonly content: readonly FinancialReadRow[];

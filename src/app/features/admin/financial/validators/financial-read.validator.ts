@@ -59,6 +59,8 @@ function requireParent(o: Obj, field: string, parent?: string): void {
 export function normalizeFinancialRow(value: unknown, view: FinancialView, parent?: string): FinancialReadRow {
   const o = object(value); const id = financialId(o['id']);
   const recordNumber = view === 'discounts' || view === 'history' ? null : number(o['recordNumber']);
+  let categoryDescription: string | null | undefined;
+  let paymentSource: 'MANUAL' | 'ONLINE' | undefined;
   let title = '', reference = '', state = '', who = '—', date: string | null = null, amount: number | null = null;
   switch (view) {
     case 'receivables':
@@ -72,11 +74,13 @@ export function normalizeFinancialRow(value: unknown, view: FinancialView, paren
       who = actor(o['createdByActor']); break;
     case 'categories':
       title = text(o['name']); if (typeof o['active'] !== 'boolean') fail();
+      if (o['description'] !== null && typeof o['description'] !== 'string') fail();
+      categoryDescription = typeof o['description'] === 'string' ? o['description'] : null;
       state = o['active'] ? 'Ativa' : 'Inativa'; date = instant(o['createdAt']); break;
     case 'payments':
       requireParent(o,'receivableId',parent); title = 'Pagamento';
       reference = ref('Recebível',o['receivableRecordNumber']); amount = money(o['amount']);
-      state = status(o['method'],methods); status(o['source'],['MANUAL','ONLINE']); who = actor(o['createdByActor']); date = instant(o['receivedAt']); break;
+      state = status(o['method'],methods); status(o['source'],['MANUAL','ONLINE']); paymentSource = o['source'] as 'MANUAL' | 'ONLINE'; who = actor(o['createdByActor']); date = instant(o['receivedAt']); break;
     case 'refunds':
       financialId(o['paymentId']); title = 'Estorno'; reference = ref('Pagamento',o['paymentRecordNumber']);
       amount = money(o['amount']); state = status(o['source'],['MANUAL','ONLINE']); who = actor(o['createdByActor']); date = instant(o['refundedAt']); break;
@@ -107,7 +111,7 @@ export function normalizeFinancialRow(value: unknown, view: FinancialView, paren
       state = o['inflow'] ? 'Entrada' : 'Saída'; date = instant(o['occurredAt']); break;
     default: return fail();
   }
-  return Object.freeze({ id, recordNumber, title, reference, amount, status:state, actor:who, date });
+  return Object.freeze({ id, recordNumber, title, reference, amount, status:state, actor:who, date, ...(categoryDescription !== undefined ? {categoryDescription} : {}), ...(paymentSource !== undefined ? {paymentSource} : {}) });
 }
 export function normalizeFinancialPage(value: unknown, view: FinancialView, page: number, size: number, parent?: string): FinancialPage {
   const o = object(value);

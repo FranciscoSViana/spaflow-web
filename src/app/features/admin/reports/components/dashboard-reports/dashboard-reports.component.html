@@ -1,0 +1,72 @@
+<section class="report-page">
+  <header class="heading">
+    <div>
+      <h1>{{ title }}</h1>
+      <p>Consulte indicadores do estabelecimento e acompanhe os resultados.</p>
+    </div>
+    <button type="button" class="secondary" (click)="load()" [disabled]="loading() || !canRead()">Atualizar</button>
+  </header>
+  @if (canRead()) {
+    <nav class="report-options" aria-label="Relatórios disponíveis">
+      @for (item of definitions; track item.kind) {
+        <button type="button" [class.selected]="selected() === item.kind"
+          [attr.aria-pressed]="selected() === item.kind" (click)="select(item.kind)">{{ item.label }}</button>
+      }
+    </nav>
+    @if (definition().dated && (selected() !== 'occupancy' || occupancyWindow())) {
+      <form class="panel filters" [formGroup]="filters" (ngSubmit)="load()">
+        <label>Data inicial<input type="date" formControlName="from" [attr.min]="occupancyWindow()?.min ?? null" [attr.max]="occupancyWindow()?.max ?? null" required></label>
+        <label>Data final<input type="date" formControlName="to" [attr.min]="occupancyWindow()?.min ?? null" [attr.max]="occupancyWindow()?.max ?? null" required></label>
+        @if (definition().trend) {
+          <label>Agrupar por<select formControlName="granularity">
+            <option value="DAY">Dia</option><option value="WEEK">Semana</option><option value="MONTH">Mês</option>
+          </select></label>
+        }
+        <button type="submit" [disabled]="loading()">Consultar período</button>
+      </form>
+    }
+    @if (selected() === 'occupancy') {
+      @if (occupancyWindow(); as window) {
+        <p class="basis">Projeção de {{ formatDate(window.min) }} até {{ formatDate(window.max) }}, no fuso do estabelecimento.</p>
+      }
+    }
+    @if (loading()) { <p class="panel" role="status">Consultando relatório...</p> }
+    @if (error()) { <p class="panel error" role="alert">{{ error() }}</p> }
+    @if (view(); as report) {
+      <div class="context">
+        @if (report.from && report.to) {
+          <span>Período: {{ formatDate(report.from) }} a {{ formatDate(report.to) }}</span>
+        }
+        @if (report.timezone) { <span>Fuso do estabelecimento: {{ report.timezone }}</span> }
+        <span>Gerado em {{ report.generatedAt | date:'dd/MM/yyyy HH:mm:ss' }} (horário local)</span>
+      </div>
+      @if (report.basis) { <p class="basis">{{ report.basis }}</p> }
+      @if (report.metrics.length) {
+        <div class="metrics">
+          @for (metric of report.metrics; track metric.label) {
+            <article class="metric">
+              <span>{{ metric.label }}</span>
+              <strong>{{ format(metric) }}</strong>
+            </article>
+          }
+        </div>
+      }
+      @if (report.columns.length) {
+        <section class="panel records">
+          <h2>{{ definition().label }}</h2>
+          @if (report.rows.length === 0) { <p>Nenhum registro encontrado para a consulta.</p> }
+          @else {
+            <div class="table-scroll" tabindex="0" role="region" [attr.aria-label]="definition().label">
+              <table>
+                <thead><tr>@for (column of report.columns; track $index) { <th scope="col">{{ column }}</th> }</tr></thead>
+                <tbody>@for (row of report.rows; track $index) {
+                  <tr>@for (item of row; track $index) { <td [class.numeric]="item.format !== 'text'">{{ format(item) }}</td> }</tr>
+                }</tbody>
+              </table>
+            </div>
+          }
+        </section>
+      }
+    }
+  } @else { <p class="panel" role="status">Consulta indisponível para a sessão atual.</p> }
+</section>

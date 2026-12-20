@@ -1,14 +1,14 @@
 <section class="finance">
   <header class="heading">
-    <div><h1>Gestão financeira</h1><p>Consulte recebíveis, despesas e movimentações do estabelecimento.</p></div>
-    @if (canRead()) { <button type="button" class="secondary" [disabled]="loading()" (click)="load(page()?.page ?? 0)">Atualizar</button> }
+    <div><h1>Gestão financeira</h1><p>Gerencie recebíveis, despesas e movimentações do estabelecimento.</p></div>
+    @if (canRead()) { <button type="button" class="secondary" [disabled]="loading() || mutationLocked()" (click)="load(page()?.page ?? 0)">Atualizar</button> }
   </header>
 
   @if (canRead()) {
     <nav class="tabs" aria-label="Áreas financeiras">
       @for (tab of tabs; track tab.key) {
         <button type="button" [class.active]="root() === tab.key" [attr.aria-pressed]="root() === tab.key"
-          (click)="selectRoot(tab.key)">{{ tab.label }}</button>
+          [disabled]="mutationLocked()" (click)="selectRoot(tab.key)">{{ tab.label }}</button>
       }
     </nav>
 
@@ -16,7 +16,7 @@
       <form class="period" (submit)="$event.preventDefault(); applyRange()">
         <label>Data inicial <input type="date" [formControl]="startDate" required></label>
         <label>Data final <input type="date" [formControl]="endDate" required></label>
-        <button type="submit" [disabled]="loading()">Consultar período</button>
+        <button type="submit" [disabled]="loading() || mutationLocked()">Consultar período</button>
         <small>Datas no fuso horário do navegador.</small>
       </form>
       @if (summary(); as totals) {
@@ -30,7 +30,7 @@
 
     @if (selected(); as chosen) {
       <div class="detail">
-        <button type="button" class="secondary" (click)="back()">Voltar</button>
+        <button type="button" class="secondary" [disabled]="mutationLocked()" (click)="back()">Voltar</button>
         <h2>{{ register(chosen.recordNumber) }} — {{ chosen.title }}</h2>
         @if (detail(); as values) {
           <p>{{ values.row.reference }} · {{ values.row.status }}</p>
@@ -42,12 +42,12 @@
         }
         <nav class="tabs sub-tabs" aria-label="Detalhes financeiros">
           @if (root() === 'receivables') {
-            <button type="button" [class.active]="view() === 'payments'" (click)="selectChild('payments')">Pagamentos</button>
-            <button type="button" [class.active]="view() === 'refunds'" (click)="selectChild('refunds')">Estornos</button>
-            <button type="button" [class.active]="view() === 'discounts'" (click)="selectChild('discounts')">Descontos</button>
+            <button type="button" [class.active]="view() === 'payments'" [disabled]="mutationLocked()" (click)="selectChild('payments')">Pagamentos</button>
+            <button type="button" [class.active]="view() === 'refunds'" [disabled]="mutationLocked()" (click)="selectChild('refunds')">Estornos</button>
+            <button type="button" [class.active]="view() === 'discounts'" [disabled]="mutationLocked()" (click)="selectChild('discounts')">Descontos</button>
           } @else {
-            <button type="button" [class.active]="view() === 'expense-payments' || view() === 'reversals'" (click)="selectChild('expense-payments')">Pagamentos</button>
-            <button type="button" [class.active]="view() === 'history'" (click)="selectChild('history')">Histórico</button>
+            <button type="button" [class.active]="view() === 'expense-payments' || view() === 'reversals'" [disabled]="mutationLocked()" (click)="selectChild('expense-payments')">Pagamentos</button>
+            <button type="button" [class.active]="view() === 'history'" [disabled]="mutationLocked()" (click)="selectChild('history')">Histórico</button>
           }
         </nav>
       </div>
@@ -56,6 +56,9 @@
 
     <section class="records" [attr.aria-busy]="loading()">
       <h2>{{ titles[view()] }}</h2>
+      <app-financial-mutations [view]="view()" [detail]="detail()" [selectedPayment]="payment()"
+        [rows]="page()?.content ?? emptyRows" [loading]="loading()"
+        (lockedChange)="mutationLocked.set($event)" (changed)="reloadAfterMutation()"></app-financial-mutations>
       @if (loading()) { <p role="status">Carregando registros...</p> }
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (page(); as rows) {
@@ -75,7 +78,7 @@
                     <td>{{ row.amount === null ? '—' : (row.amount | currency:'BRL':'symbol':'1.2-2':'pt-BR') }}</td>
                     <td>{{ row.status || '—' }}</td><td>{{ row.actor }}</td>
                     <td>{{ row.date ? (row.date | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
-                    @if (canOpen()) { <td><button class="secondary" type="button" (click)="open(row)">{{ view() === 'expense-payments' ? 'Reversões' : 'Detalhes' }}</button></td> }
+                    @if (canOpen()) { <td><button class="secondary" type="button" [disabled]="mutationLocked()" (click)="open(row)">{{ view() === 'expense-payments' ? 'Reversões' : 'Detalhes' }}</button></td> }
                   </tr>
                 }
               </tbody>
@@ -83,9 +86,9 @@
           </div>
         }
         <footer class="pagination">
-          <button class="secondary" type="button" [disabled]="rows.page === 0 || loading()" (click)="load(rows.page - 1)">Anterior</button>
+          <button class="secondary" type="button" [disabled]="rows.page === 0 || loading() || mutationLocked()" (click)="load(rows.page - 1)">Anterior</button>
           <span>Página {{ rows.page + 1 }}</span>
-          <button class="secondary" type="button" [disabled]="!rows.hasNext || loading()" (click)="load(rows.page + 1)">Próxima</button>
+          <button class="secondary" type="button" [disabled]="!rows.hasNext || loading() || mutationLocked()" (click)="load(rows.page + 1)">Próxima</button>
         </footer>
       }
     </section>

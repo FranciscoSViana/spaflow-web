@@ -101,6 +101,8 @@ import {
 } from './bookings/bookings-routing.module';
 
 import { FINANCIAL_ROUTES } from './financial/financial-routing.module';
+import { REPORT_ROUTES } from './reports/reports-routing.module';
+import { NOTIFICATION_ROUTES } from './notifications/notifications-routing.module';
 
 import {
     BookingsModule
@@ -312,6 +314,12 @@ describe('AdminRoutingSecurity', () => {
                         children:
                             replaceComponents(BOOKINGS_ROUTES)
                     };
+
+                case 'reports':
+                    return { path: route.path, data: route.data, canActivate: route.canActivate, children: replaceComponents(REPORT_ROUTES) };
+
+                case 'notifications':
+                    return { path: route.path, data: route.data, canActivate: route.canActivate, children: replaceComponents(NOTIFICATION_ROUTES) };
 
                 case 'financial':
                     return { path: route.path, data: route.data, canActivate: route.canActivate, children: replaceComponents(FINANCIAL_ROUTES) };
@@ -554,6 +562,31 @@ describe('AdminRoutingSecurity', () => {
         expect(await navigate('/admin/customers')).toBe('/403');
     });
 
+    it.each([
+        [TENANT_PERMISSIONS.NOTIFICATION_OUTBOX_READ,'/admin/notifications'],
+        [TENANT_PERMISSIONS.NOTIFICATION_PREFERENCES_READ,'/admin/notifications/preferences'],
+        [TENANT_PERMISSIONS.NOTIFICATION_TEMPLATES_READ,'/admin/notifications/templates']
+    ] as const)('protects communication route independently: %s', async (permission,path) => {
+        granted.set([TENANT_PERMISSIONS.FINANCE_READ]);
+        expect(await navigate(path)).toBe('/403');
+        granted.set([permission]);
+        expect(await navigate(path)).toBe(path);
+    });
+
+    it.each([
+        [TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ,'/admin/reports/operational'],
+        [TENANT_PERMISSIONS.DASHBOARD_FINANCIAL_READ,'/admin/reports/financial'],
+        [TENANT_PERMISSIONS.DASHBOARD_PERFORMANCE_READ,'/admin/reports/performance']
+    ] as const)('isolates report route: %s', async (permission,path) => {
+        granted.set([TENANT_PERMISSIONS.FINANCE_READ]);
+        expect(await navigate(path)).toBe('/403');
+        granted.set([permission]);
+        expect(await navigate(path)).toBe(path);
+        for (const other of ['/admin/reports/operational','/admin/reports/financial','/admin/reports/performance']) {
+            if (other !== path) expect(await navigate(other)).toBe('/403');
+        }
+    });
+
     it('should deny access to the financial area without finance read', async () => {
         granted.set([TENANT_PERMISSIONS.BOOKINGS_READ]);
         expect(await navigate('/admin/financial')).toBe('/403');
@@ -682,7 +715,8 @@ describe('AdminRoutingSecurity', () => {
 
         expect(
             await navigate('/admin')
-        ).toBe('/403');
+        ).toBe('/admin/reports/financial');
+        expect(await navigate('/admin/dashboard')).toBe('/403');
     });
 
     it('should redirect anonymous users to login', async () => {
@@ -1043,12 +1077,14 @@ describe('AdminRoutingSecurity', () => {
             ...BOOKINGS_ROUTES.filter(
                 route => route.component !== undefined
             ),
-            ...FINANCIAL_ROUTES.filter(route => route.component !== undefined)
+            ...FINANCIAL_ROUTES.filter(route => route.component !== undefined),
+            ...NOTIFICATION_ROUTES.filter(route => route.component !== undefined),
+            ...REPORT_ROUTES.filter(route => route.component !== undefined)
         ];
 
         it('should protect every implemented feature route', () => {
 
-            expect(featureRoutes).toHaveLength(27);
+            expect(featureRoutes).toHaveLength(33);
 
             for (const route of featureRoutes) {
 
@@ -1128,7 +1164,9 @@ describe('AdminRoutingSecurity', () => {
 
                     routes: BOOKINGS_ROUTES
                 },
-                { prefix: '/admin/financial', routes: FINANCIAL_ROUTES }
+                { prefix: '/admin/financial', routes: FINANCIAL_ROUTES },
+                { prefix: '/admin/notifications', routes: NOTIFICATION_ROUTES },
+                { prefix: '/admin/reports', routes: REPORT_ROUTES }
             ];
 
             for (const module of modules) {

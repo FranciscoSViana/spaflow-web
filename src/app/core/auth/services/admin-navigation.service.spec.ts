@@ -156,9 +156,9 @@ describe('AdminNavigationService', () => {
 
         granted.set(TENANT_PERMISSION_CODES);
 
-        expect(service.groups()).toHaveLength(6);
+        expect(service.groups()).toHaveLength(7);
 
-        expect(paths()).toHaveLength(11);
+        expect(paths()).toHaveLength(17);
 
         expect(
             service.firstAuthorizedPath()
@@ -172,14 +172,29 @@ describe('AdminNavigationService', () => {
         expect(paths()).toEqual([]);
     });
 
-    it('should expose only the dashboard', () => {
+    it.each([
+        [TENANT_PERMISSIONS.NOTIFICATION_OUTBOX_READ, '/admin/notifications'],
+        [TENANT_PERMISSIONS.NOTIFICATION_PREFERENCES_READ, '/admin/notifications/preferences'],
+        [TENANT_PERMISSIONS.NOTIFICATION_TEMPLATES_READ, '/admin/notifications/templates']
+    ] as const)('exposes only the notification area for %s', (permission, path) => {
+        granted.set([permission]);
+        expect(paths()).toEqual([path]);
+    });
+
+    it('does not infer notification reads from management permissions', () => {
+        granted.set([TENANT_PERMISSIONS.NOTIFICATION_PREFERENCES_MANAGE,TENANT_PERMISSIONS.NOTIFICATION_TEMPLATES_MANAGE]);
+        expect(paths()).toEqual([]);
+    });
+
+    it('should expose the operational dashboard and agenda reports', () => {
 
         granted.set([
             TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ
         ]);
 
         expect(paths()).toEqual([
-            '/admin/dashboard'
+            '/admin/dashboard',
+            '/admin/reports/operational'
         ]);
     });
 
@@ -305,7 +320,12 @@ describe('AdminNavigationService', () => {
             TENANT_PERMISSIONS.DASHBOARD_FINANCIAL_READ
         ]);
 
-        expect(paths()).toEqual([]);
+        expect(paths()).toEqual(['/admin/reports/financial']);
+    });
+
+    it('should expose performance reports independently', () => {
+        granted.set([TENANT_PERMISSIONS.DASHBOARD_PERFORMANCE_READ]);
+        expect(paths()).toEqual(['/admin/reports/performance']);
     });
 
     it('should hide navigation during logout', () => {

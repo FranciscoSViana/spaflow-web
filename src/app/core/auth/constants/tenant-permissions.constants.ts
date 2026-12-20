@@ -49,7 +49,21 @@ export const TENANT_PERMISSIONS = Object.freeze({
         'tenant.bookings.policy.override',
 
     FINANCE_READ:
-        'tenant.finance.read'
+        'tenant.finance.read',
+
+    FINANCE_MANAGE: 'tenant.finance.manage',
+    FINANCE_DISCOUNT_MANAGE: 'tenant.finance.discount.manage',
+    FINANCE_PAYMENT_EXECUTE: 'tenant.finance.payment.execute',
+    FINANCE_REFUND_EXECUTE: 'tenant.finance.refund.execute',
+    FINANCE_EXPENSE_CREATE: 'tenant.finance.expense.create',
+    FINANCE_PAYMENT_APPROVE: 'tenant.finance.payment.approve',
+    FINANCE_EXPENSE_REVERSAL_EXECUTE: 'tenant.finance.expense.reversal.execute',
+
+    NOTIFICATION_OUTBOX_READ: 'tenant.notification.outbox.read',
+    NOTIFICATION_PREFERENCES_READ: 'tenant.notification.preferences.read',
+    NOTIFICATION_PREFERENCES_MANAGE: 'tenant.notification.preferences.manage',
+    NOTIFICATION_TEMPLATES_READ: 'tenant.notification.templates.read',
+    NOTIFICATION_TEMPLATES_MANAGE: 'tenant.notification.templates.manage'
 
 } as const);
 

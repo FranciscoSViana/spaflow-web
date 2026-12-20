@@ -3,5 +3,6 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
 import { FinancialRoutingModule } from './financial-routing.module';
 import { FinancialOverviewComponent } from './components/financial-overview/financial-overview.component';
-@NgModule({declarations:[FinancialOverviewComponent],imports:[CommonModule,ReactiveFormsModule,FinancialRoutingModule]})
+import { FinancialMutationsComponent } from './components/financial-mutations/financial-mutations.component';
+@NgModule({declarations:[FinancialOverviewComponent,FinancialMutationsComponent],imports:[CommonModule,ReactiveFormsModule,FinancialRoutingModule]})
 export class FinancialModule {}

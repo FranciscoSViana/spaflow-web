@@ -28,6 +28,8 @@ export class FinancialOverviewComponent implements OnInit {
   readonly detail = signal<FinancialDetail | null>(null);
   readonly summary = signal<FinancialTotals | null>(null);
   readonly loading = signal(false);
+  readonly mutationLocked = signal(false);
+  readonly emptyRows: readonly FinancialReadRow[] = Object.freeze([]);
   readonly error = signal('');
   readonly startDate = new FormControl(localDate(new Date(Date.now() - 29 * 86400000)), {nonNullable:true});
   readonly endDate = new FormControl(localDate(new Date()), {nonNullable:true});
@@ -50,20 +52,20 @@ export class FinancialOverviewComponent implements OnInit {
         this.page.set(null); this.detail.set(null); this.summary.set(null);
         this.selected.set(null); this.payment.set(null);
         this.root.set('receivables'); this.view.set('receivables');
-        this.loading.set(false); this.error.set('');
+        this.loading.set(false); this.error.set(''); this.mutationLocked.set(false);
       }
     });
   }
   ngOnInit(): void { this.load(0); }
 
   selectRoot(root: FinancialRootView): void {
-    if (!this.canRead()) return;
+    if (!this.canRead() || this.mutationLocked()) return;
     this.root.set(root); this.view.set(root); this.selected.set(null); this.payment.set(null);
     if (root === 'movements') this.applyRange(); else this.load(0);
   }
 
   applyRange(): void {
-    if (!this.canRead() || this.root() !== 'movements') return;
+    if (!this.canRead() || this.mutationLocked() || this.root() !== 'movements') return;
     try {
       this.activeRange = financialDateRange(this.startDate.value, this.endDate.value);
       this.load(0);
@@ -80,7 +82,7 @@ export class FinancialOverviewComponent implements OnInit {
   }
 
   open(row: FinancialReadRow): void {
-    if (!this.canRead() || !this.page()?.content.some(item => item.id === row.id)) return;
+    if (!this.canRead() || this.mutationLocked() || !this.page()?.content.some(item => item.id === row.id)) return;
     if (this.view() === 'receivables' || this.view() === 'expenses') {
       this.selected.set(row); this.payment.set(null);
       this.view.set(this.root() === 'receivables' ? 'payments' : 'expense-payments');
@@ -91,7 +93,7 @@ export class FinancialOverviewComponent implements OnInit {
   }
 
   selectChild(view: FinancialView): void {
-    if (!this.canRead() || !this.selected()) return;
+    if (!this.canRead() || this.mutationLocked() || !this.selected()) return;
     const allowed: readonly FinancialView[] = this.root() === 'receivables'
       ? ['payments','refunds','discounts'] : ['expense-payments','history'];
     if (!allowed.includes(view)) return;
@@ -99,13 +101,18 @@ export class FinancialOverviewComponent implements OnInit {
   }
 
   back(): void {
-    if (!this.canRead()) return;
+    if (!this.canRead() || this.mutationLocked()) return;
     if (this.payment()) { this.selectChild('expense-payments'); return; }
     this.selectRoot(this.root());
   }
 
+  reloadAfterMutation(): void {
+    this.mutationLocked.set(false);
+    this.load(0);
+  }
+
   load(page: number): void {
-    if (!this.canRead() || !Number.isInteger(page) || page < 0) return;
+    if (!this.canRead() || this.mutationLocked() || !Number.isInteger(page) || page < 0) return;
     this.subscription?.unsubscribe();
     this.page.set(null); this.detail.set(null); this.summary.set(null);
     this.error.set(''); this.loading.set(true);

@@ -1,6 +1,6 @@
 import { CommonModule, registerLocaleData } from '@angular/common';
 import localePt from '@angular/common/locales/pt';
-import { signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { of } from 'rxjs';
@@ -9,6 +9,17 @@ import { TenantActionAuthorizationService } from '../../../../../core/auth/servi
 import { FinancialReadService } from '../../services/financial-read.service';
 import { FinancialReadRow, FinancialQuery } from '../../models/financial-read.model';
 import { FinancialOverviewComponent } from './financial-overview.component';
+
+@Component({selector:'app-financial-mutations',standalone:false,template:''})
+class FinancialMutationsStubComponent {
+  @Input() view: unknown;
+  @Input() detail: unknown;
+  @Input() selectedPayment: unknown;
+  @Input() rows: unknown;
+  @Input() loading: unknown;
+  @Output() lockedChange=new EventEmitter<boolean>();
+  @Output() changed=new EventEmitter<void>();
+}
 
 describe('FinancialOverviewComponent', () => {
   const id='11111111-1111-4111-8111-111111111111';
@@ -22,7 +33,7 @@ describe('FinancialOverviewComponent', () => {
   beforeEach(async()=>{
     registerLocaleData(localePt,'pt-BR');
     allowed.set(true); page.mockClear(); detail.mockClear(); summary.mockClear();
-    await TestBed.configureTestingModule({imports:[CommonModule,ReactiveFormsModule],declarations:[FinancialOverviewComponent]})
+    await TestBed.configureTestingModule({imports:[CommonModule,ReactiveFormsModule],declarations:[FinancialOverviewComponent,FinancialMutationsStubComponent]})
       .overrideComponent(FinancialOverviewComponent,{set:{providers:[
         {provide:TenantActionAuthorizationService,useValue:{canRead:()=>allowed()}},
         {provide:FinancialReadService,useValue:{page,detail,summary}}
@@ -46,6 +57,18 @@ describe('FinancialOverviewComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('000007');
     const count=page.mock.calls.length;
     component.selectRoot('expenses'); expect(page.mock.calls.length).toBe(count);
+  });
+  it('blocks navigation and refresh during an active financial operation',()=>{
+    component.mutationLocked.set(true);
+    const count=page.mock.calls.length;
+    component.selectRoot('expenses'); component.open(row); component.load(1);
+    expect(component.root()).toBe('receivables');
+    expect(page.mock.calls.length).toBe(count);
+  });
+  it('reloads fresh records after a financial mutation',()=>{
+    component.mutationLocked.set(true); component.reloadAfterMutation();
+    expect(component.mutationLocked()).toBe(false);
+    expect(page).toHaveBeenLastCalledWith(expect.objectContaining({view:'receivables',page:0}));
   });
   it('loads cash flow through the declared period',()=>{
     component.selectRoot('movements'); fixture.detectChanges();

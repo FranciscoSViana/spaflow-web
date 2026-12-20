@@ -62,7 +62,10 @@ export const ADMIN_NAVIGATION_GROUPS:
                     'Dashboard operacional',
                     '/admin/dashboard',
                     TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ
-                )
+                ),
+                navigationItem('reports-operational', 'Indicadores de agenda', '/admin/reports/operational', TENANT_PERMISSIONS.DASHBOARD_OPERATIONAL_READ),
+                navigationItem('reports-financial', 'Dashboard financeiro', '/admin/reports/financial', TENANT_PERMISSIONS.DASHBOARD_FINANCIAL_READ),
+                navigationItem('reports-performance', 'Dashboard de desempenho', '/admin/reports/performance', TENANT_PERMISSIONS.DASHBOARD_PERFORMANCE_READ)
             ]
         ),
 
@@ -160,5 +163,14 @@ export const ADMIN_NAVIGATION_GROUPS:
             'financial',
             'Financeiro',
             [navigationItem('financial', 'Gestão financeira', '/admin/financial', TENANT_PERMISSIONS.FINANCE_READ)]
+        ),
+        navigationGroup(
+            'communication',
+            'Comunicação',
+            [
+                navigationItem('notification-outbox', 'Notificações', '/admin/notifications', TENANT_PERMISSIONS.NOTIFICATION_OUTBOX_READ),
+                navigationItem('notification-preferences', 'Preferências', '/admin/notifications/preferences', TENANT_PERMISSIONS.NOTIFICATION_PREFERENCES_READ),
+                navigationItem('notification-templates', 'Modelos de mensagem', '/admin/notifications/templates', TENANT_PERMISSIONS.NOTIFICATION_TEMPLATES_READ)
+            ]
         )
     ]);

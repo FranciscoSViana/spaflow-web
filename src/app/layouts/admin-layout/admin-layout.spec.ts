@@ -249,9 +249,31 @@ describe('AdminLayout', () => {
         '.navigation-group'
       );
 
-    expect(elements).toHaveLength(6);
+    expect(elements).toHaveLength(7);
 
-    expect(navigationLinks()).toHaveLength(11);
+    expect(navigationLinks()).toHaveLength(17);
+
+    expect(navigationPaths()).toEqual([
+      '/admin/dashboard',
+      '/admin/reports/operational',
+      '/admin/reports/financial',
+      '/admin/reports/performance',
+      '/admin/catalog/categories',
+      '/admin/catalog/services',
+      '/admin/customers',
+      '/admin/professionals',
+      '/admin/availability',
+      '/admin/availability/weekly-hours',
+      '/admin/availability/blocks',
+      '/admin/availability/slots',
+      '/admin/bookings',
+      '/admin/financial',
+      '/admin/notifications',
+      '/admin/notifications/preferences',
+      '/admin/notifications/templates'
+    ]);
+
+    expect(navigationText()).toContain('Comunicação');
   });
 
   it('should render the bookings navigation link when authorized', () => {
@@ -318,7 +340,7 @@ describe('AdminLayout', () => {
 
     render();
 
-    expect(navigationLinks()).toHaveLength(11);
+    expect(navigationLinks()).toHaveLength(17);
 
     groups.set([]);
 

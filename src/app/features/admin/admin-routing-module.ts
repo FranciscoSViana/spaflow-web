@@ -84,6 +84,14 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [tenantPermissionGuard],
     data: tenantPermissionData('ALL', TENANT_PERMISSIONS.FINANCE_READ),
     loadChildren: () => import('./financial/financial.module').then(module => module.FinancialModule)
+  },
+  {
+    path: 'reports',
+    loadChildren: () => import('./reports/reports.module').then(module => module.ReportsModule)
+  },
+  {
+    path: 'notifications',
+    loadChildren: () => import('./notifications/notifications.module').then(module => module.NotificationsModule)
   }
 ];
 
