@@ -461,7 +461,7 @@ jobs:
 
           # URL do backend Spring Boot
 
-          SPAFLOW_API_UPSTREAM: https://spaflow-api-974966478333.southamerica-east1.run.app
+          SPAFLOW_API_UPSTREAM: https://spaflow-api-vejest67iq-rj.a.run.app
 
         run: |
           set -euo pipefail
