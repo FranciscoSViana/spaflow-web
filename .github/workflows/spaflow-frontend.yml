@@ -18,7 +18,7 @@ jobs:
   test:
     name: Testes Angular e build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         shell: bash
@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Node.js 22
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -47,6 +48,9 @@ jobs:
           mkdir -p reports
           ./node_modules/.bin/ng test --watch=false \
             --reporters=default --reporters=junit \
+            --coverage --coverage-reporters=lcov --coverage-reporters=text-summary \
+            --coverage-include="src/**/*.ts" \
+            --coverage-exclude="**/*.spec.ts" --coverage-exclude="**/*.fixture.ts" --coverage-exclude="**/tests/**" \
             --output-file="$PWD/reports/junit.xml"
 
       - name: Conferir baseline Angular e JUnit
@@ -78,12 +82,67 @@ jobs:
           ./node_modules/.bin/ng build --configuration=production --output-path=dist/ci
           test -s dist/ci/browser/index.html
 
+      - name: Conferir e preparar LCOV
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import shutil
+          files = sorted(Path("coverage").rglob("lcov.info"))
+          if len(files) != 1:
+              raise SystemExit(f"Esperado um LCOV, encontrados {len(files)}")
+          lcov = files[0].read_text(encoding="utf-8")
+          sources = [line[3:] for line in lcov.splitlines() if line.startswith("SF:")]
+          covered = [line for line in lcov.splitlines() if line.startswith("DA:") and int(line.split(",")[1]) > 0]
+          if not sources or not covered:
+              raise SystemExit("LCOV sem cobertura de codigo")
+          if not any(Path(path).is_file() for path in sources):
+              raise SystemExit("LCOV nao referencia fontes do projeto")
+          shutil.copyfile(files[0], "reports/sonar-lcov.info")
+          print(f"LCOV: {len(sources)} fontes, {len(covered)} linhas executadas")
+          PYCODE
+
+      - name: Validar configuracao SonarQube Cloud
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch }}
+        env:
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [[ ! "$SONAR_ORGANIZATION" =~ ^[a-zA-Z0-9_-]+$ || ! "$SONAR_PROJECT_KEY" =~ ^[a-zA-Z0-9_.:-]+$ ]]; then
+            echo "::error::Configure SONAR_ORGANIZATION e SONAR_PROJECT_KEY nas variables do repositorio."
+            exit 1
+          fi
+
+      - name: SonarQube Cloud e Quality Gate
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_REGION: ${{ vars.SONAR_REGION }}
+        with:
+          projectBaseDir: .
+          args: >
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
+
       - name: Guardar JUnit Angular
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-junit
           path: ./reports/junit.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Guardar cobertura Angular
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-lcov
+          path: |
+            ./coverage/
+            ./reports/sonar-lcov.info
           if-no-files-found: warn
           retention-days: 7
 
