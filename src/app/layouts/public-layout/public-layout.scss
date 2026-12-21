@@ -38,3 +38,6 @@
         font-size: 0.875rem;
     }
 }
+
+.public-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+@media (max-width: 600px) { .header-content { flex-wrap: wrap; padding-block: .75rem; } .public-nav { gap: .75rem; } }

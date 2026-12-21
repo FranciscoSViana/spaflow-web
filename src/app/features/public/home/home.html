@@ -1,20 +1,165 @@
-<section class="sf-container">
-
-    <div class="sf-card">
-
-        <span class="sf-eyebrow">
-            Bem-estar e cuidado
-        </span>
-
-        <h1 class="sf-heading-serif">
-            Reserve um momento para você.
-        </h1>
-
-        <p class="sf-text-muted">
-            Em breve, você poderá conhecer nossos
-            serviços e reservar seu atendimento online.
-        </p>
-
+<section class="sf-container public-catalog">
+  @if (catalogLoading()) {
+    <p role="status">Carregando estabelecimento e serviços...</p>
+  } @else if (catalogError()) {
+    <div class="sf-card" role="alert">
+      <p>{{ catalogError() }}</p>
+      <button type="button" class="sf-button sf-button--primary" (click)="load()">Tentar novamente</button>
     </div>
-
+  } @else if (tenant(); as spa) {
+    <header class="hero">
+      <h1 class="sf-heading-serif">{{ spa.publicName }}</h1>
+      <p>Reserve um momento para o seu bem-estar. Conheça nossos serviços e consulte os horários disponíveis.</p>
+      @if (services().length) { <a class="sf-button sf-button--primary" href="#disponibilidade">Consultar disponibilidade</a> }
+    </header>
+    <section aria-labelledby="services-title">
+      <h2 id="services-title">Nossos serviços</h2>
+      @if (!services().length) {
+        <p>Nenhum serviço disponível no momento.</p>
+      } @else {
+        <div class="catalog-grid">
+          @for (service of services(); track service.id) {
+            <article class="sf-card service-card">
+              @if (service.category) { <p class="category">{{ service.category }}</p> }
+              <h3>{{ service.name }}</h3>
+              @if (service.description) { <p>{{ service.description }}</p> }
+              <p>{{ service.durationMinutes }} min · <strong>{{ money(service.price) }}</strong></p>
+              <button type="button" class="sf-button" [attr.aria-pressed]="serviceId() === service.id"
+                [disabled]="!!booking.selection()" (click)="selectService(service.id)">Selecionar serviço</button>
+            </article>
+          }
+        </div>
+      }
+    </section>
+    @if (services().length) {
+      <section id="disponibilidade" class="sf-card availability" aria-labelledby="availability-title">
+        <h2 id="availability-title">Horários disponíveis</h2>
+        <div class="filters">
+          <label for="public-service">Serviço</label>
+          <select id="public-service" #serviceSelect [value]="serviceId()" [disabled]="!!booking.selection()" (change)="selectService(serviceSelect.value)">
+            <option value="">Selecione um serviço</option>
+            @for (service of services(); track service.id) { <option [value]="service.id">{{ service.name }}</option> }
+          </select>
+          <label for="public-professional">Profissional</label>
+          <select id="public-professional" #professionalSelect [value]="professionalId()" (change)="selectProfessional(professionalSelect.value)" [disabled]="!!booking.selection() || !serviceId() || professionalLoading()">
+            <option value="">Selecione um profissional</option>
+            @for (professional of professionals(); track professional.id) {
+              <option [value]="professional.id">{{ professional.fullName }} — {{ money(professional.price) }} · {{ professional.durationMinutes }} min</option>
+            }
+          </select>
+          @if (professionalLoading()) { <p role="status">Consultando profissionais...</p> }
+          @if (professionalError()) {
+            <p role="alert">{{ professionalError() }}</p>
+            <button type="button" class="sf-button" (click)="selectService(serviceId())">Tentar novamente</button>
+          } @else if (serviceId() && !professionalLoading() && !professionals().length) {
+            <p>Nenhum profissional disponível para este serviço.</p>
+          }
+          <label for="public-date">Data</label>
+          <input id="public-date" #dateInput type="date" [min]="today()" [value]="date()" [disabled]="!!booking.selection()" (change)="selectDate(dateInput.value)">
+          <button type="button" class="sf-button sf-button--primary" [disabled]="!!booking.selection() || !professionalId() || !date() || slotLoading()" (click)="search()">Consultar horários</button>
+        </div>
+        <p class="timezone">Horário do estabelecimento: {{ spa.timezone }}</p>
+        @if (slotLoading()) { <p role="status">Consultando horários...</p> }
+        @if (slotError()) { <p role="alert">{{ slotError() }}</p> }
+        @if (searched()) {
+          @if (!slots().length) {
+            <p>Nenhum horário disponível para a data selecionada.</p>
+          } @else {
+            <ul class="slots" aria-label="Horários disponíveis">
+              @for (slot of slots(); track slot.start) {
+                <li><button type="button" class="sf-button" [disabled]="!isSlotSelectable(slot)"
+                  (click)="selectSlot(slot)">{{ time(slot.start) }} – {{ time(slot.end) }}</button></li>
+              }
+            </ul>
+            <p>Selecione um horário para solicitar o agendamento. A disponibilidade será validada na confirmação.</p>
+          }
+        }
+      </section>
+      @if (booking.selection(); as selected) {
+        <section class="sf-card public-booking" aria-labelledby="booking-title">
+          <h2 id="booking-title">Solicitação de agendamento</h2>
+          @if (booking.step() !== 'receipt') {
+            <p><strong>{{ selected.serviceName }}</strong> · {{ selected.professionalName }}</p>
+            <p>{{ bookingDate(selected.start) }} · {{ time(selected.start) }} – {{ time(selected.end) }} · {{ money(selected.price) }} (valor consultado)</p>
+          }
+          @switch (booking.step()) {
+            @case ('contact') {
+              <form class="booking-form" (submit)="$event.preventDefault(); booking.requestCode()" novalidate>
+                <p>Informe seus dados para verificar o contato. Não é necessário criar uma conta.</p>
+                <label for="booking-name">Nome completo</label>
+                <input id="booking-name" #nameInput autocomplete="name" maxlength="150" required
+                  [disabled]="booking.busy()" [value]="booking.fullName()" (input)="booking.fullName.set(nameInput.value)">
+                <label for="booking-email">E-mail</label>
+                <input id="booking-email" #emailInput type="email" autocomplete="email" maxlength="254" required
+                  [disabled]="booking.busy()" [value]="booking.email()" (input)="booking.email.set(emailInput.value)">
+                <label for="booking-phone">Telefone com DDI</label>
+                <input id="booking-phone" #phoneInput type="tel" autocomplete="tel" maxlength="16" placeholder="+5511999999999" required
+                  [disabled]="booking.busy()" [value]="booking.phone()" (input)="booking.phone.set(phoneInput.value)">
+                <label for="booking-channel">Receber código por</label>
+                <select id="booking-channel" #channelInput [disabled]="booking.busy()" [value]="booking.channel()"
+                  (change)="booking.channel.set(channelInput.value === 'SMS' ? 'SMS' : 'EMAIL')">
+                  <option value="EMAIL">E-mail</option>
+                  <option value="SMS">SMS</option>
+                </select>
+                <button class="sf-button sf-button--primary" type="submit" [disabled]="booking.busy()">Solicitar código</button>
+              </form>
+            }
+            @case ('otp') {
+              <form class="booking-form" (submit)="$event.preventDefault(); booking.verifyCode()" novalidate>
+                <label for="booking-otp">Código de verificação</label>
+                <input id="booking-otp" #otpInput type="text" inputmode="numeric" autocomplete="one-time-code"
+                  maxlength="6" required [disabled]="booking.busy()" [value]="booking.code()" (input)="booking.code.set(otpInput.value)">
+                <button class="sf-button sf-button--primary" type="submit" [disabled]="booking.busy()">Verificar código</button>
+                <button class="sf-button" type="button" [disabled]="booking.busy()" (click)="booking.resendCode()">Reenviar código</button>
+              </form>
+            }
+            @case ('review') {
+              <form class="booking-form" (submit)="$event.preventDefault(); booking.confirm()" novalidate>
+                <p>Contato verificado. Confira o serviço, o profissional e o horário. O valor final será informado no resultado.</p>
+                <label for="booking-message">Observação (opcional)</label>
+                <textarea id="booking-message" #messageInput maxlength="1000" rows="3"
+                  [disabled]="booking.busy()" [value]="booking.message()" (input)="booking.message.set(messageInput.value)"></textarea>
+                <label class="booking-accept">
+                  <input type="checkbox" #acceptInput [disabled]="booking.busy()" [checked]="booking.accepted()"
+                    (change)="booking.accepted.set(acceptInput.checked)">
+                  Conferi os dados e desejo solicitar este agendamento.
+                </label>
+                <button class="sf-button sf-button--primary" type="submit"
+                  [disabled]="booking.busy() || !booking.accepted()">Solicitar agendamento</button>
+              </form>
+            }
+            @case ('uncertain') {
+              <p>O resultado ainda não foi confirmado. Não inicie outra solicitação para o mesmo atendimento.</p>
+              <button class="sf-button sf-button--primary" type="button" [disabled]="booking.busy()"
+                (click)="booking.retry()">Repetir mesma solicitação</button>
+            }
+            @case ('rejected') {
+              <p>Nenhuma confirmação foi recebida para esta tentativa.</p>
+            }
+            @case ('receipt') {
+              @if (booking.receipt(); as result) {
+                <div class="booking-receipt" role="status">
+                  <h3>{{ booking.statusLabel(result.status) }}</h3>
+                  <p><strong>{{ result.serviceName }}</strong> · {{ selected.professionalName }}</p>
+                  <p>{{ bookingDate(result.start) }} · {{ time(result.start) }} – {{ time(result.end) }}</p>
+                  <p>Valor do atendimento: <strong>{{ money(result.price) }}</strong></p>
+                  @if (result.status === 'PENDING_CONFIRMATION' && result.expiresAt) {
+                    <p>A confirmação depende do estabelecimento. Prazo informado: {{ bookingDate(result.expiresAt) }} às {{ time(result.expiresAt) }}.</p>
+                  }
+                </div>
+                <button type="button" class="sf-button" (click)="copyBookingReference()">Copiar referência de acesso</button>
+                <p>Guarde a referência caso precise consultar este agendamento.</p>
+              }
+            }
+          }
+          @if (booking.busy()) { <p role="status">Processando solicitação...</p> }
+          @if (booking.notice()) { <p role="status">{{ booking.notice() }}</p> }
+          @if (booking.error()) { <p class="booking-error" role="alert">{{ booking.error() }}</p> }
+          @if (booking.canClose()) {
+            <button type="button" class="sf-button" (click)="closeBooking()">Voltar aos horários</button>
+          }
+        </section>
+      }
+    }
+  }
 </section>

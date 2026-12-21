@@ -1,0 +1,16 @@
+:host{display:block;min-width:0}
+.sf-card{margin-block:1rem}
+.booking-fields{display:grid;gap:.8rem;min-width:0;overflow-wrap:anywhere}
+.booking-fields h2,.booking-fields p{margin:0}
+.booking-fields label{font-weight:600}
+.booking-fields input:not([type=checkbox]),.booking-fields textarea,.booking-fields select{
+  width:100%;min-width:0;max-width:560px;box-sizing:border-box;padding:.75rem;color:inherit;background:var(--sf-surface);
+  border:1px solid var(--sf-border);border-radius:6px;font:inherit
+}
+.booking-fields select{width:100%;text-overflow:ellipsis}
+.booking-slots,.booking-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+.booking-fields .sf-button{justify-self:start;max-width:100%;white-space:normal}
+.booking-accept{display:flex;gap:.65rem;align-items:flex-start}
+.booking-error{padding:.8rem;color:#672a21;background:#fff0e9;border-radius:6px}
+button:disabled{cursor:not-allowed;opacity:.6}
+@media(max-width:600px){.booking-fields .sf-button{width:100%}.booking-slots .sf-button{width:auto;flex:1 1 120px}}

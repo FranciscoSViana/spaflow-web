@@ -1,67 +1,227 @@
-<header class="sf-page-header">
-
-    <span class="sf-eyebrow">
-        Meu bem-estar
-    </span>
-
-    <h1 class="sf-heading-serif">
-        Olá, {{ auth.user('CUSTOMER')?.fullName }}
-    </h1>
-
-    <p>
-        Cuide de você e acompanhe sua jornada de bem-estar.
-    </p>
-
-</header>
-
-<div class="dashboard-grid">
-
+@if (portal.view(); as vm) {
+  <header class="sf-page-header">
+    <span class="sf-eyebrow">Meu bem-estar</span>
+    <h1 class="sf-heading-serif">{{ vm.profile ? 'Olá, ' + vm.profile.fullName : 'Minha conta' }}</h1>
+    <p>Acompanhe seus atendimentos e relacionamentos com os estabelecimentos.</p>
+  </header>
+  @if (vm.profile) {
+    <nav class="portal-tabs" aria-label="Seções da conta">
+      <a class="sf-button sf-button--primary" routerLink="/customer/agendar">Novo agendamento</a>
+      <button type="button" class="sf-button" [attr.aria-pressed]="vm.section==='profile'" [disabled]="vm.busy" (click)="portal.open('profile')">Perfil</button>
+      <button type="button" class="sf-button" [attr.aria-pressed]="vm.section==='spas'" [disabled]="vm.busy" (click)="portal.open('spas')">Meus spas</button>
+      <button type="button" class="sf-button" [attr.aria-pressed]="vm.section==='bookings'" [disabled]="vm.busy" (click)="portal.open('bookings')">Meus agendamentos</button>
+      <button type="button" class="sf-button" [attr.aria-pressed]="vm.section==='payments'" [disabled]="vm.busy" (click)="portal.open('payments')">Meus pagamentos</button>
+      <button type="button" class="sf-button" [attr.aria-pressed]="vm.section==='links'" [disabled]="vm.busy" (click)="portal.open('links')">Vincular estabelecimento</button>
+    </nav>
+  }
+  @if (vm.busy) { <p role="status">Carregando informações...</p> }
+  @if (vm.error) { <p class="portal-error" role="alert">{{ vm.error }}</p> }
+  @if (vm.notice) { <p class="portal-notice" role="status">{{ vm.notice }}</p> }
+  @if (!vm.profile && !vm.busy) {
     <section class="sf-card">
-
-        <h2>Minha conta</h2>
-
-        <p class="sf-text-muted">
-            {{ auth.user('CUSTOMER')?.email }}
-        </p>
-
-        <p>
-            Sua conta permite acessar diferentes
-            estabelecimentos da plataforma SpaFlow.
-        </p>
-
+      <p>Não foi possível consultar o perfil. Confira se sua sessão de cliente está ativa.</p>
+      <button type="button" class="sf-button sf-button--primary" (click)="portal.refreshProfile()">Tentar novamente</button>
     </section>
-
-    <section class="sf-card">
-
-        <h2>Meus agendamentos</h2>
-
-        <p class="sf-text-muted">
-            A consulta de agendamentos será integrada
-            ao portal do cliente.
-        </p>
-
-    </section>
-
-    <section class="sf-card">
-
-        <h2>Meus spas</h2>
-
-        <p class="sf-text-muted">
-            Acompanhe os estabelecimentos com os quais
-            você possui relacionamento.
-        </p>
-
-    </section>
-
-    <section class="sf-card">
-
-        <h2>Meus pagamentos</h2>
-
-        <p class="sf-text-muted">
-            Consulte seu histórico financeiro quando
-            o módulo estiver integrado.
-        </p>
-
-    </section>
-
-</div>
+  }
+  @if (vm.profile; as profile) {
+    @switch (vm.section) {
+      @case ('profile') {
+        <section class="sf-card">
+          <h2>Meu perfil</h2>
+          <dl class="portal-facts">
+            <div><dt>Nome</dt><dd>{{ profile.fullName }}</dd></div>
+            <div><dt>E-mail</dt><dd>{{ profile.email }}</dd></div>
+            <div><dt>Verificação de e-mail</dt><dd>Verificado em {{ date(profile.emailVerifiedAt) }}</dd></div>
+            <div><dt>Conta criada em</dt><dd>{{ date(profile.createdAt) }}</dd></div>
+          </dl>
+          <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.refreshProfile()">Atualizar perfil</button>
+        </section>
+      }
+      @case ('spas') {
+        <section class="sf-card">
+          <h2>Meus spas</h2>
+          @if (vm.spas; as page) {
+            @if (!page.items.length) { <p>Nenhum estabelecimento vinculado nesta página.</p> }
+            <div class="portal-grid">
+              @for (spa of page.items; track spa.tenantId) {
+                <article class="portal-item">
+                  <h3>{{ spa.name }}</h3>
+                  <p>{{ spaStatus(spa.status) }} · Vinculado em {{ date(spa.linkedAt) }}</p>
+                  <div class="portal-actions">
+                    @if (spa.status==='ACTIVE' || spa.status==='TRIAL') {
+                      <a class="sf-button sf-button--primary" [routerLink]="['/customer/agendar']" [queryParams]="{spa:spa.slug}">Agendar atendimento</a>
+                      <a class="sf-button" [routerLink]="['/spa',spa.slug]">Visitar spa</a>
+                    }
+                    <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.selectSpa(spa.tenantId,'bookings')">Agendamentos</button>
+                    <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.selectSpa(spa.tenantId,'payments')">Pagamentos</button>
+                  </div>
+                </article>
+              }
+            </div>
+            <div class="portal-pagination">
+              <button class="sf-button" type="button" [disabled]="vm.busy || page.page===0" (click)="portal.readSpas(page.page-1)">Anterior</button>
+              <span>Página {{ page.page+1 }}</span>
+              <button class="sf-button" type="button" [disabled]="vm.busy || !page.hasNext || page.page>=10000" (click)="portal.readSpas(page.page+1)">Próxima</button>
+            </div>
+          }
+          @if (!vm.spas && !vm.busy) { <button class="sf-button" type="button" (click)="portal.readSpas(0)">Consultar novamente</button> }
+          <button type="button" class="sf-button sf-button--primary" [disabled]="vm.busy" (click)="portal.open('links')">Solicitar vínculo</button>
+        </section>
+      }
+      @case ('bookings') {
+        <section class="sf-card">
+          <h2>Meus agendamentos</h2>
+          <div class="portal-actions">
+            <span>{{ vm.filter ? vm.filter.name : 'Todos os estabelecimentos' }}</span>
+            @if (vm.filter) { <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.clearFilter()">Limpar filtro</button> }
+            <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.open('spas')">Escolher spa</button>
+          </div>
+          <p class="portal-muted">Datas e horários no fuso do navegador.</p>
+          @if (vm.booking; as booking) {
+            <article class="portal-item">
+              <h3>{{ booking.serviceName }}</h3>
+              <dl class="portal-facts">
+                <div><dt>Estabelecimento</dt><dd>{{ booking.spaName }}</dd></div>
+                <div><dt>Situação</dt><dd>{{ bookingStatus(booking.status) }}</dd></div>
+                <div><dt>Início</dt><dd>{{ date(booking.startAt) }}</dd></div>
+                <div><dt>Término</dt><dd>{{ date(booking.endAt) }}</dd></div>
+                <div><dt>Duração</dt><dd>{{ booking.durationMinutes }} min</dd></div>
+                <div><dt>Valor do atendimento</dt><dd>{{ money(booking.price) }}</dd></div>
+              </dl>
+              @if (booking.status==='CONFIRMED' || booking.status==='PENDING_CONFIRMATION') {
+                <p>Para consultar as opções de cancelamento ou reagendamento, use a referência de acesso e a verificação por código no portal do estabelecimento.</p>
+                <div class="portal-actions">
+                  <button type="button" class="sf-button" [disabled]="vm.busy" (click)="copyReference(booking.id)">Copiar referência de acesso</button>
+                  <a class="sf-button" [routerLink]="['/spa', booking.spaSlug, 'agendamentos']">Gerenciar com código de acesso</a>
+                </div>
+              }
+              <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.closeDetail()">Voltar</button>
+            </article>
+          } @else {
+            @if (vm.bookings; as page) {
+            @if (!page.items.length) { <p>Nenhum agendamento encontrado nesta página.</p> }
+            <div class="portal-grid">
+              @for (booking of page.items; track booking.id) {
+                <article class="portal-item">
+                  <h3>{{ booking.serviceName }}</h3>
+                  <p>{{ booking.spaName }} · {{ bookingStatus(booking.status) }}</p>
+                  <p>{{ date(booking.startAt) }} · {{ money(booking.price) }}</p>
+                  <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.openBooking(booking.id)">Ver detalhes</button>
+                </article>
+              }
+            </div>
+            <div class="portal-pagination">
+              <button class="sf-button" type="button" [disabled]="vm.busy || page.page===0" (click)="portal.readBookings(page.page-1)">Anterior</button>
+              <span>Página {{ page.page+1 }}</span>
+              <button class="sf-button" type="button" [disabled]="vm.busy || !page.hasNext || page.page>=10000" (click)="portal.readBookings(page.page+1)">Próxima</button>
+            </div>
+          }
+          }
+          @if (!vm.bookings && !vm.busy) { <button class="sf-button" type="button" (click)="portal.readBookings(0)">Consultar novamente</button> }
+        </section>
+      }
+      @case ('payments') {
+        <section class="sf-card">
+          <h2>Meus pagamentos</h2>
+          <div class="portal-actions">
+            <span>{{ vm.filter ? vm.filter.name : 'Todos os estabelecimentos' }}</span>
+            @if (vm.filter) { <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.clearFilter()">Limpar filtro</button> }
+            <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.open('spas')">Escolher spa</button>
+          </div>
+          <p class="portal-muted">Histórico de pagamentos registrados. Datas no fuso do navegador.</p>
+          @if (vm.payment; as payment) {
+            <article class="portal-item">
+              <h3>{{ payment.serviceName }}</h3>
+              <p>{{ payment.spaName }} · {{ paymentStatus(payment.status) }}</p>
+              <dl class="portal-facts">
+                <div><dt>Valor original</dt><dd>{{ money(payment.amount,payment.currency) }}</dd></div>
+                <div><dt>Valor estornado</dt><dd>{{ money(payment.refundedAmount,payment.currency) }}</dd></div>
+                <div><dt>Valor líquido</dt><dd>{{ money(payment.netAmount,payment.currency) }}</dd></div>
+                <div><dt>Forma de pagamento</dt><dd>{{ paymentMethod(payment.method) }}</dd></div>
+                <div><dt>Origem</dt><dd>{{ paymentSource(payment.source) }}</dd></div>
+                <div><dt>Recebimento</dt><dd>{{ date(payment.receivedAt) }}</dd></div>
+                <div><dt>Estornos</dt><dd>{{ payment.refundCount }}</dd></div>
+                @if (payment.lastRefundedAt) { <div><dt>Último estorno</dt><dd>{{ date(payment.lastRefundedAt) }}</dd></div> }
+              </dl>
+              @if (payment.status==='INCONSISTENT') { <p role="alert">Há uma divergência no registro. Entre em contato com o estabelecimento.</p> }
+              <button class="sf-button" type="button" [disabled]="vm.busy" (click)="portal.closeDetail()">Voltar</button>
+            </article>
+          } @else {
+            @if (vm.payments; as page) {
+            @if (!page.items.length) { <p>Nenhum pagamento encontrado nesta página.</p> }
+            <div class="portal-grid">
+              @for (payment of page.items; track payment.id) {
+                <article class="portal-item">
+                  <h3>{{ payment.serviceName }}</h3>
+                  <p>{{ payment.spaName }} · {{ paymentStatus(payment.status) }}</p>
+                  <p>Original: {{ money(payment.amount,payment.currency) }} · Líquido: {{ money(payment.netAmount,payment.currency) }}</p>
+                  <p>{{ date(payment.receivedAt) }}</p>
+                  <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.openPayment(payment.id)">Ver detalhes</button>
+                </article>
+              }
+            </div>
+            <div class="portal-pagination">
+              <button class="sf-button" type="button" [disabled]="vm.busy || page.page===0" (click)="portal.readPayments(page.page-1)">Anterior</button>
+              <span>Página {{ page.page+1 }}</span>
+              <button class="sf-button" type="button" [disabled]="vm.busy || !page.hasNext || page.page>=10000" (click)="portal.readPayments(page.page+1)">Próxima</button>
+            </div>
+          }
+          }
+          @if (!vm.payments && !vm.busy) { <button class="sf-button" type="button" (click)="portal.readPayments(0)">Consultar novamente</button> }
+        </section>
+      }
+      @case ('links') {
+        <section class="sf-card portal-fields">
+          <h2>Vincular estabelecimento</h2>
+          <p>Solicite o vínculo usando o endereço público do spa. O estabelecimento revisará a solicitação antes de você confirmar.</p>
+          @if (!vm.reference) {
+            <form class="portal-fields" (submit)="$event.preventDefault(); portal.createLink(slugInput.value)">
+              <label for="customer-spa-slug">Identificador público do spa</label>
+              <input id="customer-spa-slug" #slugInput type="text" maxlength="150" placeholder="spa-da-lu" required [disabled]="vm.busy">
+              <button class="sf-button sf-button--primary" type="submit" [disabled]="vm.busy">Solicitar relacionamento</button>
+            </form>
+          }
+          <form class="portal-fields" (submit)="$event.preventDefault(); portal.findLink()">
+            <label for="customer-link-ref">Referência da solicitação</label>
+            <input id="customer-link-ref" #referenceInput type="text" maxlength="36" autocomplete="off" spellcheck="false"
+              [value]="vm.reference" required [disabled]="vm.busy" (input)="portal.setReference(referenceInput.value)">
+            <p class="portal-muted">Guarde essa referência para consultar a situação depois. O portal não armazena a referência no navegador.</p>
+            <div class="portal-actions">
+              <button type="submit" class="sf-button" [disabled]="vm.busy">Consultar solicitação</button>
+              @if (vm.reference) {
+                <button type="button" class="sf-button" [disabled]="vm.busy" (click)="copyReference(vm.reference)">Copiar referência</button>
+                <button type="button" class="sf-button" [disabled]="vm.busy" (click)="portal.setReference('')">Limpar referência</button>
+              }
+            </div>
+          </form>
+          @if (vm.link; as link) {
+            <article class="portal-item">
+              <h3>Situação do relacionamento</h3>
+              <p><strong>{{ linkStatus(link.status) }}</strong></p>
+              @if (vm.requestedSlug) { <p>Estabelecimento solicitado: {{ vm.requestedSlug }}</p> }
+              @else { <p>Confira se a referência corresponde à solicitação de vínculo que você iniciou.</p> }
+              <dl class="portal-facts">
+                <div><dt>Solicitado em</dt><dd>{{ date(link.createdAt) }}</dd></div>
+                <div><dt>Prazo da solicitação</dt><dd>{{ date(link.expiresAt) }}</dd></div>
+                @if (link.reviewedAt) { <div><dt>Revisado em</dt><dd>{{ date(link.reviewedAt) }}</dd></div> }
+                @if (link.authorizationExpiresAt) { <div><dt>Validade da autorização</dt><dd>{{ date(link.authorizationExpiresAt) }}</dd></div> }
+                @if (link.confirmedAt) { <div><dt>Confirmado em</dt><dd>{{ date(link.confirmedAt) }}</dd></div> }
+              </dl>
+              @if (link.linked) { <p>Estabelecimento já vinculado à sua conta.</p> }
+              @if ((link.canConfirm || link.status==='PENDING') && !link.linked) {
+                <label class="portal-accept">
+                  <input type="checkbox" #accept [checked]="vm.accepted" [disabled]="vm.busy" (change)="portal.setAccepted(accept.checked)">
+                  {{ link.canConfirm ? 'Confirmo que desejo estabelecer este relacionamento.' : 'Confirmo que desejo cancelar esta solicitação.' }}
+                </label>
+                <div class="portal-actions">
+                  @if (link.canConfirm) { <button type="button" class="sf-button sf-button--primary" [disabled]="!vm.accepted || vm.busy" (click)="portal.confirmLink()">Confirmar vínculo</button> }
+                  @if (link.status==='PENDING') { <button type="button" class="sf-button" [disabled]="!vm.accepted || vm.busy" (click)="portal.cancelLink()">Cancelar solicitação</button> }
+                </div>
+              }
+            </article>
+          }
+        </section>
+      }
+    }
+  }
+}

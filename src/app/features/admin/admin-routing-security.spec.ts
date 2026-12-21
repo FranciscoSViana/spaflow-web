@@ -127,7 +127,7 @@ import {
 
     template: '<p>Authorized administrative content</p>'
 })
-class AuthorizedContentComponent { }
+class AuthorizedContentComponent { canLeave(): boolean { return true; } }
 
 @Component({
   selector: 'app-test-forbidden-content',
@@ -409,7 +409,7 @@ describe('AdminRoutingSecurity', () => {
                             () => busy(),
 
                         hasRole:
-                            () => roleAllowed(),
+                            (roles: readonly string[]) => roleAllowed() && (roles.length !== 1 || roles[0] !== 'TENANT_OWNER' || currentUser()?.role === 'TENANT_OWNER'),
 
                         user:
                             () => currentUser(),
@@ -546,6 +546,17 @@ describe('AdminRoutingSecurity', () => {
         expect(await navigate('/admin/customers/' + bookingId)).toBe('/admin/customers/' + bookingId);
         expect(await navigate('/admin/customers/new')).toBe('/403');
         expect(await navigate('/admin/customers/' + bookingId + '/edit')).toBe('/403');
+    });
+
+    it('should restrict customer link review to an owner with read permission', async () => {
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ]);
+        const path = '/admin/customers/' + bookingId + '/link-review';
+        expect(await navigate(path)).toBe('/403');
+        currentUser.set({ ...user(), role: 'TENANT_OWNER' });
+        granted.set([]);
+        expect(await navigate(path)).toBe('/403');
+        granted.set([TENANT_PERMISSIONS.CUSTOMERS_READ]);
+        expect(await navigate(path)).toBe(path);
     });
 
     it('should protect customer create and edit independently', async () => {
@@ -1084,7 +1095,7 @@ describe('AdminRoutingSecurity', () => {
 
         it('should protect every implemented feature route', () => {
 
-            expect(featureRoutes).toHaveLength(33);
+            expect(featureRoutes).toHaveLength(34);
 
             for (const route of featureRoutes) {
 

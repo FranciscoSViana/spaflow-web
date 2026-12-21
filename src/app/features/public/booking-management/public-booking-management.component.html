@@ -1,0 +1,135 @@
+<section class="sf-container booking-management">
+  <header>
+    <h1 class="sf-heading-serif">Consultar agendamento</h1>
+    <p>Informe a referência recebida no agendamento e o contato utilizado para verificar seu acesso.</p>
+  </header>
+  @if (flow.pending()) {
+    <div class="sf-card warning" role="status">
+      <strong>Solicitação pendente</strong>
+      <p>Não inicie outra alteração. Mantenha esta página aberta para recuperar o resultado da mesma operação.</p>
+    </div>
+  }
+  @switch (flow.step()) {
+    @case ('identify') {
+      <form class="sf-card fields" novalidate (submit)="$event.preventDefault(); flow.requestCode()">
+        <label for="management-reference">Referência de acesso</label>
+        <input id="management-reference" #referenceInput type="text" maxlength="36" autocomplete="off"
+          spellcheck="false" required [value]="flow.bookingReference()" [disabled]="flow.busy() || flow.pending()"
+          (input)="flow.bookingReference.set(referenceInput.value)">
+        <label for="management-contact">E-mail ou telefone com DDI</label>
+        <input id="management-contact" #contactInput type="text" maxlength="254" autocomplete="off"
+          placeholder="E-mail ou +5511999999999" required [value]="flow.contact()" [disabled]="flow.busy()"
+          (input)="flow.contact.set(contactInput.value)">
+        <button class="sf-button sf-button--primary" type="submit" [disabled]="flow.busy()">Solicitar código de acesso</button>
+      </form>
+    }
+    @case ('otp') {
+      <form class="sf-card fields" novalidate (submit)="$event.preventDefault(); flow.verifyCode()">
+        <label for="management-code">Código de seis dígitos</label>
+        <input id="management-code" #codeInput type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+          required [value]="flow.code()" [disabled]="flow.busy()" (input)="flow.code.set(codeInput.value)">
+        <div class="buttons">
+          <button class="sf-button sf-button--primary" type="submit" [disabled]="flow.busy()">Verificar código</button>
+          <button class="sf-button" type="button" [disabled]="flow.busy()" (click)="flow.resendCode()">Reenviar código</button>
+          <button class="sf-button" type="button" [disabled]="flow.busy()" (click)="flow.changeContact()">Alterar contato</button>
+        </div>
+      </form>
+    }
+    @case ('authorized') {
+      <div class="buttons">
+        @if (flow.pending()) {
+          <button type="button" class="sf-button sf-button--primary" [disabled]="flow.busy()" (click)="flow.retry()">Repetir mesma solicitação</button>
+        } @else {
+          <button type="button" class="sf-button" [disabled]="flow.busy()" (click)="flow.refresh()">Atualizar agendamento</button>
+          <button type="button" class="sf-button" [disabled]="flow.busy()" (click)="flow.endAccess()">Encerrar acesso</button>
+        }
+      </div>
+      @if (flow.details(); as booking) {
+        <article class="sf-card booking-summary" aria-labelledby="management-details">
+          <h2 id="management-details">{{ booking.serviceName }}</h2>
+          <p class="booking-state" role="status">{{ flow.statusLabel(booking.status) }}</p>
+          <dl>
+            <div><dt>Profissional</dt><dd>{{ booking.professionalName }}</dd></div>
+            <div><dt>Data</dt><dd>{{ date(booking.start, booking.timezone) }}</dd></div>
+            <div><dt>Horário</dt><dd>{{ time(booking.start, booking.timezone) }} – {{ time(booking.end, booking.timezone) }}</dd></div>
+            <div><dt>Valor do atendimento</dt><dd>{{ money(booking.price) }}</dd></div>
+          </dl>
+          @if (booking.status === 'PENDING_CONFIRMATION' && booking.expiresAt) {
+            <p>Prazo de confirmação: {{ date(booking.expiresAt, booking.timezone) }} às {{ time(booking.expiresAt, booking.timezone) }}.</p>
+          }
+          <p class="small">Horário do estabelecimento: {{ booking.timezone }}</p>
+          @if (!flow.operation()) {
+            <div class="buttons">
+              @if (booking.actions.canReschedule) {
+                <button class="sf-button sf-button--primary" type="button" [disabled]="flow.busy()" (click)="flow.chooseOperation('reschedule')">Reagendar</button>
+              }
+              @if (booking.actions.canCancel) {
+                <button class="sf-button" type="button" [disabled]="flow.busy()" (click)="flow.chooseOperation('cancel')">Cancelar agendamento</button>
+              }
+              @if (!booking.actions.canCancel && !booking.actions.canReschedule) {
+                <p>Não há alterações disponíveis para este agendamento.</p>
+              }
+            </div>
+          }
+        </article>
+        @if (flow.operation() === 'reschedule') {
+          <section class="sf-card fields" aria-labelledby="reschedule-title">
+            <h2 id="reschedule-title">Escolher novo horário</h2>
+            <p>O serviço e o profissional serão mantidos. A disponibilidade e as regras serão revalidadas no envio.</p>
+            <label for="range-from">Data inicial</label>
+            <input id="range-from" #fromInput type="date" [min]="flow.today()" [max]="flow.lastDay()" [value]="flow.from()"
+              [disabled]="flow.busy()" (change)="flow.changeRange(fromInput.value, flow.to())">
+            <label for="range-to">Data final (até sete dias)</label>
+            <input id="range-to" #toInput type="date" [min]="flow.from()" [max]="flow.lastDay()" [value]="flow.to()"
+              [disabled]="flow.busy()" (change)="flow.changeRange(flow.from(), toInput.value)">
+            <button type="button" class="sf-button" [disabled]="flow.busy()" (click)="flow.searchAvailability()">Consultar horários</button>
+            @if (flow.availability(); as result) {
+              @for (day of result.days; track day.date) {
+                <section class="available-day">
+                  <h3>{{ localDate(day.date) }}</h3>
+                  @if (!day.slots.length) { <p>Sem horários disponíveis.</p> }
+                  <div class="buttons">
+                    @for (slot of day.slots; track slot.start) {
+                      <button type="button" class="sf-button" [disabled]="flow.busy()"
+                        [attr.aria-pressed]="flow.selectedSlot()?.start === slot.start"
+                        (click)="flow.selectSlot(slot.start)">{{ time(slot.start, booking.timezone) }} – {{ time(slot.end, booking.timezone) }}</button>
+                    }
+                  </div>
+                </section>
+              }
+            }
+            @if (flow.selectedSlot(); as slot) {
+              <p>Novo horário: <strong>{{ date(slot.start, booking.timezone) }} às {{ time(slot.start, booking.timezone) }}</strong>.</p>
+              <label for="reschedule-reason">Motivo (opcional)</label>
+              <textarea id="reschedule-reason" #rescheduleReason maxlength="500" rows="3" [disabled]="flow.busy()"
+                [value]="flow.reason()" (input)="flow.reason.set(rescheduleReason.value); flow.accepted.set(false)"></textarea>
+              <label class="accept"><input #acceptReschedule type="checkbox" [disabled]="flow.busy()" [checked]="flow.accepted()"
+                (change)="flow.accepted.set(acceptReschedule.checked)"> Confirmo a alteração para o novo horário.</label>
+              <button type="button" class="sf-button sf-button--primary" [disabled]="flow.busy() || !flow.accepted()"
+                (click)="flow.confirmReschedule()">Confirmar reagendamento</button>
+            }
+            <button type="button" class="sf-button" [disabled]="flow.busy()" (click)="flow.closeOperation()">Voltar aos detalhes</button>
+          </section>
+        }
+        @if (flow.operation() === 'cancel') {
+          <section class="sf-card fields" aria-labelledby="cancel-title">
+            <h2 id="cancel-title">Cancelar agendamento</h2>
+            <p>O cancelamento encerra a reserva. Esta operação não pode ser desfeita nesta página.</p>
+            <label for="cancel-reason">Motivo (opcional)</label>
+            <textarea id="cancel-reason" #cancelReason maxlength="500" rows="3" [disabled]="flow.busy()"
+              [value]="flow.reason()" (input)="flow.reason.set(cancelReason.value); flow.accepted.set(false)"></textarea>
+            <label class="accept"><input #acceptCancel type="checkbox" [disabled]="flow.busy()" [checked]="flow.accepted()"
+              (change)="flow.accepted.set(acceptCancel.checked)"> Confirmo o cancelamento deste agendamento.</label>
+            <div class="buttons">
+              <button type="button" class="sf-button danger" [disabled]="flow.busy() || !flow.accepted()" (click)="flow.confirmCancellation()">Confirmar cancelamento</button>
+              <button type="button" class="sf-button" [disabled]="flow.busy()" (click)="flow.closeOperation()">Voltar aos detalhes</button>
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+  @if (flow.busy()) { <p role="status">Processando solicitação...</p> }
+  @if (flow.notice()) { <p role="status">{{ flow.notice() }}</p> }
+  @if (flow.error()) { <p class="error" role="alert">{{ flow.error() }}</p> }
+</section>

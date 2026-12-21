@@ -35,6 +35,13 @@ describe('PublicLayout', () => {
     ).not.toBeNull();
   });
 
+  it('offers public booking management without requiring login', () => {
+    const fixture = TestBed.createComponent(PublicLayout);
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href$="/agendamentos"]');
+    expect(link?.textContent?.trim()).toBe('Consultar agendamento');
+  });
+
   it('should expose the current year', () => {
     const fixture = TestBed.createComponent(PublicLayout);
 

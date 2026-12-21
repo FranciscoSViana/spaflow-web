@@ -6,6 +6,8 @@ import {
 } from '@angular/router';
 
 import { Dashboard } from './dashboard/dashboard';
+import { CustomerBookingComponent } from './booking/customer-booking.component';
+import { pendingCustomerBookingGuard } from './guards/customer-booking-pending.guard';
 
 const routes: Routes = [
   {
@@ -17,6 +19,12 @@ const routes: Routes = [
     path: 'dashboard',
     component: Dashboard,
     title: 'Minha conta | SpaFlow'
+  },
+  {
+    path: 'agendar',
+    component: CustomerBookingComponent,
+    canDeactivate: [pendingCustomerBookingGuard],
+    title: 'Novo agendamento | SpaFlow'
   }
 ];
 

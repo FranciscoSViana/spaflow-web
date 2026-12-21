@@ -14,6 +14,9 @@
         <div><dt>E-mail</dt><dd>{{ current.email || 'Não informado' }}</dd></div>
         <div><dt>Cadastrado em (horário local)</dt><dd>{{ current.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd></div>
         <div><dt>Atualizado em (horário local)</dt><dd>{{ current.updatedAt | date:'dd/MM/yyyy HH:mm' }}</dd></div></dl>
+      @if (canReviewLinks()) {
+        <p><a class="secondary" [routerLink]="['/admin/customers', current.id, 'link-review']">Revisar solicitação de vínculo</a></p>
+      }
       <h3>Observações</h3><p class="notes">{{ current.notes || 'Sem observações' }}</p>
     </section>
     @if (canReadBookings()) {

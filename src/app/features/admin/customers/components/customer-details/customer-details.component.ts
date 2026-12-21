@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { TENANT_PERMISSIONS } from '../../../../../core/auth/constants/tenant-permissions.constants';
 import { TenantActionAuthorizationService } from '../../../../../core/auth/services/tenant-action-authorization.service';
+import { AuthService } from '../../../../../core/auth/services/auth';
 import { BookingService } from '../../../bookings/services/booking.service';
 import { Booking } from '../../../bookings/models/booking.model';
 import { BOOKING_STATUS_LABELS } from '../../../bookings/models/booking-status.model';
@@ -19,6 +20,7 @@ import { customerLabel } from '../../validators/customer.validator';
 })
 export class CustomerDetailsComponent implements OnInit {
   private readonly authorization = inject(TenantActionAuthorizationService);
+  private readonly auth = inject(AuthService);
   private readonly service = inject(CustomerService);
   private readonly bookingService = inject(BookingService);
   private readonly route = inject(ActivatedRoute);
@@ -36,6 +38,7 @@ export class CustomerDetailsComponent implements OnInit {
   readonly label = customerLabel;
   readonly statusLabels = BOOKING_STATUS_LABELS;
   readonly canRead = () => this.authorization.canRead(TENANT_PERMISSIONS.CUSTOMERS_READ);
+  readonly canReviewLinks = () => this.canRead() && this.auth.hasRole(['TENANT_OWNER'], 'TENANT');
   readonly canUpdate = () => this.authorization.canManage(TENANT_PERMISSIONS.CUSTOMERS_READ, TENANT_PERMISSIONS.CUSTOMERS_UPDATE);
   readonly canReadBookings = () => this.authorization.canManage(TENANT_PERMISSIONS.CUSTOMERS_READ, TENANT_PERMISSIONS.BOOKINGS_READ);
   constructor() {

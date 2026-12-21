@@ -1,15 +1,23 @@
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,
-            minmax(min(100%, 280px), 1fr));
-    gap: var(--sf-space-5);
-}
-
-.sf-card {
-    min-height: 180px;
-
-    h2 {
-        color: var(--sf-primary-dark);
-        font-family: var(--sf-font-heading);
-    }
-}
+.portal-tabs,.portal-actions,.portal-pagination{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-block:1rem}
+.portal-tabs{padding-bottom:1rem;border-bottom:1px solid var(--sf-border)}
+.portal-tabs [aria-pressed='true']{color:#fff;background:var(--sf-primary-dark);border-color:var(--sf-primary-dark)}
+.sf-card h2{color:var(--sf-primary-dark);font-family:var(--sf-font-heading);margin-top:0}
+.portal-grid,.portal-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem}
+.portal-grid:empty{display:none}
+.portal-item{border:1px solid var(--sf-border);border-radius:8px;padding:1rem;min-width:0;overflow-wrap:anywhere}
+.portal-item h3{margin:0 0 .6rem;color:var(--sf-primary-dark)}
+.portal-item p{margin:.4rem 0}
+.portal-facts{margin:1rem 0}
+.portal-facts dt{font-size:.875rem;color:var(--sf-primary-dark)}
+.portal-facts dd{margin:.25rem 0 0;font-weight:600;overflow-wrap:anywhere}
+.portal-fields{display:grid;gap:.85rem}
+.portal-fields label{font-weight:600}
+.portal-fields input:not([type='checkbox']){width:100%;min-width:0;max-width:560px;box-sizing:border-box;padding:.75rem;border:1px solid var(--sf-border);border-radius:6px;background:var(--sf-surface);color:inherit;font:inherit}
+.portal-fields form{border-bottom:1px solid var(--sf-border);padding-bottom:1rem}
+.portal-accept{display:flex;align-items:flex-start;gap:.5rem;margin-block:1rem}
+.portal-muted{font-size:.875rem}
+.portal-error,.portal-notice{padding:.8rem;border-radius:6px;overflow-wrap:anywhere}
+.portal-error{background:#fff0e9;color:#672a21}.portal-notice{background:#e9ecdf;color:#304328}
+.portal-pagination{justify-content:flex-end}
+button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:600px){.portal-tabs .sf-button{flex:1 1 auto}.portal-pagination{justify-content:center}.portal-actions>*{max-width:100%}}

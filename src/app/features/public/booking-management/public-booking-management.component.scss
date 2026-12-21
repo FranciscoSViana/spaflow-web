@@ -1,0 +1,23 @@
+.booking-management { display: grid; gap: 1.25rem; max-width: 900px; padding-block: 2rem 4rem; }
+.booking-management h1, .booking-management h2, .booking-management h3 { margin: 0 0 .5rem; }
+.fields { display: grid; gap: .75rem; }
+.fields input:not([type='checkbox']), .fields textarea {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: .8rem;
+  border: 1px solid var(--sf-border); border-radius: 6px; font: inherit;
+  background: var(--sf-surface); color: inherit;
+}
+.fields label { font-weight: 600; }
+.buttons { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.buttons > * { max-width: 100%; }
+.booking-summary dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 1rem; }
+.booking-summary dt { color: var(--sf-primary-dark); font-size: .9rem; }
+.booking-summary dd { margin: .25rem 0; overflow-wrap: anywhere; font-weight: 600; }
+.booking-state { display: inline-block; padding: .3rem .7rem; background: #e9ecdf; color: #36442e; border-radius: 6px; }
+.small { font-size: .85rem; }
+.available-day { padding: .75rem 0; border-top: 1px solid var(--sf-border); }
+.available-day h3 { font-size: 1rem; }
+button[aria-pressed='true'] { outline: 2px solid var(--sf-primary-dark); background: #e4ead9; color: #303d29; }
+.accept { display: flex; gap: .5rem; align-items: flex-start; }
+.error, .warning { border-left: 4px solid #a85436; padding: .9rem; background: #fff4e8; color: #673220; overflow-wrap: anywhere; }
+.danger { color: #fff; background: #983e38; border-color: #983e38; }
+button:disabled { opacity: .6; cursor: not-allowed; }

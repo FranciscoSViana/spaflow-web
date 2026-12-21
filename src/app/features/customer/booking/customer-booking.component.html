@@ -1,0 +1,121 @@
+<header class="sf-page-header">
+  <h1 class="sf-heading-serif">Novo agendamento</h1>
+  <p>Escolha o atendimento que deseja reservar com sua conta.</p>
+  <a class="sf-button" routerLink="/customer/dashboard">Voltar à minha conta</a>
+</header>
+@if (!sessionActive()) {
+  <p role="alert">Sua sessão de cliente não está disponível.</p>
+} @else {
+@if (flow.view(); as vm) {
+  @if (vm.error) { <p class="booking-error" role="alert">{{ vm.error }}</p> }
+  @if (vm.busy) { <p role="status">Processando solicitação...</p> }
+  @if (vm.phase === 'catalog') {
+    <section class="sf-card booking-fields">
+      <h2>Estabelecimento</h2>
+      <form class="booking-fields" (submit)="$event.preventDefault(); flow.load(spaInput.value)">
+        <label for="customer-booking-spa">Identificador público do spa</label>
+        <input id="customer-booking-spa" #spaInput [value]="vm.tenant?.slug ?? initialSlug" maxlength="150" required
+          placeholder="spa-da-lu" [disabled]="vm.busy" autocomplete="off">
+        <button class="sf-button sf-button--primary" type="submit" [disabled]="vm.busy">Consultar serviços</button>
+      </form>
+    </section>
+    @if (vm.tenant; as spa) {
+      <section class="sf-card booking-fields">
+        <h2>{{ spa.publicName }}</h2>
+        <p>Horários no fuso do estabelecimento: {{ spa.timezone }}</p>
+        @if (!vm.services.length) { <p>Nenhum serviço disponível no momento.</p> }
+        @else {
+          <label for="customer-booking-service">Serviço</label>
+          <select id="customer-booking-service" #serviceSelect [value]="vm.serviceId" [disabled]="vm.busy"
+            (change)="flow.selectService(serviceSelect.value)">
+            <option value="">Selecione um serviço</option>
+            @for (service of vm.services; track service.id) { <option [value]="service.id">{{ service.name }} · {{ money(service.price) }}</option> }
+          </select>
+          <label for="customer-booking-professional">Profissional</label>
+          <select id="customer-booking-professional" #professionalSelect [value]="vm.professionalId"
+            [disabled]="vm.busy || !vm.serviceId" (change)="flow.selectProfessional(professionalSelect.value)">
+            <option value="">Selecione um profissional</option>
+            @for (professional of vm.professionals; track professional.id) {
+              <option [value]="professional.id">{{ professional.fullName }} · {{ professional.durationMinutes }} min · {{ money(professional.price) }}</option>
+            }
+          </select>
+          @if (vm.serviceId && !vm.busy && !vm.professionals.length) {
+            <p>Nenhum profissional disponível para o serviço.</p>
+            <button type="button" class="sf-button" (click)="flow.selectService(vm.serviceId)">Atualizar profissionais</button>
+          }
+          <label for="customer-booking-date">Data</label>
+          <input id="customer-booking-date" #dateInput type="date" [min]="vm.today" [value]="vm.date" [disabled]="vm.busy"
+            (change)="flow.selectDate(dateInput.value)">
+          <button class="sf-button sf-button--primary" type="button" [disabled]="vm.busy || !vm.professionalId || !vm.date"
+            (click)="flow.search()">Consultar horários</button>
+          @if (vm.searched) {
+            @if (!vm.slots.length) { <p>Nenhum horário disponível para esta data.</p> }
+            @else {
+              <div class="booking-slots" aria-label="Horários disponíveis">
+                @for (slot of vm.slots; track slot.start) {
+                  <button type="button" class="sf-button" [disabled]="vm.busy" (click)="flow.selectSlot(slot.start)">
+                    {{ shortTime(slot.start,spa.timezone) }} – {{ shortTime(slot.end,spa.timezone) }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        }
+      </section>
+    }
+  }
+  @if (vm.selection; as selected) {
+    @if (vm.phase !== 'receipt') {
+      <section class="sf-card booking-fields">
+        <h2>Conferir atendimento</h2>
+        <p><strong>{{ vm.tenant?.publicName }}</strong> · {{ selected.serviceName }} · {{ selected.professionalName }}</p>
+        <p>{{ time(selected.start,selected.timezone) }} – {{ shortTime(selected.end,selected.timezone) }} · {{ money(selected.price) }} (valor consultado)</p>
+        @if (vm.phase === 'review') {
+          <form class="booking-fields" (submit)="$event.preventDefault(); flow.confirm()" novalidate>
+            <label for="customer-booking-phone">Telefone com DDD</label>
+            <input id="customer-booking-phone" #phoneInput type="tel" autocomplete="tel" maxlength="30"
+              [value]="vm.phone" [disabled]="vm.busy" (input)="flow.setPhone(phoneInput.value)">
+            <small>Obrigatório no primeiro atendimento neste estabelecimento. Se já possui vínculo, pode deixar em branco.</small>
+            <label for="customer-booking-message">Mensagem ao estabelecimento (opcional)</label>
+            <textarea id="customer-booking-message" #messageInput maxlength="1000" rows="3" [disabled]="vm.busy"
+              [value]="vm.message" (input)="flow.setMessage(messageInput.value)"></textarea>
+            <label class="booking-accept"><input type="checkbox" #accept [checked]="vm.accepted" [disabled]="vm.busy"
+              (change)="flow.setAccepted(accept.checked)"> Conferi o atendimento, o horário e o valor consultado.</label>
+            <p>O horário será revalidado na solicitação. Nenhum pagamento será realizado nesta etapa.</p>
+            <div class="booking-actions">
+              <button class="sf-button sf-button--primary" type="submit" [disabled]="vm.busy || !vm.accepted">Solicitar agendamento</button>
+              <button class="sf-button" type="button" [disabled]="vm.busy" (click)="flow.returnToCatalog()">Escolher outro horário</button>
+            </div>
+          </form>
+        }
+        @if (vm.phase === 'uncertain') {
+          <button class="sf-button sf-button--primary" type="button" [disabled]="vm.busy" (click)="flow.retry()">Repetir a mesma solicitação</button>
+          <p>Não inicie um novo agendamento até confirmar o resultado deste.</p>
+        }
+        @if (vm.phase === 'relationship') {
+          <a routerLink="/customer/dashboard" class="sf-button sf-button--primary">Ir à minha conta para solicitar vínculo</a>
+        }
+        @if (vm.phase === 'rejected' || vm.phase === 'relationship') {
+          <button class="sf-button" type="button" (click)="flow.returnToCatalog()">Voltar à disponibilidade</button>
+        }
+      </section>
+    }
+    @if (vm.receipt; as receipt) {
+      <section class="sf-card booking-fields" aria-label="Resultado do agendamento">
+        <h2>{{ receipt.replayed ? 'Solicitação recuperada' : 'Agendamento registrado' }}</h2>
+        <p><strong>{{ status(receipt.booking.status) }}</strong></p>
+        <p>{{ receipt.booking.serviceName }} · {{ selected.professionalName }}</p>
+        <p>{{ time(receipt.booking.start,selected.timezone) }} – {{ time(receipt.booking.end,selected.timezone) }}</p>
+        <p>Valor registrado: <strong>{{ money(receipt.booking.price) }}</strong></p>
+        @if (receipt.booking.price !== selected.price) {
+          <p role="status">O valor registrado pelo estabelecimento difere do valor consultado anteriormente.</p>
+        }
+        @if (receipt.booking.status === 'PENDING_CONFIRMATION' && receipt.booking.expiresAt) {
+          <p>Prazo de confirmação: {{ time(receipt.booking.expiresAt,selected.timezone) }}.</p>
+        }
+        <a routerLink="/customer/dashboard" class="sf-button sf-button--primary">Consultar meus agendamentos na conta</a>
+      </section>
+    }
+  }
+}
+}

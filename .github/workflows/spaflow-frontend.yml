@@ -1,0 +1,152 @@
+name: SpaFlow Frontend - CI Docker
+
+'on':
+  push:
+    branches:
+      - '**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Testes Angular e build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ./package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Compilar TypeScript
+        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json
+
+      - name: Regressao Angular
+        run: |
+          mkdir -p reports
+          ./node_modules/.bin/ng test --watch=false \
+            --reporters=default --reporters=junit \
+            --output-file="$PWD/reports/junit.xml"
+
+      - name: Conferir baseline Angular e JUnit
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          files = sorted(Path("reports").glob("junit.xml"))
+          if not files:
+              raise SystemExit("JUnit ausente")
+          suites = []
+          cases = []
+          for file in files:
+              root = ET.parse(file).getroot()
+              suites.extend(s for s in root.iter("testsuite") if s.findall("testcase"))
+              cases.extend(root.iter("testcase"))
+          problems = sum(any(c.find(tag) is not None
+                             for tag in ("failure", "error", "skipped")) for c in cases)
+          if any("LocalAuthenticationFixtureGeneratorTest" in c.get("classname", "")
+                 for c in cases):
+              raise SystemExit("Gerador manual nao pode participar do CI")
+          print(f"Suites={len(suites)} Testes={len(cases)} Problemas={problems}")
+          if len(suites) < 148 or len(cases) < 4686 or problems:
+              raise SystemExit("Baseline F8.3.R3 nao atingida ou regressao reprovada")
+          PYCODE
+      - name: Build de producao
+        run: |
+          ./node_modules/.bin/ng build --configuration=production --output-path=dist/ci
+          test -s dist/ci/browser/index.html
+
+      - name: Guardar JUnit Angular
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontend-junit
+          path: ./reports/junit.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+  image:
+    name: Build e publicacao Docker
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Configurar publicacao (branch padrao)
+        id: publish
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch }}
+        shell: bash
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          if [[ ! "$DOCKERHUB_USERNAME" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+            echo "::error::Configure o secret DOCKERHUB_USERNAME com seu usuario do Docker Hub."
+            exit 1
+          fi
+          image="docker.io/$DOCKERHUB_USERNAME/spaflow-web"
+          {
+            echo 'tags<<SPAFLOW_TAGS'
+            printf '%s\n' "$image:sha-$GITHUB_SHA" "$image:latest"
+            echo 'SPAFLOW_TAGS'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Login Docker Hub
+        if: steps.publish.outcome == 'success'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+
+      - name: Construir imagem e publicar se autorizado
+        id: docker
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: ${{ steps.publish.outcome == 'success' }}
+          tags: ${{ steps.publish.outputs.tags || format('spaflow-web:sha-{0}', github.sha) }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=spaflow-web
+          cache-to: type=gha,mode=max,scope=spaflow-web
+
+      - name: Resultado da imagem
+        if: steps.publish.outcome == 'success'
+        shell: bash
+        env:
+          IMAGE_DIGEST: ${{ steps.docker.outputs.digest }}
+        run: |
+          test -n "$IMAGE_DIGEST"
+          printf 'Imagem spaflow-web publicada. Digest: %s\n' "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"

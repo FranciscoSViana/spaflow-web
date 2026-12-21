@@ -1,0 +1,60 @@
+<header><a [routerLink]="['/admin/customers']">Voltar aos clientes</a><h1>Revisão de solicitação de vínculo</h1></header>
+@if (!allowed()) { <p role="status">Revisão indisponível para a sessão atual.</p> }
+@else {
+  @if (loading()) { <p role="status">Carregando cadastro...</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (customer(); as current) {
+    <section class="panel">
+      <a [routerLink]="['/admin/customers', current.id]">Voltar ao cadastro</a>
+      <h2>{{ label(current) }}</h2>
+      <p>Telefone: {{ current.phone }} · E-mail: {{ current.email || 'Não informado' }}</p>
+      <p>Este é o cadastro selecionado para uma eventual autorização. A referência da solicitação não comprova a identidade do solicitante.</p>
+    </section>
+    <section class="panel">
+      <h2>Consultar solicitação</h2>
+      <label for="link-reference">Referência fornecida pelo cliente</label>
+      <div class="actions">
+        <input id="link-reference" type="text" maxlength="64" autocomplete="off" [value]="reference()" [disabled]="consulting() || submitting() || uncertain()" (input)="changeReference($any($event.target).value)">
+        <button type="button" (click)="consult()" [disabled]="consulting() || submitting()">Consultar</button>
+      </div>
+      @if (consulting()) { <p role="status">Consultando solicitação...</p> }
+      @if (uncertain()) { <p role="status">Consulte a mesma referência para reconciliar o resultado anterior.</p> }
+      @if (review(); as item) {
+        <dl><dt>Situação</dt><dd>{{ labels[item.status] }}</dd><dt>Solicitada em</dt><dd>{{ item.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</dd>
+          <dt>Expira em</dt><dd>{{ item.expiresAt | date:'dd/MM/yyyy HH:mm:ss' }}</dd>
+          @if (item.reviewedAt) { <dt>Revisada em</dt><dd>{{ item.reviewedAt | date:'dd/MM/yyyy HH:mm:ss' }}</dd> }
+        </dl>
+        @if (item.status === 'APPROVED') { <p>A autorização não comprova que o vínculo já foi confirmado pelo cliente.</p> }
+        @if (canDecide()) {
+          <div class="actions">
+            <button type="button" (click)="choose('approve')">Autorizar vínculo</button>
+            <button type="button" class="secondary" (click)="choose('reject')">Recusar solicitação</button>
+          </div>
+          @if (decision(); as selected) {
+            <div class="decision">
+              @if (selected === 'approve') {
+                <h3>Confirmar autorização</h3>
+                <p>Verifique a identidade de quem solicitou o vínculo por um canal confiável, usando dados já conhecidos do estabelecimento. Não autorize apenas com base na referência. A autorização permitirá ao solicitante confirmar o vínculo com este cadastro.</p>
+              } @else {
+                <h3>Confirmar recusa</h3><p>A solicitação será recusada, sem alterar o cadastro selecionado.</p>
+              }
+              <label class="check"><input type="checkbox" [checked]="confirmed()" (change)="confirm($any($event.target).checked)">
+                {{ selected === 'approve' ? 'Verifiquei a identidade do solicitante e confirmo o cadastro selecionado.' : 'Conferi a referência e confirmo a recusa.' }}
+              </label>
+              <div class="actions">
+                <button type="button" (click)="submit()" [disabled]="!confirmed() || !canDecide()">Confirmar {{ selected === 'approve' ? 'autorização' : 'recusa' }}</button>
+                <button type="button" class="secondary" (click)="cancelDecision()">Cancelar</button>
+              </div>
+            </div>
+          }
+        } @else {
+          @if (item.status === 'PENDING' && !submitting()) { <p>Solicitação indisponível para decisão. Consulte novamente.</p> }
+        }
+      }
+      @if (submitting()) { <p role="status">Registrando decisão...</p> }
+    </section>
+  } @else {
+    @if (!loading()) { <button type="button" (click)="loadCustomer()">Consultar cadastro novamente</button> }
+  }
+}
