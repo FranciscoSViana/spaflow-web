@@ -36,7 +36,7 @@ async function authorize(request) {
 
         if (
             !audience ||
-            !/^https:\/\/[a-z0-9-]+\.run\.app$/.test(audience)
+            !/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)?\.run\.app$/.test(audience)
         ) {
             throw new Error('Invalid upstream');
         }

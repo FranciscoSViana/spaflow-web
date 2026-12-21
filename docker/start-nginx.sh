@@ -25,7 +25,7 @@ if [ -z "${SPAFLOW_API_UPSTREAM:-}" ]; then
 fi
 
 if ! printf '%s\n' "$SPAFLOW_API_UPSTREAM" \
-    | grep -Eq '^https://[a-z0-9-]+\.run\.app$'; then
+    | grep -Eq '^https://[a-z0-9-]+(\.[a-z0-9-]+)?\.run\.app$'; then
 
     echo "Invalid SPAFLOW_API_UPSTREAM" >&2
 
@@ -55,4 +55,3 @@ echo "SpaFlow frontend configuration validated"
 exec nginx \
     -c "$CONFIG_FILE" \
     -g 'daemon off;'
-    

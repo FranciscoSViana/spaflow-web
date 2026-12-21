@@ -481,7 +481,7 @@ jobs:
             exit 1
           fi
 
-          if [[ ! "$SPAFLOW_API_UPSTREAM" =~ ^https://[a-z0-9-]+\.run\.app$ ]]; then
+          if [[ ! "$SPAFLOW_API_UPSTREAM" =~ ^https://[a-z0-9-]+(\.[a-z0-9-]+)?\.run\.app$ ]]; then
             echo "::error::URL do backend invalida."
             exit 1
           fi
@@ -556,4 +556,3 @@ jobs:
             echo "- URL: $SERVICE_URL"
             echo "- Status: Ready"
           } >> "$GITHUB_STEP_SUMMARY"
-          
