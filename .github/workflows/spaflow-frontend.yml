@@ -38,7 +38,29 @@ jobs:
           cache-dependency-path: ./package-lock.json
 
       - name: Instalar dependencias
-        run: npm ci --no-audit --no-fund
+        run: npm ci --include=dev --include=optional --no-audit --no-fund
+
+      - name: Validar dependencia de cobertura Vitest
+        run: |
+          npm ls vitest @vitest/coverage-v8 --depth=0
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const expected = lock.packages?.['node_modules/vitest']?.version;
+          const provider = lock.packages?.['node_modules/@vitest/coverage-v8']?.version;
+          const declared = manifest.devDependencies?.['@vitest/coverage-v8'];
+          const file = 'node_modules/@vitest/coverage-v8/package.json';
+          if (!expected || declared !== expected || provider !== expected ||
+              !fs.existsSync(file)) {
+            throw new Error('Coverage-v8 ausente ou divergente do Vitest travado. Confira os dois arquivos npm commitados.');
+          }
+          const installed = JSON.parse(fs.readFileSync(file, 'utf8')).version;
+          if (installed !== expected) {
+            throw new Error('Coverage-v8 instalado diverge do Vitest travado.');
+          }
+          console.log('Vitest e coverage-v8: ' + expected);
+          NODE
 
       - name: Compilar TypeScript
         run: ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json
