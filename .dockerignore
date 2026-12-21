@@ -11,6 +11,7 @@
 !docker/
 !docker/nginx.conf.template
 !docker/start-nginx.sh
+!docker/cloud-run-auth.js
 
 **/.env
 **/.env.*

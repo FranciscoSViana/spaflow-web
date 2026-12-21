@@ -1,5 +1,9 @@
+load_module /etc/nginx/modules/ngx_http_js_module.so;
+
 worker_processes 1;
+
 pid /tmp/spaflow-nginx.pid;
+
 error_log /dev/stderr warn;
 
 events {
@@ -7,8 +11,11 @@ events {
 }
 
 http {
+
     include /etc/nginx/mime.types;
+
     default_type application/octet-stream;
+
     server_tokens off;
     sendfile on;
 
@@ -18,33 +25,84 @@ http {
     uwsgi_temp_path /tmp/uwsgi;
     scgi_temp_path /tmp/scgi;
 
-    # Sem query string, cookies ou Authorization no access log.
-    log_format spaflow '$request_method $status $body_bytes_sent';
+    # Autenticacao entre servicos Cloud Run.
+
+    js_import cloud_run_auth
+        from /opt/spaflow/cloud-run-auth.js;
+
+    js_shared_dict_zone
+        zone=spaflow_tokens:128k
+        timeout=45m
+        evict;
+
+    js_var $spaflow_identity_token;
+
+    js_fetch_timeout 5s;
+
+    # Nao registrar query strings, cookies ou Authorization.
+
+    log_format spaflow
+        '$request_method $status $body_bytes_sent';
+
     access_log /dev/stdout spaflow;
 
     server {
+
         listen ${PORT};
+
         server_name _;
+
         root /usr/share/nginx/html;
         index index.html;
 
+        set $spaflow_audience "${SPAFLOW_API_UPSTREAM}";
+
+        # ==========================================
+        # HEALTH CHECK
+        # ==========================================
+
         location = /healthz {
+
             access_log off;
+
             default_type text/plain;
+
             return 200 "UP\n";
         }
+
+        # ==========================================
+        # API BACKEND
+        # ==========================================
 
         location = /api {
             return 404;
         }
 
         location ^~ /api/ {
+
+            js_access cloud_run_auth.authorize;
+
             proxy_pass ${SPAFLOW_API_UPSTREAM};
+
             proxy_http_version 1.1;
+
             proxy_set_header Host $proxy_host;
             proxy_set_header Connection "";
 
-            # Não confiar em cabeçalhos de IP enviados pelo cliente.
+            # JWT da aplicacao.
+
+            proxy_set_header Authorization
+                $http_authorization;
+
+            # Token de identidade do Google Cloud.
+
+            proxy_set_header X-Serverless-Authorization
+                "Bearer $spaflow_identity_token";
+
+            proxy_hide_header X-Serverless-Authorization;
+
+            # Nao confiar em cabecalhos enviados pelo cliente.
+
             proxy_set_header Forwarded "";
             proxy_set_header X-Forwarded-For "";
             proxy_set_header X-Real-IP "";
@@ -52,16 +110,26 @@ http {
             proxy_set_header X-Forwarded-Proto "";
             proxy_set_header X-Forwarded-Port "";
 
+            # Validacao TLS do backend.
+
             proxy_ssl_server_name on;
             proxy_ssl_verify on;
-            proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+            proxy_ssl_trusted_certificate
+                /etc/ssl/certs/ca-certificates.crt;
 
             proxy_connect_timeout 10s;
             proxy_send_timeout 60s;
             proxy_read_timeout 120s;
+
             proxy_next_upstream off;
+
             proxy_cache off;
         }
+
+        # ==========================================
+        # BLOQUEIO DO ACTUATOR
+        # ==========================================
 
         location = /actuator {
             return 404;
@@ -71,23 +139,54 @@ http {
             return 404;
         }
 
+        # ==========================================
+        # INDEX ANGULAR
+        # ==========================================
+
         location = /index.html {
-            add_header Cache-Control "no-store" always;
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Referrer-Policy "no-referrer" always;
-            add_header X-Frame-Options "DENY" always;
+
+            add_header Cache-Control
+                "no-store" always;
+
+            add_header X-Content-Type-Options
+                "nosniff" always;
+
+            add_header Referrer-Policy
+                "no-referrer" always;
+
+            add_header X-Frame-Options
+                "DENY" always;
+
             try_files $uri =404;
         }
+
+        # ==========================================
+        # ARQUIVOS ESTATICOS
+        # ==========================================
 
         location ~* \.(js|css|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|json|map)$ {
-            add_header X-Content-Type-Options "nosniff" always;
+
+            add_header X-Content-Type-Options
+                "nosniff" always;
+
             try_files $uri =404;
         }
 
+        # ==========================================
+        # ROTAS ANGULAR
+        # ==========================================
+
         location / {
-            add_header X-Content-Type-Options "nosniff" always;
-            add_header Referrer-Policy "no-referrer" always;
-            add_header X-Frame-Options "DENY" always;
+
+            add_header X-Content-Type-Options
+                "nosniff" always;
+
+            add_header Referrer-Policy
+                "no-referrer" always;
+
+            add_header X-Frame-Options
+                "DENY" always;
+
             try_files $uri $uri/ /index.html;
         }
     }
