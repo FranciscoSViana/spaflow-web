@@ -1,0 +1,164 @@
+:host {
+    display: block;
+    color: #263d31;
+}
+
+.registration-shell {
+    min-height: 100vh;
+    background: #f7f5ef;
+}
+
+.registration-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.5rem 5%;
+    background: #fff;
+}
+
+.registration-header a,
+.registration-card a {
+    color: #335b48;
+}
+
+.registration-brand {
+    font-family: Georgia, serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.registration-container {
+    max-width: 760px;
+    margin: auto;
+    padding: 3rem 1.25rem;
+}
+
+.registration-card {
+    display: grid;
+    gap: 1.25rem;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border: 1px solid #e4e8df;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 5%);
+}
+
+.registration-card h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    font-family: Georgia, serif;
+}
+
+.registration-card p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.registration-card h2 {
+    padding-top: 1rem;
+    font-size: 1.2rem;
+}
+
+.registration-card form,
+.registration-card label {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.registration-card form {
+    gap: 1.2rem;
+}
+
+.registration-card label {
+    font-weight: 600;
+}
+
+.registration-card input:not([type='checkbox']),
+.registration-card select,
+.registration-card textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.75rem;
+    border: 1px solid #aeb8ae;
+    border-radius: 8px;
+    background: #fff;
+    color: #263d31;
+    font: inherit;
+    font-weight: 400;
+}
+
+.registration-card .ng-invalid.ng-touched:not(form) {
+    border-color: #b44b4b;
+}
+
+.registration-card .registration-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-weight: 400;
+}
+
+.registration-checkbox input {
+    accent-color: #335b48;
+}
+
+.registration-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1rem;
+}
+
+.registration-button {
+    display: block;
+    padding: 1rem 1.25rem;
+    border: 0;
+    border-radius: 8px;
+    color: #fff !important;
+    background: #335b48;
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.registration-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.registration-error {
+    padding: 1rem;
+    border-radius: 8px;
+    background: #fff1f1;
+    color: #982b2b;
+}
+
+.registration-warning {
+    padding: 1rem;
+    background: #fff6df;
+    color: #775719;
+    border-radius: 8px;
+}
+
+.registration-reference {
+    padding: 1rem;
+    border-radius: 8px;
+    background: #f0f3ef;
+    overflow-wrap: anywhere;
+    user-select: all;
+}
+
+@media (max-width: 600px) {
+
+    .registration-container {
+        padding: 1.5rem 1rem;
+    }
+
+    .registration-grid {
+        grid-template-columns: 1fr;
+    }
+}

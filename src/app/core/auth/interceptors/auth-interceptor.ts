@@ -114,6 +114,32 @@ export function resolveApiContext(
     return null;
   }
 
+  // CMS da plataforma.
+  if (/^\/website\/admin\/platform(?:\/|$)/.test(relative)) {
+
+    return 'PLATFORM';
+  }
+
+  // CMS de um estabelecimento.
+  const websiteTenantPath = relative.match(
+    /^\/website\/admin\/([^/]+)(?:\/|$)/
+  );
+
+  if (
+    websiteTenantPath
+    && isValidIdentity(websiteTenantPath[1])
+  ) {
+
+    return 'TENANT';
+  }
+
+  // Endpoints publicos e destinos desconhecidos
+  // destes modulos nao devem receber JWT.
+  if (/^\/(?:website|onboarding)(?:\/|$)/.test(relative)) {
+
+    return null;
+  }
+
   if (/^\/platform(?:\/|$)/.test(relative)) {
 
     return 'PLATFORM';
@@ -393,6 +419,58 @@ export const authInterceptor: HttpInterceptorFn = (
   // 4. ISOLAMENTO DO TENANT NA FEATURE ACCESS
   // =====================================================
 
+  const websiteAdminPath =
+    request.url.split(/[?#]/, 1)[0];
+
+  const websiteTenantPrefix =
+    `${environment.apiUrl}/website/admin/`;
+
+  if (
+
+    context === 'TENANT'
+
+    && websiteAdminPath.startsWith(
+      websiteTenantPrefix
+    )
+  ) {
+
+    const destinationTenantId = websiteAdminPath
+
+      .substring(websiteTenantPrefix.length)
+
+      .split('/')[0];
+
+    if (
+
+      !auth.isAuthenticated('TENANT')
+
+      || !originalUser
+
+      || originalUser.context !== 'TENANT'
+
+      || !isValidIdentity(originalUser.tenantId)
+
+      || !isValidIdentity(destinationTenantId)
+
+      || originalUser.tenantId.toLowerCase()
+
+        !== destinationTenantId.toLowerCase()
+    ) {
+
+      return throwError(() =>
+
+        new HttpErrorResponse({
+
+          status: 403,
+
+          statusText: 'Website tenant context mismatch',
+
+          url: request.url
+        })
+      );
+    }
+  }
+
   if (accessDestination) {
 
     if (
@@ -490,11 +568,36 @@ export const authInterceptor: HttpInterceptorFn = (
       request.method
     );
 
+  const managementPath =
+    request.url.split(/[?#]/, 1)[0];
+
+  const newManagementEndpoint =
+
+    managementPath === `${environment.apiUrl}/platform/registrations`
+
+    || managementPath.startsWith(
+      `${environment.apiUrl}/platform/registrations/`
+    )
+
+    || managementPath.startsWith(
+      `${environment.apiUrl}/website/admin/`
+    );
+
+  const newManagementWrite =
+
+    newManagementEndpoint
+
+    && !['GET', 'HEAD', 'OPTIONS'].includes(
+      request.method
+    );
+
   const protectResponseSession =
 
     supportGrantEndpoint
 
-    || effectivePermissionsEndpoint;
+    || effectivePermissionsEndpoint
+
+    || newManagementEndpoint;
 
   // =====================================================
   // 6. ENVIO DO TOKEN DO CONTEXTO CORRETO
@@ -557,7 +660,7 @@ export const authInterceptor: HttpInterceptorFn = (
        * Nunca repetir automaticamente
        * operacoes de escrita de suporte.
        */
-      if (supportGrantWrite) {
+      if (supportGrantWrite || newManagementWrite) {
 
         return throwError(() => error);
       }

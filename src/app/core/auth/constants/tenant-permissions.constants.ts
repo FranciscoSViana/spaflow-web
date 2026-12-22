@@ -1,5 +1,12 @@
 export const TENANT_PERMISSIONS = Object.freeze({
 
+    WEBSITE_SETTINGS_READ:
+        'tenant.settings.read',
+
+    WEBSITE_SETTINGS_MANAGE:
+        'tenant.settings.manage',
+
+
     DASHBOARD_OPERATIONAL_READ:
         'tenant.dashboard.operational.read',
 

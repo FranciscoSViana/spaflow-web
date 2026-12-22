@@ -23,11 +23,6 @@ const loadAuth = () =>
 
 const routes: Routes = [
 
-  {
-    path: '',
-    pathMatch: 'full',
-    redirectTo: 'admin/login'
-  },
 
   {
     path: 'auth/login',
@@ -168,6 +163,14 @@ const routes: Routes = [
     path: '404',
     pathMatch: 'full',
     redirectTo: 'errors/404'
+  },
+
+  {
+    path: '',
+
+    loadChildren: () =>
+      import('./features/website/website-module')
+        .then(module => module.WebsiteModule)
   },
 
   {

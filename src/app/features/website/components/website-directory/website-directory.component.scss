@@ -1,0 +1,180 @@
+:host {
+    display: block;
+}
+
+.directory {
+    --directory-primary: var(--website-primary, #335b48);
+    --directory-surface: var(--website-surface, #ffffff);
+    --directory-background: var(--website-background, #f7f5ef);
+    --directory-text: var(--website-text, #263d31);
+    --directory-radius: var(--website-radius, 12px);
+
+    min-height: 100vh;
+    padding: 2rem max(5%, calc((100% - 1320px) / 2));
+    color: var(--directory-text);
+    background: var(--directory-background);
+}
+
+.directory-embedded {
+    min-height: auto;
+    padding: 1rem 0;
+}
+
+.directory-navigation {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.directory-navigation a {
+    color: var(--directory-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.directory-header {
+    padding: 3rem 0 2rem;
+}
+
+.directory-header h1 {
+    max-width: 750px;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.15;
+}
+
+.directory-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.directory-filters label {
+    display: grid;
+    flex: 1;
+    min-width: 220px;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.directory-filters input,
+.directory-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.7rem;
+    border: 1px solid #aeb8ae;
+    border-radius: var(--directory-radius);
+    color: var(--directory-text);
+    background: var(--directory-surface);
+    font: inherit;
+}
+
+.directory button,
+.directory-all {
+    padding: 0.8rem 1.2rem;
+    min-height: 46px;
+    border: 1px solid var(--directory-primary);
+    border-radius: var(--directory-radius);
+    background: var(--directory-primary);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.directory button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.directory button.directory-secondary {
+    background: transparent;
+    color: var(--directory-primary);
+}
+
+.directory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,
+            minmax(min(100%, 280px), 1fr));
+    gap: 1.5rem;
+}
+
+.directory-card {
+    overflow: hidden;
+    border: 1px solid rgb(0 0 0 / 6%);
+    border-radius: var(--directory-radius);
+    background: var(--directory-surface);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 4%);
+}
+
+.directory-image {
+    display: block;
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+}
+
+.directory-card-content {
+    padding: 1.5rem;
+}
+
+.directory-card h2 {
+    margin: 0.5rem 0;
+    font-size: 1.4rem;
+}
+
+.directory-category {
+    font-size: 0.85rem;
+    color: var(--directory-primary);
+    font-weight: 600;
+}
+
+.directory-profile-link {
+    display: inline-block;
+    margin-top: 1rem;
+    color: var(--directory-primary);
+    font-weight: 600;
+}
+
+.directory-message {
+    padding: 2rem;
+    border-radius: var(--directory-radius);
+    text-align: center;
+    background: var(--directory-surface);
+}
+
+.directory-all {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 1.5rem;
+    text-decoration: none;
+}
+
+.directory-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+@media (max-width: 600px) {
+
+    .directory {
+        padding: 1.25rem;
+    }
+
+    .directory-embedded {
+        padding: 1rem 0;
+    }
+
+    .directory-filters label {
+        flex-basis: 100%;
+    }
+
+    .directory-pagination {
+        flex-wrap: wrap;
+    }
+}

@@ -172,5 +172,18 @@ export const ADMIN_NAVIGATION_GROUPS:
                 navigationItem('notification-preferences', 'Preferências', '/admin/notifications/preferences', TENANT_PERMISSIONS.NOTIFICATION_PREFERENCES_READ),
                 navigationItem('notification-templates', 'Modelos de mensagem', '/admin/notifications/templates', TENANT_PERMISSIONS.NOTIFICATION_TEMPLATES_READ)
             ]
+        ),
+
+        navigationGroup(
+            'website',
+            'Presença digital',
+            [
+                navigationItem(
+                    'website-editor',
+                    'Personalizar site',
+                    '/admin/website',
+                    'tenant.settings.read'
+                )
+            ]
         )
     ]);

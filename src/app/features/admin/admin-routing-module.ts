@@ -46,6 +46,24 @@ export const ADMIN_ROUTES: Routes = [
   },
 
   {
+    path: 'website',
+
+    canActivate: [tenantPermissionGuard],
+
+    data: {
+      ...tenantPermissionData(
+        'ALL',
+        'tenant.settings.read'
+      ),
+      websiteScope: 'TENANT'
+    },
+
+    loadChildren: () =>
+      import('../website/website-editor-module')
+        .then(module => module.WebsiteEditorModule)
+  },
+
+  {
     path: 'catalog',
     loadChildren: () =>
       import('./catalog/catalog.module')

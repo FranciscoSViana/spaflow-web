@@ -1,0 +1,893 @@
+<section class="editor">
+
+    <header class="editor-header">
+
+        <div>
+
+            <h1>
+                {{ platform
+                ? 'Site da plataforma'
+                : 'Meu site' }}
+            </h1>
+
+            <p>
+                Personalize sua página, salve rascunhos
+                e controle o conteúdo publicado.
+            </p>
+
+        </div>
+
+        <button type="button" class="editor-button secondary" [disabled]="loading() || writing() || !canRead()"
+            (click)="reload()">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (errorMessage()) {
+
+    <div class="editor-error" role="alert">
+        {{ errorMessage() }}
+    </div>
+
+    }
+
+    @if (successMessage()) {
+
+    <div class="editor-success" role="status">
+        {{ successMessage() }}
+    </div>
+
+    }
+
+    @if (loading()) {
+
+    <p role="status">Carregando editor...</p>
+
+    } @else if (!canRead()) {
+
+    <p role="alert">
+        Não foi possível acessar o editor nesta sessão.
+    </p>
+
+    } @else if (state(); as current) {
+
+    <div class="editor-publication">
+
+        <div>
+            <small>Situação</small>
+
+            <strong>
+                {{ current.publishedVersion !== null
+                ? 'Publicado'
+                : 'Não publicado' }}
+            </strong>
+        </div>
+
+        <div>
+
+            <small>Versão do rascunho</small>
+
+            <strong>
+                {{ current.draftVersion ?? 'Sem rascunho' }}
+            </strong>
+
+        </div>
+
+        <div>
+
+            <small>Versão publicada</small>
+
+            <strong>
+                {{ current.publishedVersion ?? 'Nenhuma' }}
+            </strong>
+
+        </div>
+
+        @if (dirty()) {
+
+        <span class="editor-unsaved">
+            Alterações não salvas
+        </span>
+
+        }
+
+    </div>
+
+    @if (current.publishedAt) {
+
+    <p class="editor-meta">
+        Última publicação:
+        {{ current.publishedAt | date:'dd/MM/yyyy HH:mm' }}
+    </p>
+
+    }
+
+    @if (draft(); as content) {
+
+    <div class="editor-workspace">
+
+        <div class="editor-controls">
+
+            @if (!canWrite()) {
+
+            <p class="editor-meta">
+                Você possui acesso somente para visualização.
+            </p>
+
+            }
+
+            <fieldset class="editor-fieldset" [disabled]="
+                            !canWrite()
+                            || writing()
+                            || conflict()
+                        ">
+
+                <details class="editor-panel" open>
+
+                    <summary>Identidade do site</summary>
+
+                    <div class="editor-fields">
+
+                        <label>
+
+                            Nome
+
+                            <input [ngModel]="content.name" (ngModelChange)="setContent('name', $event)">
+
+                        </label>
+
+                        <label>
+
+                            Slogan
+
+                            <input [ngModel]="content.tagline"
+                                (ngModelChange)="setContent('tagline', nullable($event))">
+
+                        </label>
+
+                        <label>
+
+                            Descrição
+
+                            <textarea rows="4" [ngModel]="content.description"
+                                (ngModelChange)="setContent('description', nullable($event))">
+                                    </textarea>
+
+                        </label>
+
+                        <label>
+
+                            URL HTTPS do logotipo
+
+                            <input type="url" [ngModel]="content.logoUrl"
+                                (ngModelChange)="setContent('logoUrl', nullable($event))">
+
+                        </label>
+
+                    </div>
+
+                </details>
+
+                <details class="editor-panel" open>
+
+                    <summary>Identidade visual</summary>
+
+                    <div class="editor-fields editor-color-grid">
+
+                        <label>
+
+                            Cor principal
+
+                            <input type="color" [ngModel]="content.theme.primaryColor"
+                                (ngModelChange)="setTheme('primaryColor', $event)">
+
+                            <small>
+                                {{ content.theme.primaryColor }}
+                            </small>
+
+                        </label>
+
+                        <label>
+
+                            Cor secundária
+
+                            <input type="color" [ngModel]="content.theme.secondaryColor"
+                                (ngModelChange)="setTheme('secondaryColor', $event)">
+
+                            <small>
+                                {{ content.theme.secondaryColor }}
+                            </small>
+
+                        </label>
+
+                        <label>
+
+                            Fundo
+
+                            <input type="color" [ngModel]="content.theme.backgroundColor"
+                                (ngModelChange)="setTheme('backgroundColor', $event)">
+
+                            <small>
+                                {{ content.theme.backgroundColor }}
+                            </small>
+
+                        </label>
+
+                        <label>
+
+                            Superfícies
+
+                            <input type="color" [ngModel]="content.theme.surfaceColor"
+                                (ngModelChange)="setTheme('surfaceColor', $event)">
+
+                            <small>
+                                {{ content.theme.surfaceColor }}
+                            </small>
+
+                        </label>
+
+                        <label>
+
+                            Texto
+
+                            <input type="color" [ngModel]="content.theme.textColor"
+                                (ngModelChange)="setTheme('textColor', $event)">
+
+                            <small>
+                                {{ content.theme.textColor }}
+                            </small>
+
+                        </label>
+
+                    </div>
+
+                    <div class="editor-fields">
+
+                        <label>
+
+                            Fonte dos títulos
+
+                            <select [ngModel]="content.theme.headingFont"
+                                (ngModelChange)="setTheme('headingFont', $event)">
+
+                                <option value="SANS">Moderna</option>
+                                <option value="SERIF">Serifada</option>
+                                <option value="MONOSPACE">Monoespaçada</option>
+
+                            </select>
+
+                        </label>
+
+                        <label>
+
+                            Fonte dos textos
+
+                            <select [ngModel]="content.theme.bodyFont" (ngModelChange)="setTheme('bodyFont', $event)">
+
+                                <option value="SANS">Moderna</option>
+                                <option value="SERIF">Serifada</option>
+                                <option value="MONOSPACE">Monoespaçada</option>
+
+                            </select>
+
+                        </label>
+
+                        <label>
+
+                            Arredondamento:
+                            {{ content.theme.borderRadius }}px
+
+                            <input type="range" min="0" max="32" step="1" [ngModel]="content.theme.borderRadius"
+                                (ngModelChange)="setTheme('borderRadius', $event)">
+
+                        </label>
+
+                    </div>
+
+                </details>
+
+                <details class="editor-panel" open>
+
+                    <summary>Banner principal</summary>
+
+                    <div class="editor-fields">
+
+                        <label>
+
+                            Título principal
+
+                            <input [ngModel]="content.hero.title" (ngModelChange)="setHero('title', $event)">
+
+                        </label>
+
+                        <label>
+
+                            Subtítulo
+
+                            <textarea rows="3" [ngModel]="content.hero.subtitle"
+                                (ngModelChange)="setHero('subtitle', nullable($event))">
+                                    </textarea>
+
+                        </label>
+
+                        <label>
+
+                            URL HTTPS da imagem
+
+                            <input type="url" [ngModel]="content.hero.imageUrl"
+                                (ngModelChange)="setHero('imageUrl', nullable($event))">
+
+                        </label>
+
+                        <label>
+
+                            Texto do botão
+
+                            <input [ngModel]="content.hero.buttonLabel"
+                                (ngModelChange)="setHero('buttonLabel', nullable($event))">
+
+                        </label>
+
+                        <label>
+
+                            Ação do botão
+
+                            <select [ngModel]="content.hero.action" (ngModelChange)="setHero('action', $event)">
+
+                                @for (action of availableActions;
+                                track action.value) {
+
+                                <option [value]="action.value">
+
+                                    {{ action.label }}
+
+                                </option>
+
+                                }
+
+                            </select>
+
+                        </label>
+
+                    </div>
+
+                </details>
+
+                <details class="editor-panel">
+
+                    <summary>Contato</summary>
+
+                    <div class="editor-fields">
+
+                        <label>
+
+                            E-mail
+
+                            <input type="email" [ngModel]="content.contact.email"
+                                (ngModelChange)="setContact('email', nullable($event))">
+
+                        </label>
+
+                        <label>
+
+                            WhatsApp
+
+                            <input type="tel" placeholder="+5511999999999" [ngModel]="content.contact.whatsappPhone"
+                                (ngModelChange)="setContact('whatsappPhone', nullable($event))">
+
+                        </label>
+
+                    </div>
+
+                </details>
+
+                @if (!platform) {
+
+                <details class="editor-panel">
+
+                    <summary>Diretório público</summary>
+
+                    <div class="editor-fields">
+
+                        <label class="editor-checkbox">
+
+                            <input type="checkbox" [ngModel]="content.listed"
+                                (ngModelChange)="setContent('listed', $event)">
+
+                            Divulgar meu estabelecimento no SpaFlow
+
+                        </label>
+
+                        <label>
+
+                            Cidade
+
+                            <input [ngModel]="content.city" (ngModelChange)="setContent('city', nullable($event))">
+
+                        </label>
+
+                        <label>
+
+                            UF
+
+                            <input maxlength="2" [ngModel]="content.state"
+                                (ngModelChange)="setContent('state', nullable($event.toUpperCase()))">
+
+                        </label>
+
+                        <label>
+
+                            Segmento
+
+                            <select [ngModel]="content.segment" (ngModelChange)="setContent('segment', $event)">
+
+                                <option [ngValue]="null">
+                                    Selecione
+                                </option>
+
+                                @for (segment of segments;
+                                track segment.value) {
+
+                                <option [ngValue]="segment.value">
+
+                                    {{ segment.label }}
+
+                                </option>
+
+                                }
+
+                            </select>
+
+                        </label>
+
+                    </div>
+
+                </details>
+
+                }
+
+                <details class="editor-panel" open>
+
+                    <summary>Seções da página</summary>
+
+                    <div class="editor-fields">
+
+                        <label>
+
+                            Adicionar seção
+
+                            <select #newSection aria-label="Tipo de nova seção">
+
+                                <option value="">
+                                    Selecione
+                                </option>
+
+                                @for (section of availableSections();
+                                track section.type) {
+
+                                <option [value]="section.type">
+                                    {{ section.label }}
+                                </option>
+
+                                }
+
+                            </select>
+
+                        </label>
+
+                        <button type="button" class="editor-button secondary" [disabled]="!availableSections().length"
+                            (click)="addSection(newSection.value); newSection.value = ''">
+
+                            Adicionar seção
+
+                        </button>
+
+                        @for (section of content.sections;
+                        track section.type;
+                        let index = $index) {
+
+                        <details class="editor-section">
+
+                            <summary>
+                                {{ index + 1 }}.
+                                {{ sectionLabel(section.type) }}
+                                {{ section.enabled ? '' : ' — Oculta' }}
+                            </summary>
+
+                            <div class="editor-fields">
+
+                                <div class="editor-actions">
+
+                                    <button type="button" class="editor-button secondary" [disabled]="index === 0"
+                                        (click)="moveSection(index, -1)">
+
+                                        Subir
+
+                                    </button>
+
+                                    <button type="button" class="editor-button secondary"
+                                        [disabled]="index === content.sections.length - 1"
+                                        (click)="moveSection(index, 1)">
+
+                                        Descer
+
+                                    </button>
+
+                                    <button type="button" class="editor-button danger" (click)="removeSection(index)">
+
+                                        Remover
+
+                                    </button>
+
+                                </div>
+
+                                <label class="editor-checkbox">
+
+                                    <input type="checkbox" [ngModel]="section.enabled"
+                                        (ngModelChange)="updateSection(index, 'enabled', $event)">
+
+                                    Exibir seção
+
+                                </label>
+
+                                <label>
+
+                                    Título
+
+                                    <input [ngModel]="section.heading"
+                                        (ngModelChange)="updateSection(index, 'heading', $event)">
+
+                                </label>
+
+                                <label>
+
+                                    Conteúdo
+
+                                    <textarea rows="3" [ngModel]="section.body"
+                                        (ngModelChange)="updateSection(index, 'body', nullable($event))">
+                                                </textarea>
+
+                                </label>
+
+                                @if (section.type !== 'ESTABLISHMENTS') {
+
+                                <button type="button" class="editor-button secondary"
+                                    [disabled]="section.cards.length >= 12" (click)="addCard(index)">
+
+                                    Adicionar item
+
+                                </button>
+
+                                }
+
+                                @for (card of section.cards;
+                                track $index;
+                                let cardIndex = $index) {
+
+                                <div class="editor-card">
+
+                                    <strong>
+                                        Item {{ cardIndex + 1 }}
+                                    </strong>
+
+                                    <label>
+
+                                        Título
+
+                                        <input [ngModel]="card.title"
+                                            (ngModelChange)="updateCard(index, cardIndex, 'title', $event)">
+
+                                    </label>
+
+                                    <label>
+
+                                        Descrição
+
+                                        <textarea rows="3" [ngModel]="card.body"
+                                            (ngModelChange)="updateCard(index, cardIndex, 'body', nullable($event))">
+                                                        </textarea>
+
+                                    </label>
+
+                                    <label>
+
+                                        URL da imagem
+
+                                        <input type="url" [ngModel]="card.imageUrl"
+                                            (ngModelChange)="updateCard(index, cardIndex, 'imageUrl', nullable($event))">
+
+                                    </label>
+
+                                    <button type="button" class="editor-button danger"
+                                        (click)="removeCard(index, cardIndex)">
+
+                                        Remover item
+
+                                    </button>
+
+                                </div>
+
+                                }
+
+                            </div>
+
+                        </details>
+
+                        }
+
+                    </div>
+
+                </details>
+
+            </fieldset>
+
+        </div>
+
+        <aside class="editor-preview">
+
+            <header class="editor-preview-header">
+
+                <h2>
+                    Pré-visualização
+                </h2>
+
+                <div class="editor-actions">
+
+                    <button type="button" class="editor-button secondary" [class.active]="previewMode() === 'DESKTOP'"
+                        [attr.aria-pressed]="previewMode() === 'DESKTOP'" (click)="previewMode.set('DESKTOP')">
+
+                        Desktop
+
+                    </button>
+
+                    <button type="button" class="editor-button secondary" [class.active]="previewMode() === 'MOBILE'"
+                        [attr.aria-pressed]="previewMode() === 'MOBILE'" (click)="previewMode.set('MOBILE')">
+
+                        Celular
+
+                    </button>
+
+                </div>
+
+            </header>
+
+            @if (historyPreview(); as version) {
+
+            <div class="editor-history-preview">
+
+                Visualizando versão {{ version.version }}
+
+                <button type="button" class="editor-button secondary" (click)="backToDraftPreview()">
+
+                    Voltar ao rascunho
+
+                </button>
+
+            </div>
+
+            }
+
+            <div class="editor-preview-frame" [class.mobile]="previewMode() === 'MOBILE'">
+
+                @if (previewWebsite(); as website) {
+
+                <div inert>
+
+                    <app-website-renderer [website]="website" [platform]="platform" [preview]="true">
+                    </app-website-renderer>
+
+                </div>
+
+                }
+
+            </div>
+
+        </aside>
+
+    </div>
+
+    @if (validationErrors().length) {
+
+    <div class="editor-error" role="status">
+
+        <strong>
+            Ajustes necessários antes de salvar:
+        </strong>
+
+        <ul>
+
+            @for (error of validationErrors();
+            track error) {
+
+            <li>{{ error }}</li>
+
+            }
+
+        </ul>
+
+    </div>
+
+    }
+
+    <div class="editor-operation-bar">
+
+        <button class="editor-button secondary" type="button" [disabled]="!dirty() || writing()"
+            (click)="discardChanges()">
+
+            Descartar alterações
+
+        </button>
+
+        <button class="editor-button secondary" type="button" [disabled]="
+                        !canWrite()
+                        || writing()
+                        || conflict()
+                        || (!dirty() && current.draftVersion !== null)
+                        || validationErrors().length > 0
+                    " (click)="saveDraft()">
+
+            Salvar rascunho
+
+        </button>
+
+        <button class="editor-button" type="button" [disabled]="
+                        !canWrite()
+                        || writing()
+                        || conflict()
+                        || dirty()
+                        || current.draftVersion === null
+                        || current.draftVersion === current.publishedVersion
+                        || validationErrors().length > 0
+                    " (click)="publish()">
+
+            Publicar
+
+        </button>
+
+        <button class="editor-button danger" type="button" [disabled]="
+                        !canWrite()
+                        || writing()
+                        || conflict()
+                        || dirty()
+                        || current.publishedVersion === null
+                    " (click)="unpublish()">
+
+            Despublicar
+
+        </button>
+
+        @if (writing()) {
+
+        <span role="status">Processando...</span>
+
+        }
+
+    </div>
+
+    }
+
+    <section class="editor-history">
+
+        <header class="editor-header">
+
+            <h2>Histórico de versões</h2>
+
+            <button type="button" class="editor-button secondary" [disabled]="historyLoading() || writing()"
+                (click)="loadVersions(0)">
+
+                Atualizar histórico
+
+            </button>
+
+        </header>
+
+        @if (historyError()) {
+
+        <p class="editor-error" role="alert">
+            {{ historyError() }}
+        </p>
+
+        }
+
+        @if (historyLoading()) {
+
+        <p role="status">
+            Carregando histórico...
+        </p>
+
+        }
+
+        @if (!versions().length && !historyLoading()) {
+
+        <p>Nenhuma versão encontrada.</p>
+
+        }
+
+        @for (version of versions(); track version.version) {
+
+        <article class="editor-version">
+
+            <div>
+
+                <strong>
+                    Versão {{ version.version }}
+                </strong>
+
+                @if (version.version === current.publishedVersion) {
+
+                <span class="editor-published">
+                    Publicada
+                </span>
+
+                }
+
+                @if (version.version === current.draftVersion) {
+
+                <span class="editor-meta">
+                    Rascunho atual
+                </span>
+
+                }
+
+                <small>
+                    {{ version.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                </small>
+
+            </div>
+
+            <div class="editor-actions">
+
+                <button type="button" class="editor-button secondary" [disabled]="historyLoading() || writing()"
+                    (click)="inspectVersion(version.version)">
+
+                    Visualizar
+
+                </button>
+
+                <button type="button" class="editor-button secondary" [disabled]="
+                                !canWrite()
+                                || writing()
+                                || conflict()
+                                || dirty()
+                            " (click)="restoreVersion(version.version)">
+
+                    Restaurar
+
+                </button>
+
+            </div>
+
+        </article>
+
+        }
+
+        <div class="editor-actions">
+
+            <button type="button" class="editor-button secondary" [disabled]="historyLoading() || historyPage() === 0"
+                (click)="loadVersions(historyPage() - 1)">
+
+                Anterior
+
+            </button>
+
+            <span>Página {{ historyPage() + 1 }}</span>
+
+            <button type="button" class="editor-button secondary" [disabled]="
+                        historyLoading()
+                        || versions().length < historyPageSize
+                    " (click)="loadVersions(historyPage() + 1)">
+
+                Próxima
+
+            </button>
+
+        </div>
+
+    </section>
+
+    }
+
+</section>

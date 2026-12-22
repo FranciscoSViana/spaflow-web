@@ -1,0 +1,212 @@
+<div class="website" [ngStyle]="themeStyles">
+
+    <header class="website-header">
+
+        <a class="website-brand" [routerLink]="platform
+                ? ['/']
+                : ['/estabelecimentos', website.slug]">
+
+            @if (imageUrl(website.content.logoUrl); as logo) {
+            <img [src]="logo" [alt]="website.content.name" referrerpolicy="no-referrer">
+            }
+
+            <span>{{ website.content.name }}</span>
+
+        </a>
+
+        @if (!preview) {
+
+        <nav aria-label="Navegação principal">
+
+            @if (platform) {
+
+            <a routerLink="/estabelecimentos">
+                Estabelecimentos
+            </a>
+
+            <a routerLink="/cadastro">
+                Cadastre-se
+            </a>
+
+            <a routerLink="/admin/login">
+                Entrar
+            </a>
+
+            } @else {
+
+            <a routerLink="/estabelecimentos">
+                Outros estabelecimentos
+            </a>
+
+            @if (website.bookingEnabled && website.slug) {
+            <a [routerLink]="['/spa', website.slug]">
+                Agendar
+            </a>
+            }
+            }
+
+        </nav>
+        }
+
+    </header>
+
+    <main>
+
+        <section class="website-hero" [class.website-hero-with-image]="
+                imageUrl(website.content.hero.imageUrl)">
+
+            <div class="website-hero-content">
+
+                @if (website.content.tagline) {
+                <p class="website-tagline">
+                    {{ website.content.tagline }}
+                </p>
+                }
+
+                <h1>{{ website.content.hero.title }}</h1>
+
+                @if (website.content.hero.subtitle) {
+                <p>{{ website.content.hero.subtitle }}</p>
+                }
+
+                @if (preview && website.content.hero.action !== 'NONE') {
+
+                    <span class="website-button">
+                        {{ website.content.hero.buttonLabel || 'Saiba mais' }}
+                    </span>
+
+                } @else if (!preview) {
+
+                    @if (actionRoute; as route) {
+
+                <a class="website-button" [routerLink]="route">
+                    {{ website.content.hero.buttonLabel || 'Saiba mais' }}
+                </a>
+
+                } @else if (
+                website.content.hero.action === 'CONTACT'
+                && contactUrl
+                ) {
+
+                <a class="website-button" [href]="contactUrl" rel="noopener noreferrer">
+
+                    {{ website.content.hero.buttonLabel || 'Contato' }}
+
+                </a>
+                }
+                }
+
+            </div>
+
+            @if (imageUrl(website.content.hero.imageUrl); as heroImage) {
+
+            <img class="website-hero-image" [src]="heroImage" [alt]="website.content.name" referrerpolicy="no-referrer">
+
+            }
+
+        </section>
+
+        @for (section of sections; track section.type) {
+
+        <section class="website-section">
+
+            <h2>{{ section.heading }}</h2>
+
+            @if (section.body) {
+            <p class="website-description">
+                {{ section.body }}
+            </p>
+            }
+
+            @if (section.type === 'ESTABLISHMENTS' && platform) {
+
+            @if (!preview) {
+            <app-website-directory [embedded]="true">
+            </app-website-directory>
+            }
+
+            } @else if (section.cards.length) {
+
+            <div class="website-cards">
+
+                @for (card of section.cards; track $index) {
+
+                <article class="website-card">
+
+                    @if (imageUrl(card.imageUrl); as cardImage) {
+
+                    <img [src]="cardImage" [alt]="card.title" loading="lazy" referrerpolicy="no-referrer">
+
+                    }
+
+                    <div class="website-card-content">
+
+                        <h3>{{ card.title }}</h3>
+
+                        @if (card.body) {
+                        <p>{{ card.body }}</p>
+                        }
+
+                    </div>
+
+                </article>
+
+                }
+
+            </div>
+
+            }
+
+            @if (!preview) {
+
+            @if (section.type === 'CONTACT' && contactUrl) {
+
+            <a class="website-button" [href]="contactUrl" rel="noopener noreferrer">
+                Entre em contato
+            </a>
+
+            }
+
+            @if (section.type === 'CTA' && actionRoute; as route) {
+
+            <a class="website-button" [routerLink]="route">
+                {{ website.content.hero.buttonLabel || 'Saiba mais' }}
+            </a>
+
+            }
+            }
+
+        </section>
+
+        }
+
+    </main>
+
+    <footer class="website-footer">
+
+        <strong>{{ website.content.name }}</strong>
+
+        @if (website.content.city) {
+        <span>
+            {{ website.content.city }}
+            {{ website.content.state }}
+        </span>
+        }
+
+        @if (!platform) {
+
+        <a routerLink="/">
+            Desenvolvido com SpaFlow
+        </a>
+
+        } @else if (!preview) {
+
+        <a routerLink="/platform/login">
+            Administração da plataforma
+        </a>
+
+        }
+
+    </footer>
+
+</div>

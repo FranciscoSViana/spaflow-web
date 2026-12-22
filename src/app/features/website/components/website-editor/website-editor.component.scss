@@ -1,0 +1,278 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.editor {
+    display: grid;
+    gap: 1.25rem;
+    color: #263d31;
+}
+
+.editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.editor-header h1,
+.editor-header h2 {
+    margin: 0;
+}
+
+.editor-header p,
+.editor-meta {
+    color: #66746a;
+}
+
+.editor-publication {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    padding: 1.2rem;
+    border: 1px solid #e1e6df;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.editor-publication small,
+.editor-version small {
+    display: block;
+    color: #66746a;
+}
+
+.editor-unsaved {
+    align-self: center;
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    background: #fff3d8;
+    color: #775719;
+}
+
+.editor-workspace {
+    display: grid;
+    grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.editor-controls,
+.editor-fieldset {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.editor-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.editor-panel,
+.editor-section,
+.editor-card,
+.editor-history {
+    border: 1px solid #e1e6df;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.editor-panel summary,
+.editor-section summary {
+    padding: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.editor-fields,
+.editor-card {
+    display: grid;
+    gap: 0.85rem;
+    padding: 1rem;
+}
+
+.editor-fields label,
+.editor-card label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.editor-fields input:not([type='checkbox']),
+.editor-fields select,
+.editor-fields textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0.6rem;
+    border: 1px solid #aeb8ae;
+    border-radius: 6px;
+    background: white;
+    color: #263d31;
+    font: inherit;
+    font-weight: 400;
+}
+
+.editor-fields input[type='range'] {
+    padding: 0;
+    accent-color: #335b48;
+}
+
+.editor-fields input[type='color'] {
+    height: 48px;
+    padding: 0.25rem;
+    cursor: pointer;
+}
+
+.editor-color-grid {
+    grid-template-columns: 1fr 1fr;
+}
+
+.editor-fields .editor-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.editor-button {
+    padding: 0.65rem 1rem;
+    border: 1px solid #335b48;
+    border-radius: 7px;
+    background: #335b48;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.editor-button.secondary {
+    background: white;
+    color: #335b48;
+}
+
+.editor-button.danger {
+    background: white;
+    border-color: #a63232;
+    color: #a63232;
+}
+
+.editor-button.active {
+    background: #e0eadf;
+}
+
+.editor-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.editor-actions,
+.editor-operation-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.editor-preview {
+    position: sticky;
+    top: 1rem;
+    min-width: 0;
+    padding: 0.75rem;
+    border: 1px solid #e1e6df;
+    border-radius: 12px;
+    background: #e9ede7;
+}
+
+.editor-preview-header,
+.editor-history-preview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0.5rem 0.5rem 1rem;
+}
+
+.editor-preview-header h2 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.editor-preview-frame {
+    width: 100%;
+    max-height: 75vh;
+    margin: auto;
+    overflow: auto;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.editor-preview-frame.mobile {
+    max-width: 390px;
+    border: 6px solid #263d31;
+    border-radius: 24px;
+}
+
+.editor-operation-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    justify-content: flex-end;
+    padding: 1rem;
+    border: 1px solid #e1e6df;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.editor-history {
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+}
+
+.editor-version {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid #e1e6df;
+}
+
+.editor-published {
+    margin-left: 0.5rem;
+    color: #235b36;
+}
+
+.editor-error,
+.editor-success {
+    padding: 1rem;
+    border-radius: 8px;
+}
+
+.editor-error {
+    background: #fde9e9;
+    color: #982b2b;
+}
+
+.editor-success {
+    background: #e3f3e8;
+    color: #235b36;
+}
+
+@media (max-width: 1050px) {
+
+    .editor-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-preview {
+        position: static;
+    }
+}

@@ -1,0 +1,180 @@
+<section class="directory" [class.directory-embedded]="embedded">
+
+    @if (!embedded) {
+
+    <nav class="directory-navigation">
+        <a routerLink="/">SpaFlow</a>
+        <a routerLink="/cadastro">Cadastre seu estabelecimento</a>
+    </nav>
+
+    <header class="directory-header">
+
+        <h1>Encontre seu momento de bem-estar</h1>
+
+        <p>
+            Conheça os estabelecimentos que fazem parte do SpaFlow.
+        </p>
+
+    </header>
+
+    <form class="directory-filters" (ngSubmit)="applyFilters()">
+
+        <label>
+
+            Buscar estabelecimento
+
+            <input type="search" name="search" maxlength="150" [(ngModel)]="search" placeholder="Nome ou localização">
+
+        </label>
+
+        <label>
+
+            Segmento
+
+            <select name="segment" [(ngModel)]="segment">
+
+                <option [ngValue]="null">
+                    Todos os segmentos
+                </option>
+
+                @for (item of segments; track item.value) {
+
+                <option [ngValue]="item.value">
+                    {{ item.label }}
+                </option>
+
+                }
+
+            </select>
+
+        </label>
+
+        <button type="submit">Buscar</button>
+
+        <button class="directory-secondary" type="button" (click)="clearFilters()">
+
+            Limpar
+
+        </button>
+
+    </form>
+
+    }
+
+    @if (state$ | async; as state) {
+
+    @if (state.loading) {
+
+    <p role="status">Carregando estabelecimentos...</p>
+
+    } @else if (state.error) {
+
+    <div role="alert" class="directory-message">
+
+        <p>Não foi possível carregar os estabelecimentos.</p>
+
+        <button type="button" (click)="retry()">
+            Tentar novamente
+        </button>
+
+    </div>
+
+    } @else if (state.result; as result) {
+
+    @if (!result.content.length) {
+
+    <div class="directory-message">
+
+        <h3>Nenhum estabelecimento encontrado</h3>
+
+        <p>
+            {{ embedded
+            ? 'Novos estabelecimentos serão divulgados aqui.'
+            : 'Experimente alterar os filtros da sua busca.' }}
+        </p>
+
+    </div>
+
+    } @else {
+
+    <div class="directory-grid">
+
+        @for (item of result.content; track item.slug) {
+
+        <article class="directory-card">
+
+            @if (imageUrl(item.imageUrl); as image) {
+
+            <img class="directory-image" [src]="image" [alt]="item.name" loading="lazy" referrerpolicy="no-referrer">
+
+            }
+
+            <div class="directory-card-content">
+
+                <span class="directory-category">
+                    {{ segmentLabel(item.segment) }}
+                </span>
+
+                <h2>{{ item.name }}</h2>
+
+                @if (item.tagline) {
+                <p>{{ item.tagline }}</p>
+                }
+
+                @if (item.city) {
+                <p>{{ item.city }} - {{ item.state }}</p>
+                }
+
+                <a class="directory-profile-link" [routerLink]="[
+                                        '/estabelecimentos',
+                                        item.slug
+                                    ]">
+
+                    Conhecer estabelecimento
+
+                </a>
+
+            </div>
+
+        </article>
+
+        }
+
+    </div>
+
+    @if (!embedded) {
+
+    <nav class="directory-pagination" aria-label="Paginação">
+
+        <button type="button" [disabled]="result.page === 0" (click)="changePage(result.page - 1)">
+
+            Anterior
+
+        </button>
+
+        <span>Página {{ result.page + 1 }}</span>
+
+        <button type="button" [disabled]="!result.hasNext" (click)="changePage(result.page + 1)">
+
+            Próxima
+
+        </button>
+
+    </nav>
+
+    }
+    }
+
+    }
+
+    }
+
+    @if (embedded) {
+
+    <a class="directory-all" routerLink="/estabelecimentos">
+        Ver todos os estabelecimentos
+    </a>
+
+    }
+
+</section>

@@ -249,9 +249,9 @@ describe('AdminLayout', () => {
         '.navigation-group'
       );
 
-    expect(elements).toHaveLength(7);
+    expect(elements).toHaveLength(8);
 
-    expect(navigationLinks()).toHaveLength(17);
+    expect(navigationLinks()).toHaveLength(18);
 
     expect(navigationPaths()).toEqual([
       '/admin/dashboard',
@@ -270,7 +270,8 @@ describe('AdminLayout', () => {
       '/admin/financial',
       '/admin/notifications',
       '/admin/notifications/preferences',
-      '/admin/notifications/templates'
+      '/admin/notifications/templates',
+      '/admin/website'
     ]);
 
     expect(navigationText()).toContain('Comunicação');
@@ -340,7 +341,7 @@ describe('AdminLayout', () => {
 
     render();
 
-    expect(navigationLinks()).toHaveLength(17);
+    expect(navigationLinks()).toHaveLength(18);
 
     groups.set([]);
 

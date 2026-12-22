@@ -156,9 +156,10 @@ describe('AdminNavigationService', () => {
 
         granted.set(TENANT_PERMISSION_CODES);
 
-        expect(service.groups()).toHaveLength(7);
+        expect(service.groups()).toHaveLength(8);
 
-        expect(paths()).toHaveLength(17);
+        expect(paths()).toHaveLength(18);
+        expect(paths()).toContain('/admin/website');
 
         expect(
             service.firstAuthorizedPath()

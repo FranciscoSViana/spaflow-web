@@ -1136,6 +1136,36 @@ describe('AdminRoutingSecurity', () => {
 
             const routesByPath = new Map<string, Route>();
 
+            // Protected lazy-loaded website editor.
+
+            const websiteRoute = ADMIN_ROUTES.find(
+                route => route.path === 'website'
+            );
+
+            if (!websiteRoute) {
+                throw new Error(
+                    'Website editor route is missing'
+                );
+            }
+
+            expect(
+                typeof websiteRoute.loadChildren
+            ).toBe('function');
+
+            expect(
+                websiteRoute.canActivate
+            ).toContain(tenantPermissionGuard);
+
+            expect(
+                websiteRoute.redirectTo
+            ).toBeUndefined();
+
+            routesByPath.set(
+                '/admin/website',
+                websiteRoute
+            );
+
+
             for (const route of ADMIN_ROUTES) {
 
                 if (route.component) {

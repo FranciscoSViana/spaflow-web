@@ -1,0 +1,376 @@
+<div class="registration-shell">
+
+    <header class="registration-header">
+
+        <a routerLink="/" class="registration-brand">
+            SpaFlow
+        </a>
+
+        <a routerLink="/admin/login">
+            Já tenho uma conta
+        </a>
+
+    </header>
+
+    <main class="registration-container">
+
+        @if (completed()) {
+
+        <section class="registration-card" role="status">
+
+            <h1>Operação concluída</h1>
+
+            <p>{{ successMessage() }}</p>
+
+            @if (mode === 'REGISTER' && registrationId()) {
+
+            <p>Guarde o identificador da solicitação:</p>
+
+            <code class="registration-reference">
+                        {{ registrationId() }}
+                    </code>
+
+            <a routerLink="/cadastro/reenvio">
+                Reenviar confirmação de e-mail
+            </a>
+            }
+
+            @if (mode === 'ACTIVATE') {
+
+            <a class="registration-button" routerLink="/admin/login">
+
+                Acessar meu estabelecimento
+
+            </a>
+
+            } @else {
+
+            <a routerLink="/">Voltar ao SpaFlow</a>
+
+            }
+
+        </section>
+
+        } @else {
+
+        <section class="registration-card">
+
+            @if (errorMessage()) {
+
+            <div class="registration-error" role="alert">
+                {{ errorMessage() }}
+            </div>
+
+            }
+
+            @if (mode === 'REGISTER') {
+
+            <h1>Cadastre seu estabelecimento</h1>
+
+            <p>
+                Faça parte do SpaFlow. Sua solicitação será
+                analisada após a confirmação do seu e-mail.
+            </p>
+
+            @if (!registrationAvailable) {
+
+            <p role="status">
+                As inscrições ainda não estão abertas.
+            </p>
+
+            } @else {
+
+            @if (!hasPublishedTerms) {
+            <p class="registration-warning">
+                Ambiente de homologação.
+                Utilize exclusivamente dados de teste.
+            </p>
+            }
+
+            <form [formGroup]="registrationForm" (ngSubmit)="register()">
+
+                <h2>Estabelecimento</h2>
+
+                <label>
+
+                    Nome do estabelecimento
+
+                    <input formControlName="establishmentName" maxlength="150" (blur)="generateSlug()" required>
+
+                </label>
+
+                <label>
+
+                    Identificador público
+
+                    <input formControlName="requestedSlug" maxlength="100" required>
+
+                    <small>
+                        /estabelecimentos/{{ registrationForm.controls.requestedSlug.value }}
+                    </small>
+
+                </label>
+
+                <label>
+
+                    Segmento
+
+                    <select formControlName="segment">
+
+                        @for (segment of segments;
+                        track segment.value) {
+
+                        <option [value]="segment.value">
+                            {{ segment.label }}
+                        </option>
+
+                        }
+
+                    </select>
+
+                </label>
+
+                <div class="registration-grid">
+
+                    <label>
+
+                        Cidade
+
+                        <input formControlName="city">
+
+                    </label>
+
+                    <label>
+
+                        UF
+
+                        <input formControlName="state" maxlength="2" placeholder="SP">
+
+                    </label>
+
+                </div>
+
+                <label>
+
+                    Telefone comercial (opcional)
+
+                    <input type="tel" formControlName="commercialPhone">
+
+                </label>
+
+                <label>
+
+                    Sobre seu estabelecimento
+
+                    <textarea formControlName="description" maxlength="1000" rows="4">
+                                </textarea>
+
+                </label>
+
+                <h2>Responsável pelo estabelecimento</h2>
+
+                <label>
+
+                    Nome completo
+
+                    <input formControlName="ownerFullName" autocomplete="name" required>
+
+                </label>
+
+                <label>
+
+                    E-mail
+
+                    <input type="email" formControlName="ownerEmail" autocomplete="email" required>
+
+                </label>
+
+                <label>
+
+                    Telefone
+
+                    <input type="tel" formControlName="phone" autocomplete="tel" required>
+
+                </label>
+
+                @if (hasPublishedTerms) {
+
+                <div>
+
+                    <a [href]="terms.termsUrl" target="_blank" rel="noopener noreferrer">
+
+                        Termos de adesão
+
+                    </a>
+
+                    ·
+
+                    <a [href]="terms.privacyUrl" target="_blank" rel="noopener noreferrer">
+
+                        Política de privacidade
+
+                    </a>
+
+                </div>
+
+                }
+
+                <label class="registration-checkbox">
+
+                    <input type="checkbox" formControlName="termsAccepted">
+
+                    @if (hasPublishedTerms) {
+                    Li e aceito os termos de adesão
+                    e estou ciente da política de privacidade.
+                    } @else {
+                    Confirmo que estou utilizando dados
+                    fictícios para homologação.
+                    }
+
+                </label>
+
+                <button class="registration-button" type="submit" [disabled]="loading()">
+
+                    {{ loading()
+                    ? 'Enviando...'
+                    : 'Enviar solicitação' }}
+
+                </button>
+
+            </form>
+
+            }
+
+            <a routerLink="/cadastro/reenvio">
+                Já solicitei o cadastro
+            </a>
+
+            }
+
+            @if (mode === 'VERIFY') {
+
+            <h1>Confirme seu e-mail</h1>
+
+            @if (hasToken()) {
+
+            <p>
+                Confirme para encaminhar sua solicitação
+                à administração do SpaFlow.
+            </p>
+
+            <button class="registration-button" type="button" [disabled]="loading()" (click)="verifyEmail()">
+
+                {{ loading()
+                ? 'Confirmando...'
+                : 'Confirmar e-mail' }}
+
+            </button>
+
+            } @else {
+
+            <p>
+                Link de confirmação ausente ou inválido.
+            </p>
+
+            }
+
+            <a routerLink="/cadastro/reenvio">
+                Solicitar novo link
+            </a>
+
+            }
+
+            @if (mode === 'RESEND') {
+
+            <h1>Reenviar confirmação</h1>
+
+            <form [formGroup]="resendForm" (ngSubmit)="resendVerification()">
+
+                <label>
+
+                    Identificador da solicitação
+
+                    <input formControlName="registrationId" required>
+
+                </label>
+
+                <label>
+
+                    E-mail do responsável
+
+                    <input type="email" formControlName="ownerEmail" required>
+
+                </label>
+
+                <button class="registration-button" type="submit" [disabled]="loading()">
+
+                    {{ loading()
+                    ? 'Enviando...'
+                    : 'Reenviar confirmação' }}
+
+                </button>
+
+            </form>
+
+            }
+
+            @if (mode === 'ACTIVATE') {
+
+            <h1>Ative seu acesso</h1>
+
+            @if (hasToken()) {
+
+            <p>
+                Caso já possua uma conta SpaFlow,
+                informe sua senha atual.
+                Para uma conta nova, defina uma senha
+                com pelo menos 12 caracteres.
+            </p>
+
+            <form [formGroup]="activationForm" (ngSubmit)="activateOwner()">
+
+                <label>
+
+                    Senha
+
+                    <input type="password" autocomplete="off" formControlName="password" maxlength="72" required>
+
+                </label>
+
+                <label>
+
+                    Confirme a senha
+
+                    <input type="password" autocomplete="off" formControlName="confirmPassword" maxlength="72" required>
+
+                </label>
+
+                <button class="registration-button" type="submit" [disabled]="loading()">
+
+                    {{ loading()
+                    ? 'Ativando...'
+                    : 'Ativar minha conta' }}
+
+                </button>
+
+            </form>
+
+            } @else {
+
+            <p>
+                Convite inválido ou ausente.
+                Solicite um novo convite à administração
+                da plataforma.
+            </p>
+
+            }
+
+            }
+
+        </section>
+
+        }
+
+    </main>
+
+</div>

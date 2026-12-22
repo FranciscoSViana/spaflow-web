@@ -38,6 +38,8 @@ describe('authGuard', () => {
 
   beforeEach(() => {
 
+    TestBed.resetTestingModule();
+
     authenticated = false;
 
     restoreSession.mockClear();

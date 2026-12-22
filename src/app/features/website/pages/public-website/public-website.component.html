@@ -1,0 +1,48 @@
+@if (state$ | async; as state) {
+
+@if (state.loading) {
+
+<div class="website-state" role="status">
+    Carregando página...
+</div>
+
+} @else if (state.website; as website) {
+
+<app-website-renderer [website]="website" [platform]="platform">
+</app-website-renderer>
+
+} @else {
+
+<section class="website-state" role="alert">
+
+    @if (state.error === 'NOT_FOUND') {
+
+    <h1>Página indisponível</h1>
+
+    <p>
+        Este estabelecimento ainda não possui uma página publicada.
+    </p>
+
+    } @else {
+
+    <h1>Não foi possível carregar a página</h1>
+
+    <p>
+        Tente novamente em alguns instantes.
+    </p>
+
+    }
+
+    <a routerLink="/estabelecimentos">
+        Conhecer estabelecimentos
+    </a>
+
+    <a routerLink="/admin/login">
+        Acessar minha conta
+    </a>
+
+</section>
+
+}
+
+}

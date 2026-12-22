@@ -80,6 +80,39 @@ const routes: Routes = [
   },
 
   {
+    path: 'website',
+
+    canActivate: [roleGuard],
+
+    data: {
+      context: 'PLATFORM',
+      authenticationContext: 'PLATFORM',
+      roles: ['PLATFORM_OWNER'],
+      websiteScope: 'PLATFORM'
+    },
+
+    loadChildren: () =>
+      import('../website/website-editor-module')
+        .then(module => module.WebsiteEditorModule)
+  },
+
+  {
+    path: 'registrations',
+
+    canActivate: [roleGuard],
+
+    data: {
+      context: 'PLATFORM',
+      authenticationContext: 'PLATFORM',
+      roles: ['PLATFORM_OWNER']
+    },
+
+    loadChildren: () =>
+      import('../onboarding/registration-management-module')
+        .then(module => module.RegistrationManagementModule)
+  },
+
+  {
     path: 'audit',
     component: PlatformAuditComponent,
 

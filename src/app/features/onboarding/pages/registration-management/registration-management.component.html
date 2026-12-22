@@ -1,0 +1,442 @@
+<section class="management-page">
+
+    <header class="management-header">
+
+        <div>
+
+            <h1>Solicitações de cadastro</h1>
+
+            <p>
+                Gerencie a entrada de novos estabelecimentos no SpaFlow.
+            </p>
+
+        </div>
+
+        <button class="management-button management-secondary" type="button"
+            [disabled]="loading() || actionLoading() || detailLoading()" (click)="load(0)">
+
+            Atualizar
+
+        </button>
+
+    </header>
+
+    @if (errorMessage()) {
+
+    <div class="management-error" role="alert">
+        {{ errorMessage() }}
+    </div>
+
+    }
+
+    @if (successMessage()) {
+
+    <div class="management-success" role="status">
+        {{ successMessage() }}
+    </div>
+
+    }
+
+    <div class="management-filter">
+
+        <label>
+
+            Situação
+
+            <select [value]="status()" [disabled]="loading() || actionLoading() || detailLoading()"
+                (change)="changeStatus($any($event.target).value)">
+
+                @for (item of statuses; track item.value) {
+
+                <option [value]="item.value">
+                    {{ item.label }}
+                </option>
+
+                }
+
+            </select>
+
+        </label>
+
+        @if (result(); as page) {
+
+        <span>
+            {{ page.totalElements }} solicitações nesta situação
+        </span>
+
+        }
+
+    </div>
+
+    @if (loading()) {
+
+    <p role="status">Carregando solicitações...</p>
+
+    } @else if (result(); as page) {
+
+    @if (!page.content.length) {
+
+    <div class="management-panel">
+
+        Nenhuma solicitação encontrada nesta situação.
+
+    </div>
+
+    } @else {
+
+    <div class="management-table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Estabelecimento</th>
+                    <th>Responsável</th>
+                    <th>Solicitação</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                @for (item of page.content; track item.id) {
+
+                <tr>
+
+                    <td>
+
+                        <strong>
+                            {{ item.establishmentName }}
+                        </strong>
+
+                        <small>
+                            {{ item.city }}
+                            {{ item.state }}
+                        </small>
+
+                    </td>
+
+                    <td>
+
+                        {{ item.ownerFullName }}
+
+                        <small>{{ item.ownerEmail }}</small>
+
+                    </td>
+
+                    <td>
+                        {{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                    </td>
+
+                    <td>
+
+                        <span class="management-status" [attr.data-status]="item.status">
+
+                            {{ statusLabels[item.status] }}
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <button class="management-button management-secondary" type="button"
+                            [disabled]="detailLoading() || actionLoading()" (click)="openDetails(item.id)">
+
+                            Analisar
+
+                        </button>
+
+                    </td>
+
+                </tr>
+
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <nav class="management-pagination">
+
+        <button class="management-button management-secondary" type="button"
+            [disabled]="page.page === 0 || actionLoading() || detailLoading()" (click)="load(page.page - 1)">
+
+            Anterior
+
+        </button>
+
+        <span>Página {{ page.page + 1 }}</span>
+
+        <button class="management-button management-secondary" type="button"
+            [disabled]="!hasNextPage() || actionLoading() || detailLoading()" (click)="load(page.page + 1)">
+
+            Próxima
+
+        </button>
+
+    </nav>
+
+    }
+
+    }
+
+    @if (detailLoading()) {
+
+    <p role="status">Carregando detalhes...</p>
+
+    }
+
+    @if (selected(); as item) {
+
+    <section class="management-panel management-details">
+
+        <header class="management-header">
+
+            <h2>{{ item.establishmentName }}</h2>
+
+            <button class="management-button management-secondary" type="button" [disabled]="actionLoading()"
+                (click)="closeDetails()">
+
+                Fechar
+
+            </button>
+
+        </header>
+
+        <dl class="management-data">
+
+            <div>
+                <dt>Identificador</dt>
+                <dd>{{ item.id }}</dd>
+            </div>
+
+            <div>
+                <dt>Slug solicitado</dt>
+                <dd>{{ item.requestedSlug }}</dd>
+            </div>
+
+            <div>
+                <dt>Responsável</dt>
+                <dd>{{ item.ownerFullName }}</dd>
+            </div>
+
+            <div>
+                <dt>E-mail</dt>
+                <dd>{{ item.ownerEmail }}</dd>
+            </div>
+
+            <div>
+                <dt>Telefone</dt>
+                <dd>{{ item.phone }}</dd>
+            </div>
+
+            <div>
+                <dt>Telefone comercial</dt>
+                <dd>{{ item.commercialPhone || 'Não informado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Segmento</dt>
+                <dd>{{ item.segment }}</dd>
+            </div>
+
+            <div>
+                <dt>Localização</dt>
+                <dd>{{ item.city }} {{ item.state }}</dd>
+            </div>
+
+            <div>
+                <dt>E-mail verificado</dt>
+                <dd>
+                    {{ item.emailVerifiedAt
+                    ? (item.emailVerifiedAt | date:'dd/MM/yyyy HH:mm')
+                    : 'Não verificado' }}
+                </dd>
+            </div>
+
+            <div>
+                <dt>Situação</dt>
+                <dd>{{ statusLabels[item.status] }}</dd>
+            </div>
+
+            <div>
+                <dt>Descrição</dt>
+                <dd>{{ item.description || 'Não informada' }}</dd>
+            </div>
+
+            @if (item.approvedTenantId) {
+
+            <div>
+
+                <dt>Estabelecimento provisionado</dt>
+
+                <dd>
+
+                    <a [routerLink]="[
+                                    '/platform/tenants',
+                                    item.approvedTenantId
+                                ]">
+
+                        Visualizar estabelecimento
+
+                    </a>
+
+                </dd>
+
+            </div>
+
+            <div>
+
+                <dt>Ativação do proprietário</dt>
+
+                <dd>
+
+                    {{ item.ownerActivatedAt
+                    ? 'Conta ativada'
+                    : 'Aguardando ativação' }}
+
+                </dd>
+
+            </div>
+
+            <div>
+
+                <dt>Envio do convite</dt>
+
+                <dd>
+                    {{ item.invitationDeliveryStatus || 'Não informado' }}
+                </dd>
+
+            </div>
+
+            }
+
+            @if (item.rejectionReason) {
+
+            <div>
+
+                <dt>Motivo da recusa</dt>
+
+                <dd>{{ item.rejectionReason }}</dd>
+
+            </div>
+
+            }
+
+        </dl>
+
+        @if (!pendingAction()) {
+
+        <div class="management-actions">
+
+            @if (canExecute(item, 'APPROVE')) {
+
+            <button class="management-button" type="button" (click)="prepareAction('APPROVE')">
+
+                Aprovar estabelecimento
+
+            </button>
+
+            }
+
+            @if (canExecute(item, 'REJECT')) {
+
+            <button class="management-button management-danger" type="button" (click)="prepareAction('REJECT')">
+
+                Recusar
+
+            </button>
+
+            }
+
+            @if (canExecute(item, 'RESEND')) {
+
+            <button class="management-button" type="button" (click)="prepareAction('RESEND')">
+
+                Reenviar convite
+
+            </button>
+
+            }
+
+        </div>
+
+        } @else {
+
+        <div class="management-confirmation">
+
+            @switch (pendingAction()) {
+
+            @case ('APPROVE') {
+
+            <h3>Confirmar aprovação</h3>
+
+            <p>
+                O estabelecimento será criado e o convite
+                de ativação será solicitado.
+            </p>
+
+            }
+
+            @case ('REJECT') {
+
+            <h3>Confirmar recusa</h3>
+
+            <label>
+
+                Motivo da recusa
+
+                <textarea [formControl]="rejectionReason" maxlength="1000" rows="4">
+                                </textarea>
+
+            </label>
+
+            }
+
+            @case ('RESEND') {
+
+            <h3>Reenviar convite</h3>
+
+            <p>
+                A solicitação de um novo convite invalida
+                o convite anterior.
+            </p>
+
+            }
+
+            }
+
+            <div class="management-actions">
+
+                <button class="management-button" type="button" [disabled]="actionLoading()" (click)="confirmAction()">
+
+                    {{ actionLoading()
+                    ? 'Processando...'
+                    : 'Confirmar operação' }}
+
+                </button>
+
+                <button class="management-button management-secondary" type="button" [disabled]="actionLoading()"
+                    (click)="cancelAction()">
+
+                    Cancelar
+
+                </button>
+
+            </div>
+
+        </div>
+
+        }
+
+    </section>
+
+    }
+
+</section>

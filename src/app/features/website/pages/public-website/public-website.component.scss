@@ -1,0 +1,26 @@
+:host {
+    display: block;
+}
+
+.website-state {
+    display: flex;
+    min-height: 70vh;
+    padding: 2rem;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    background: #f7f5ef;
+    color: #335b48;
+}
+
+.website-state h1,
+.website-state p {
+    margin: 0;
+}
+
+.website-state a {
+    color: #335b48;
+    font-weight: 600;
+}
