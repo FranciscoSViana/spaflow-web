@@ -486,7 +486,25 @@ jobs:
             exit 1
           fi
 
-          IMAGE_URI="docker.io/${DOCKERHUB_USERNAME}/spaflow-web@${IMAGE_DIGEST}"
+          IMAGE_URI="docker.io/${DOCKERHUB_USERNAME}/spaflow-web:sha-${GITHUB_SHA}"
+
+          # Conferir a tag publica e o digest antes do deploy.
+          FOUND=false
+          for attempt in 1 2 3 4 5; do
+            if MANIFEST="$(docker buildx imagetools inspect "$IMAGE_URI" 2>/dev/null)"; then
+              REMOTE_DIGEST="$(printf '%s\n' "$MANIFEST" | awk '$1 == "Digest:" {print $2; exit}')"
+              if [[ "$REMOTE_DIGEST" == "$IMAGE_DIGEST" ]]; then
+                FOUND=true
+                break
+              fi
+            fi
+            sleep 15
+          done
+
+          if [[ "$FOUND" != true ]]; then
+            echo "::error::Tag publica indisponivel ou digest divergente no Docker Hub."
+            exit 1
+          fi
 
           echo "Configuracoes obrigatorias verificadas."
 
