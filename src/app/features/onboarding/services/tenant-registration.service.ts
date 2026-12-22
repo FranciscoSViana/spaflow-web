@@ -22,6 +22,7 @@ import {
 } from '../../../core/auth/context/authentication-context';
 
 import {
+    RegistrationAvailability,
     ActivateTenantOwnerRequest,
     ResendRegistrationVerificationRequest,
     TenantRegistration,
@@ -44,6 +45,13 @@ export class TenantRegistrationService {
 
     private readonly managementUrl =
         `${environment.apiUrl}/platform/registrations`;
+
+    availability(): Observable<RegistrationAvailability> {
+
+        return this.http.get<RegistrationAvailability>(
+            `${this.publicUrl}/availability`
+        );
+    }
 
     register(
         request: TenantRegistrationRequest,

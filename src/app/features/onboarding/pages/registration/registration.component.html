@@ -72,7 +72,26 @@
                 analisada após a confirmação do seu e-mail.
             </p>
 
-            @if (!registrationAvailable) {
+            @if (registrationStatusLoading()) {
+
+                <p role="status">
+                    Consultando disponibilidade das inscri&ccedil;&otilde;es...
+                </p>
+
+            } @else if (registrationStatusFailed()) {
+
+                <p role="alert">
+                    N&atilde;o foi poss&iacute;vel consultar a disponibilidade.
+                </p>
+
+                <button
+                    type="button"
+                    class="registration-button"
+                    (click)="loadRegistrationAvailability()">
+                    Tentar novamente
+                </button>
+
+            } @else if (!registrationAvailable) {
 
             <p role="status">
                 As inscrições ainda não estão abertas.
@@ -88,6 +107,125 @@
             }
 
             <form [formGroup]="registrationForm" (ngSubmit)="register()">
+
+                <h2>Identificação do negócio</h2>
+
+                <label>
+                    Tipo de cadastro
+
+                    <select formControlName="applicantType" required>
+
+                        <option value="" disabled>
+                            Selecione o tipo de cadastro
+                        </option>
+
+                        <option value="INDIVIDUAL">
+                            Pessoa física / profissional autônomo
+                        </option>
+
+                        <option value="LEGAL_ENTITY">
+                            Pessoa jurídica / MEI
+                        </option>
+
+                    </select>
+                </label>
+
+                @if (isLegalEntity()) {
+
+                    <label for="registration-cnpj">
+                        CNPJ
+                    </label>
+
+                    <div class="registration-lookup-actions">
+
+                        <input
+                            id="registration-cnpj"
+                            formControlName="cnpj"
+                            maxlength="18"
+                            placeholder="00.000.000/0000-00"
+                            autocomplete="off"
+                            required>
+
+                        <button
+                            class="registration-button registration-lookup-button"
+                            type="button"
+                            [disabled]="loading() || companyLoading()"
+                            (click)="lookupCompany()">
+
+                            {{ companyLoading()
+                                ? 'Consultando...'
+                                : 'Consultar' }}
+
+                        </button>
+                    </div>
+
+                    @if (companyMessage()) {
+
+                        <p class="registration-lookup-message" role="status">
+
+                            {{ companyMessage() }}
+
+                        </p>
+                    }
+
+                    <label>
+
+                        Razão social
+
+                        <input
+                            formControlName="legalName"
+                            maxlength="250"
+                            autocomplete="organization"
+                            required>
+
+                    </label>
+
+                    <label>
+
+                        Nome fantasia (opcional)
+
+                        <input
+                            formControlName="tradeName"
+                            maxlength="250">
+
+                    </label>
+
+                    <label>
+
+                        CNAE principal (opcional)
+
+                        <input
+                            formControlName="cnaeCode"
+                            maxlength="7"
+                            inputmode="numeric">
+
+                    </label>
+
+                    @if (companyStatus()) {
+
+                        <p class="registration-lookup-message">
+
+                            Situação informada pela consulta:
+                            <strong>{{ companyStatus() }}</strong>.
+
+                            A adesão ainda depende da análise do SpaFlow.
+
+                        </p>
+                    }
+
+                    @if (companyAddress()) {
+
+                        <button
+                            class="registration-button registration-secondary-button"
+                            type="button"
+                            [disabled]="loading()"
+                            (click)="useCompanyAddress()">
+
+                            Utilizar endereço cadastral do CNPJ
+
+                        </button>
+                    }
+                }
 
                 <h2>Estabelecimento</h2>
 
@@ -130,13 +268,100 @@
 
                 </label>
 
+                <h2>Endereço de atendimento</h2>
+
+                <label for="registration-cep">
+                    CEP (opcional)
+                </label>
+
+                <div class="registration-lookup-actions">
+
+                    <input
+                        id="registration-cep"
+                        formControlName="postalCode"
+                        maxlength="9"
+                        inputmode="numeric"
+                        autocomplete="postal-code"
+                        placeholder="00000-000">
+
+                    <button
+                        class="registration-button registration-lookup-button"
+                        type="button"
+                        [disabled]="loading() || cepLoading()"
+                        (click)="lookupCep()">
+
+                        {{ cepLoading()
+                            ? 'Consultando...'
+                            : 'Consultar' }}
+
+                    </button>
+                </div>
+
+                @if (cepMessage()) {
+
+                    <p class="registration-lookup-message" role="status">
+
+                        {{ cepMessage() }}
+
+                    </p>
+                }
+
+                <label>
+
+                    Logradouro
+
+                    <input
+                        formControlName="addressLine"
+                        maxlength="250"
+                        autocomplete="address-line1">
+
+                </label>
+
+                <div class="registration-grid">
+
+                    <label>
+
+                        Complemento
+
+                        <input
+                            formControlName="addressComplement"
+                            maxlength="150"
+                            autocomplete="address-line2">
+
+                    </label>
+
+                    <label>
+
+                        Número
+
+                        <input
+                            formControlName="addressNumber"
+                            maxlength="30">
+
+                    </label>
+
+                </div>
+
+                <label>
+
+                    Bairro
+
+                    <input
+                        formControlName="neighborhood"
+                        maxlength="100">
+
+                </label>
+
                 <div class="registration-grid">
 
                     <label>
 
                         Cidade
 
-                        <input formControlName="city">
+                        <input
+                            formControlName="city"
+                            maxlength="100"
+                            required>
 
                     </label>
 
@@ -144,7 +369,11 @@
 
                         UF
 
-                        <input formControlName="state" maxlength="2" placeholder="SP">
+                        <input
+                            formControlName="state"
+                            maxlength="2"
+                            placeholder="SP"
+                            required>
 
                     </label>
 
@@ -197,6 +426,22 @@
 
                 <div>
 
+                    <p>
+
+                        Os dados informados ser&atilde;o utilizados
+                        para analisar sua solicita&ccedil;&atilde;o,
+                        confirmar seu e-mail e administrar sua
+                        conta no SpaFlow.
+
+                    </p>
+
+                    <p>
+
+                        Vers&atilde;o dos documentos:
+                        {{ terms.version }}
+
+                    </p>
+
                     <a [href]="terms.termsUrl" target="_blank" rel="noopener noreferrer">
 
                         Termos de adesão
@@ -229,7 +474,7 @@
 
                 </label>
 
-                <button class="registration-button" type="submit" [disabled]="loading()">
+                <button class="registration-button" type="submit" [disabled]="loading() || cepLoading() || companyLoading()">
 
                     {{ loading()
                     ? 'Enviando...'

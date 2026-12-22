@@ -26,6 +26,15 @@ import {
 } from '../../models/tenant-registration.model';
 
 import {
+    RegistrationAddress,
+    RegistrationCompany
+} from '../../models/registration-lookup.model';
+
+import {
+    RegistrationLookupService
+} from '../../services/registration-lookup.service';
+
+import {
     REGISTRATION_TERMS
 } from '../../config/registration-terms.config';
 
@@ -44,6 +53,9 @@ describe('RegistrationComponent', () => {
     const registrationId = 'aa18ce6d-d4d6-4450-aa52-9313f2199420';
 
     const service = {
+
+        availability:
+            vi.fn<TenantRegistrationService['availability']>(),
         register: vi.fn<TenantRegistrationService['register']>(),
 
         verifyEmail:
@@ -56,6 +68,37 @@ describe('RegistrationComponent', () => {
             vi.fn<TenantRegistrationService['activateOwner']>()
     };
 
+    const address: RegistrationAddress = {
+        postalCode: '01001000',
+        addressLine: 'Praca da Se',
+        addressNumber: null,
+        addressComplement: null,
+        neighborhood: 'Se',
+        city: 'Sao Paulo',
+        state: 'SP'
+    };
+
+    const company: RegistrationCompany = {
+        cnpj: '11222333000181',
+        legalName: 'Empresa Teste LTDA',
+        tradeName: 'Spa Teste',
+        cnaeCode: '9602502',
+        cadastralStatus: 'ATIVA',
+        registeredAddress: {
+            ...address,
+            addressNumber: '100'
+        }
+    };
+
+    const lookupService = {
+
+        findAddress:
+            vi.fn<RegistrationLookupService['findAddress']>(),
+
+        findCompany:
+            vi.fn<RegistrationLookupService['findCompany']>()
+    };
+
     const location = {
         replaceState: vi.fn()
     };
@@ -64,11 +107,22 @@ describe('RegistrationComponent', () => {
 
         vi.resetAllMocks();
 
+        lookupService.findAddress.mockReturnValue(of(address));
+
+        lookupService.findCompany.mockReturnValue(of(company));
+
         Object.assign(REGISTRATION_TERMS, {
             version: 'v1',
             termsUrl: 'https://example.com/terms',
             privacyUrl: 'https://example.com/privacy'
         });
+
+        service.availability.mockReturnValue(
+            of({
+                open: true,
+                termsVersion: 'v1'
+            })
+        );
 
         service.register.mockReturnValue(of({ registrationId }));
 
@@ -83,6 +137,8 @@ describe('RegistrationComponent', () => {
         Object.assign(REGISTRATION_TERMS, originalTerms);
 
         TestBed.resetTestingModule();
+
+        vi.useRealTimers();
     });
 
     function create(
@@ -96,6 +152,10 @@ describe('RegistrationComponent', () => {
                 {
                     provide: TenantRegistrationService,
                     useValue: service
+                },
+                {
+                    provide: RegistrationLookupService,
+                    useValue: lookupService
                 },
                 {
                     provide: ActivatedRoute,
@@ -125,6 +185,7 @@ describe('RegistrationComponent', () => {
     function fillRegistration(component: RegistrationComponent): void {
 
         component.registrationForm.patchValue({
+            applicantType: 'INDIVIDUAL',
             establishmentName: 'Spa de Teste',
             requestedSlug: 'spa-de-teste',
             segment: 'SPA',
@@ -147,6 +208,151 @@ describe('RegistrationComponent', () => {
         expect(component.hasPublishedTerms).toBe(true);
         expect(component.registrationAvailable).toBe(true);
         expect(location.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('should block registration when backend is closed', () => {
+
+        service.availability.mockReturnValue(
+            of({
+                open: false,
+                termsVersion: 'v1'
+            })
+        );
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.register();
+
+        expect(component.registrationAvailable).toBe(false);
+
+        expect(service.register).not.toHaveBeenCalled();
+    });
+
+    it('should block mismatched terms versions', () => {
+
+        service.availability.mockReturnValue(
+            of({
+                open: true,
+                termsVersion: 'v2'
+            })
+        );
+
+        const component = create();
+
+        expect(component.registrationAvailable).toBe(false);
+    });
+
+    it('should fail closed when availability cannot be loaded', () => {
+
+        service.availability.mockReturnValue(
+            throwError(
+                () => new HttpErrorResponse({
+                    status: 503
+                })
+            )
+        );
+
+        const component = create();
+
+        expect(component.registrationAvailable).toBe(false);
+
+        expect(component.registrationStatusFailed()).toBe(true);
+
+        expect(component.registrationStatusLoading()).toBe(false);
+    });
+
+    it('should retry registration availability after failure', () => {
+
+        service.availability.mockReturnValue(
+            throwError(
+                () => new HttpErrorResponse({
+                    status: 503
+                })
+            )
+        );
+
+        const component = create();
+
+        service.availability.mockReturnValue(
+            of({
+                open: true,
+                termsVersion: 'v1'
+            })
+        );
+
+        component.loadRegistrationAvailability();
+
+        expect(component.registrationAvailable).toBe(true);
+
+        expect(component.registrationStatusFailed()).toBe(false);
+    });
+
+    it('should not consult availability during verification', () => {
+
+        create('VERIFY');
+
+        expect(service.availability).not.toHaveBeenCalled();
+    });
+
+    it('should prevent concurrent availability requests', () => {
+
+        const response = new Subject<{
+            open: boolean;
+            termsVersion: string;
+        }>();
+
+        service.availability.mockReturnValue(response);
+
+        const component = create();
+
+        component.loadRegistrationAvailability();
+
+        expect(component.registrationStatusLoading()).toBe(true);
+
+        expect(service.availability).toHaveBeenCalledTimes(1);
+
+        response.next({
+            open: true,
+            termsVersion: 'v1'
+        });
+
+        response.complete();
+
+        expect(component.registrationAvailable).toBe(true);
+
+        expect(component.registrationStatusLoading()).toBe(false);
+    });
+
+    it('should recheck availability when registration returns 503', () => {
+
+        const component = create();
+
+        fillRegistration(component);
+
+        service.availability.mockReturnValue(
+            of({
+                open: false,
+                termsVersion: 'v1'
+            })
+        );
+
+        service.register.mockReturnValue(
+            throwError(
+                () => new HttpErrorResponse({
+                    status: 503
+                })
+            )
+        );
+
+        component.register();
+
+        expect(component.registrationAvailable).toBe(false);
+
+        expect(component.errorMessage()).not.toBe('');
+
+        expect(service.availability).toHaveBeenCalledTimes(2);
     });
 
     it('should generate a normalized slug', () => {
@@ -294,6 +500,463 @@ describe('RegistrationComponent', () => {
         component.register();
 
         expect(service.register.mock.calls[2][1]).not.toBe(firstKey);
+    });
+
+    it('should require applicant classification', () => {
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.registrationForm.controls.applicantType
+            .setValue('');
+
+        component.register();
+
+        expect(service.register).not.toHaveBeenCalled();
+
+        expect(component.registrationForm.invalid).toBe(true);
+    });
+
+    it('should require identification for a legal entity', () => {
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.register();
+
+        expect(component.isLegalEntity()).toBe(true);
+
+        expect(component.registrationForm.invalid).toBe(true);
+
+        expect(service.register).not.toHaveBeenCalled();
+    });
+
+    it('should automatically find an address after debounce', () => {
+
+        vi.useFakeTimers();
+
+        const component = create();
+
+        component.registrationForm.controls.postalCode
+            .setValue('01001-000');
+
+        expect(lookupService.findAddress).not.toHaveBeenCalled();
+
+        expect(component.cepLoading()).toBe(true);
+
+        vi.advanceTimersByTime(350);
+
+        expect(lookupService.findAddress)
+            .toHaveBeenCalledWith('01001000');
+
+        expect(
+            component.registrationForm.controls.city.value
+        ).toBe('Sao Paulo');
+
+        expect(
+            component.registrationForm.controls.addressLine.value
+        ).toBe('Praca da Se');
+
+        expect(component.cepLoading()).toBe(false);
+    });
+
+    it('should not query an invalid CEP', () => {
+
+        vi.useFakeTimers();
+
+        const component = create();
+
+        component.registrationForm.controls.postalCode
+            .setValue('123');
+
+        vi.advanceTimersByTime(350);
+
+        component.lookupCep();
+
+        expect(lookupService.findAddress).not.toHaveBeenCalled();
+
+        expect(component.cepMessage()).not.toBe('');
+    });
+
+    it('should preserve manual address changes during a lookup', () => {
+
+        const response = new Subject<RegistrationAddress>();
+
+        lookupService.findAddress.mockReturnValue(response);
+
+        const component = create();
+
+        component.registrationForm.controls.postalCode
+            .setValue('01001000');
+
+        component.lookupCep();
+
+        component.registrationForm.controls.addressLine
+            .setValue('Endereco informado manualmente');
+
+        component.registrationForm.controls.addressNumber
+            .setValue('200');
+
+        response.next(address);
+
+        response.complete();
+
+        expect(
+            component.registrationForm.controls.addressLine.value
+        ).toBe('Endereco informado manualmente');
+
+        expect(
+            component.registrationForm.controls.addressNumber.value
+        ).toBe('200');
+
+        expect(
+            component.registrationForm.controls.city.value
+        ).toBe('Sao Paulo');
+    });
+
+    it('should ignore obsolete CEP responses', () => {
+
+        const first = new Subject<RegistrationAddress>();
+
+        const second = new Subject<RegistrationAddress>();
+
+        lookupService.findAddress
+            .mockReturnValueOnce(first)
+            .mockReturnValueOnce(second);
+
+        const component = create();
+
+        component.registrationForm.controls.postalCode
+            .setValue('01001000');
+
+        component.lookupCep();
+
+        component.registrationForm.controls.postalCode
+            .setValue('01310100');
+
+        component.lookupCep();
+
+        first.next(address);
+
+        expect(
+            component.registrationForm.controls.addressLine.value
+        ).toBe('');
+
+        second.next({
+            ...address,
+            postalCode: '01310100',
+            addressLine: 'Avenida Paulista'
+        });
+
+        second.complete();
+
+        expect(
+            component.registrationForm.controls.addressLine.value
+        ).toBe('Avenida Paulista');
+    });
+
+    it.each([400, 404, 429, 503])(
+        'should allow manual entry after lookup failure %s',
+        status => {
+
+            lookupService.findAddress.mockReturnValue(
+                throwError(() => new HttpErrorResponse({ status }))
+            );
+
+            const component = create();
+
+            component.registrationForm.controls.postalCode
+                .setValue('01001000');
+
+            component.lookupCep();
+
+            expect(component.cepLoading()).toBe(false);
+
+            expect(component.cepMessage()).not.toBe('');
+
+            component.registrationForm.controls.city
+                .setValue('Sao Paulo');
+
+            expect(
+                component.registrationForm.controls.city.value
+            ).toBe('Sao Paulo');
+        }
+    );
+
+    it('should populate company details automatically', () => {
+
+        vi.useFakeTimers();
+
+        const component = create();
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.registrationForm.controls.cnpj
+            .setValue('11.222.333/0001-81');
+
+        vi.advanceTimersByTime(350);
+
+        expect(lookupService.findCompany)
+            .toHaveBeenCalledWith('11222333000181');
+
+        expect(
+            component.registrationForm.controls.legalName.value
+        ).toBe('Empresa Teste LTDA');
+
+        expect(
+            component.registrationForm.controls.tradeName.value
+        ).toBe('Spa Teste');
+
+        expect(
+            component.registrationForm.controls.cnaeCode.value
+        ).toBe('9602502');
+
+        expect(
+            component.registrationForm.controls.establishmentName.value
+        ).toBe('Spa Teste');
+
+        expect(
+            component.registrationForm.controls.requestedSlug.value
+        ).toBe('spa-teste');
+
+        expect(component.companyStatus()).toBe('ATIVA');
+
+        expect(component.companyLoading()).toBe(false);
+    });
+
+    it('should use company address only after explicit selection', () => {
+
+        const component = create();
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.registrationForm.controls.cnpj
+            .setValue('11222333000181');
+
+        component.lookupCompany();
+
+        expect(
+            component.registrationForm.controls.addressLine.value
+        ).toBe('');
+
+        component.useCompanyAddress();
+
+        expect(
+            component.registrationForm.controls.postalCode.value
+        ).toBe('01001000');
+
+        expect(
+            component.registrationForm.controls.addressNumber.value
+        ).toBe('100');
+
+        expect(
+            component.registrationForm.controls.city.value
+        ).toBe('Sao Paulo');
+
+        expect(lookupService.findAddress).not.toHaveBeenCalled();
+    });
+
+    it('should preserve manually entered company fields', () => {
+
+        const response = new Subject<RegistrationCompany>();
+
+        lookupService.findCompany.mockReturnValue(response);
+
+        const component = create();
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.registrationForm.controls.cnpj
+            .setValue('11222333000181');
+
+        component.lookupCompany();
+
+        component.registrationForm.controls.legalName
+            .setValue('Razao social manual');
+
+        response.next(company);
+
+        response.complete();
+
+        expect(
+            component.registrationForm.controls.legalName.value
+        ).toBe('Razao social manual');
+    });
+
+    it('should cancel company lookup when switching to individual', () => {
+
+        const response = new Subject<RegistrationCompany>();
+
+        lookupService.findCompany.mockReturnValue(response);
+
+        const component = create();
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.registrationForm.controls.cnpj
+            .setValue('11222333000181');
+
+        component.lookupCompany();
+
+        component.registrationForm.controls.applicantType
+            .setValue('INDIVIDUAL');
+
+        response.next(company);
+
+        expect(component.isLegalEntity()).toBe(false);
+
+        expect(component.companyLoading()).toBe(false);
+
+        expect(component.companyAddress()).toBeNull();
+
+        expect(
+            component.registrationForm.controls.cnpj.value
+        ).toBe('');
+
+        expect(
+            component.registrationForm.controls.legalName.value
+        ).toBe('');
+    });
+
+    it('should submit individual data with normalized phone', () => {
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.register();
+
+        expect(service.register).toHaveBeenCalledWith(
+
+            expect.objectContaining({
+
+                phone: '+5511999999999',
+
+                applicant: {
+
+                    type: 'INDIVIDUAL',
+
+                    cnpj: null,
+
+                    legalName: null,
+
+                    tradeName: null,
+
+                    cnaeCode: null
+                }
+            }),
+
+            expect.any(String)
+        );
+    });
+
+    it('should submit legal entity identification and address', () => {
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.registrationForm.controls.applicantType
+            .setValue('LEGAL_ENTITY');
+
+        component.registrationForm.controls.cnpj
+            .setValue('11.222.333/0001-81');
+
+        component.lookupCompany();
+
+        component.useCompanyAddress();
+
+        component.register();
+
+        expect(service.register).toHaveBeenCalledWith(
+
+            expect.objectContaining({
+
+                postalCode: '01001000',
+
+                addressNumber: '100',
+
+                applicant: {
+
+                    type: 'LEGAL_ENTITY',
+
+                    cnpj: '11222333000181',
+
+                    legalName: 'Empresa Teste LTDA',
+
+                    tradeName: 'Spa Teste',
+
+                    cnaeCode: '9602502'
+                }
+            }),
+
+            expect.any(String)
+        );
+    });
+
+    it('should submit valid company data even when provider is unavailable', () => {
+
+        lookupService.findCompany.mockReturnValue(
+            throwError(() => new HttpErrorResponse({ status: 503 }))
+        );
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.registrationForm.patchValue({
+
+            applicantType: 'LEGAL_ENTITY',
+
+            cnpj: '11222333000181',
+
+            legalName: 'Empresa informada manualmente'
+        });
+
+        component.lookupCompany();
+
+        component.register();
+
+        expect(service.register).toHaveBeenCalled();
+
+        expect(component.completed()).toBe(true);
+    });
+
+    it('should block submission while lookup is pending', () => {
+
+        const response = new Subject<RegistrationAddress>();
+
+        lookupService.findAddress.mockReturnValue(response);
+
+        const component = create();
+
+        fillRegistration(component);
+
+        component.registrationForm.controls.postalCode
+            .setValue('01001000');
+
+        component.lookupCep();
+
+        component.register();
+
+        expect(service.register).not.toHaveBeenCalled();
+
+        response.next(address);
+
+        response.complete();
+
+        component.register();
+
+        expect(service.register).toHaveBeenCalledTimes(1);
     });
 
     it('should extract and remove verification token from address', () => {

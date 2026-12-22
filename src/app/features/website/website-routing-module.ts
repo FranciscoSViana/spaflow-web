@@ -13,32 +13,48 @@ import {
     WebsiteDirectoryComponent
 } from './components/website-directory/website-directory.component';
 
-const routes: Routes = [
+export const WEBSITE_ROUTES: Routes = [
 
     {
         path: '',
         pathMatch: 'full',
+
         component: PublicWebsiteComponent,
+
         data: {
             websiteScope: 'PLATFORM'
         },
+
         title: 'SpaFlow'
     },
 
     {
         path: 'estabelecimentos',
         pathMatch: 'full',
+
         component: WebsiteDirectoryComponent,
+
         title: 'Estabelecimentos | SpaFlow'
     },
 
     {
         path: 'estabelecimentos/:slug',
+
         component: PublicWebsiteComponent,
+
         data: {
             websiteScope: 'TENANT'
         },
+
         title: 'Estabelecimento | SpaFlow'
+    },
+
+    {
+        path: 'legal',
+
+        loadChildren: () =>
+            import('../legal/legal-module')
+                .then(module => module.LegalModule)
     },
 
     {
@@ -51,9 +67,11 @@ const routes: Routes = [
 ];
 
 @NgModule({
+
     imports: [
-        RouterModule.forChild(routes)
+        RouterModule.forChild(WEBSITE_ROUTES)
     ],
+
     exports: [
         RouterModule
     ]

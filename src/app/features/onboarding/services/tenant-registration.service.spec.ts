@@ -122,6 +122,30 @@ describe('TenantRegistrationService', () => {
         http.verify();
     });
 
+    it('should load public registration availability', () => {
+
+        const expected = {
+            open: true,
+            termsVersion: 'v1'
+        };
+
+        service.availability().subscribe(response => {
+            expect(response).toEqual(expected);
+        });
+
+        const request = http.expectOne(
+            `${publicUrl}/availability`
+        );
+
+        expect(request.request.method).toBe('GET');
+
+        expect(
+            request.request.context.get(AUTHENTICATION_CONTEXT)
+        ).toBeNull();
+
+        request.flush(expected);
+    });
+
     it('should register with an idempotency key', () => {
 
         service.register(

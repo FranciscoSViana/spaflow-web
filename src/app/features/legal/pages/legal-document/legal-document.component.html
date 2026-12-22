@@ -1,0 +1,172 @@
+<div class="legal-page">
+
+    <header class="legal-header">
+
+        <div class="legal-header-content">
+
+            <a class="legal-brand" routerLink="/">
+                SpaFlow
+            </a>
+
+            <nav aria-label="Navegação institucional">
+
+                <a routerLink="/">
+                    Início
+                </a>
+
+                <a routerLink="/cadastro">
+                    Cadastro
+                </a>
+
+            </nav>
+
+        </div>
+
+    </header>
+
+    <main class="legal-container">
+
+        @if (document; as currentDocument) {
+
+        <article class="legal-document">
+
+            <header class="legal-document-header">
+
+                <span class="legal-version">
+
+                    Versão {{ currentDocument.version }}
+
+                    · Programa piloto gratuito
+
+                </span>
+
+                <h1>{{ currentDocument.title }}</h1>
+
+                <p>{{ currentDocument.introduction }}</p>
+
+            </header>
+
+            <div class="legal-document-content">
+
+                @for (
+                section of currentDocument.sections;
+                track section.heading
+                ) {
+
+                <section class="legal-section">
+
+                    <h2>{{ section.heading }}</h2>
+
+                    @for (
+                    paragraph of section.paragraphs;
+                    track $index
+                    ) {
+
+                    <p>{{ paragraph }}</p>
+
+                    }
+
+                </section>
+
+                }
+
+            </div>
+
+            <section class="legal-contact">
+
+                <h2>Canal de atendimento</h2>
+
+                <p>{{ release.responsibleName }}</p>
+
+                <a [href]="contactHref">
+                    {{ release.contactEmail }}
+                </a>
+
+            </section>
+
+            <nav class="legal-actions" aria-label="Documentos relacionados">
+
+                @if (currentDocument.type === 'TERMS') {
+
+                <a [routerLink]="release.privacyUrl">
+
+                    Consultar Política de Privacidade
+
+                </a>
+
+                } @else {
+
+                <a [routerLink]="release.termsUrl">
+
+                    Consultar Termos de Uso
+
+                </a>
+
+                }
+
+                <a class="legal-button" routerLink="/cadastro">
+
+                    Voltar ao cadastro
+
+                </a>
+
+            </nav>
+
+        </article>
+
+        } @else {
+
+        <article class="legal-document legal-not-found">
+
+            <h1>Documento não encontrado</h1>
+
+            <p>
+
+                A versão solicitada não está disponível.
+                Consulte os documentos apresentados abaixo.
+
+            </p>
+
+            <nav aria-label="Documentos disponíveis">
+
+                <a [routerLink]="release.termsUrl">
+
+                    Termos de Uso
+
+                </a>
+
+                <a [routerLink]="release.privacyUrl">
+
+                    Política de Privacidade
+
+                </a>
+
+                <a routerLink="/">
+
+                    Voltar ao SpaFlow
+
+                </a>
+
+            </nav>
+
+        </article>
+
+        }
+
+    </main>
+
+    <footer class="legal-footer">
+
+        <strong>SpaFlow</strong>
+
+        <span>Francisco Santos Viana</span>
+
+        <a [href]="contactHref">
+
+            Atendimento e privacidade
+
+        </a>
+
+    </footer>
+
+</div>

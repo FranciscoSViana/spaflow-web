@@ -1,15 +1,22 @@
+import {
+    LEGAL_RELEASE_V2
+} from '../../legal/config/legal-documents.config';
+
 export interface RegistrationTermsConfig {
+
     version: string;
+
     termsUrl: string | null;
+
     privacyUrl: string | null;
 }
 
 export const REGISTRATION_TERMS:
     Readonly<RegistrationTermsConfig> = {
 
-    version: 'v1',
+    version: LEGAL_RELEASE_V2.version,
 
-    termsUrl: null,
+    termsUrl: LEGAL_RELEASE_V2.termsUrl,
 
-    privacyUrl: null
+    privacyUrl: LEGAL_RELEASE_V2.privacyUrl
 };

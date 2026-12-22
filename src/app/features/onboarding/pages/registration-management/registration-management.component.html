@@ -212,6 +212,77 @@
         <dl class="management-data">
 
             <div>
+                <dt>Tipo de cadastro</dt>
+                <dd>
+                    @switch (item.applicant?.type) {
+
+                        @case ('LEGAL_ENTITY') {
+                            Pessoa jurídica / MEI
+                        }
+
+                        @case ('INDIVIDUAL') {
+                            Pessoa física
+                        }
+
+                        @default {
+                            Não informado
+                        }
+                    }
+                </dd>
+            </div>
+
+            @if (item.applicant; as applicant) {
+
+                @if (applicant.type === 'LEGAL_ENTITY') {
+
+                    <div>
+                        <dt>CNPJ</dt>
+                        <dd>{{ applicant.cnpj }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Razão social declarada</dt>
+                        <dd>{{ applicant.legalName }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>Nome fantasia</dt>
+                        <dd>{{ applicant.tradeName || 'Não informado' }}</dd>
+                    </div>
+
+                    <div>
+                        <dt>CNAE</dt>
+                        <dd>{{ applicant.cnaeCode || 'Não informado' }}</dd>
+                    </div>
+                }
+            }
+
+            <div>
+                <dt>CEP</dt>
+                <dd>{{ item.postalCode || 'Não informado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Logradouro</dt>
+                <dd>{{ item.addressLine || 'Não informado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Número</dt>
+                <dd>{{ item.addressNumber || 'Não informado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Complemento</dt>
+                <dd>{{ item.addressComplement || 'Não informado' }}</dd>
+            </div>
+
+            <div>
+                <dt>Bairro</dt>
+                <dd>{{ item.neighborhood || 'Não informado' }}</dd>
+            </div>
+
+            <div>
                 <dt>Identificador</dt>
                 <dd>{{ item.id }}</dd>
             </div>
