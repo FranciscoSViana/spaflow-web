@@ -504,7 +504,7 @@ jobs:
             --cpu-throttling \
             --timeout=180s \
             --ingress=all \
-            --startup-probe="httpGet.path=/healthz,httpGet.port=8080,periodSeconds=5,timeoutSeconds=3,failureThreshold=12" \
+            --startup-probe="httpGet.path=/health,httpGet.port=8080,periodSeconds=5,timeoutSeconds=3,failureThreshold=12" \
             --set-env-vars="SPAFLOW_API_UPSTREAM=${SPAFLOW_API_UPSTREAM}" \
             --quiet
 
@@ -731,9 +731,19 @@ jobs:
 
           if [[ "$SMOKE_SERVICE" == "spaflow-web" ]]; then
 
-            request "$WEB_URL/healthz"
+            request "$WEB_URL/health"
 
             require_status 200 "Health frontend"
+
+            if [[ "$(tr -d '\r\n' < "$BODY_FILE")" != "UP" ]]; then
+
+              echo "::error::Resposta do health frontend invalida."
+
+              exit 1
+
+            fi
+
+            echo "Health frontend: UP"
 
             for route in \
               / \

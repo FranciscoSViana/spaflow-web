@@ -61,7 +61,7 @@ http {
         # HEALTH CHECK
         # ==========================================
 
-        location = /healthz {
+        location = /health {
 
             access_log off;
 
