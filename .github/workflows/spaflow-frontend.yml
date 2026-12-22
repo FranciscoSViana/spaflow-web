@@ -877,3 +877,71 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "Smoke tests F9.11 aprovados."
+
+      - name: Validar JavaScript e chunks Angular em producao
+        shell: bash
+        env:
+          WEB_URL: https://spaflow-web-974966478333.southamerica-east1.run.app
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import re
+          from html.parser import HTMLParser
+          from urllib.request import Request, urlopen
+          from urllib.parse import urljoin, urlsplit
+          from urllib.error import HTTPError
+          import os
+
+          base = os.environ["WEB_URL"].rstrip("/") + "/"
+          origin = urlsplit(base).netloc
+
+          def fetch(url):
+              if urlsplit(url).scheme != "https" or urlsplit(url).netloc != origin:
+                  raise SystemExit("Origem inesperada")
+              with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=45) as response:
+                  if response.status != 200 or response.geturl() != url:
+                      raise SystemExit("Resposta inesperada: " + url)
+                  return response.headers, response.read().decode("utf-8")
+
+          class Index(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "script" and attrs.get("src"):
+                      self.scripts.append(attrs["src"])
+                  if tag == "link" and attrs.get("rel") == "modulepreload" and attrs.get("href"):
+                      self.scripts.append(attrs["href"])
+
+          headers, html = fetch(base + "index.html")
+          if "no-store" not in headers.get("Cache-Control", "").lower():
+              raise SystemExit("index.html sem no-store")
+          parser = Index()
+          parser.feed(html)
+          pending = [urljoin(base, src) for src in parser.scripts
+                     if urlsplit(urljoin(base, src)).netloc == origin]
+          if not pending:
+              raise SystemExit("Scripts Angular ausentes")
+          seen = set()
+          pattern = re.compile(r"[\"'](\./[A-Za-z0-9_.-]+\.js)[\"']")
+          while pending:
+              url = pending.pop()
+              if url in seen:
+                  continue
+              headers, body = fetch(url)
+              if headers.get_content_type() not in {"application/javascript", "text/javascript"}:
+                  raise SystemExit("MIME JavaScript invalido: " + url)
+              if not body.strip() or body.lstrip().startswith("<"):
+                  raise SystemExit("Conteudo JavaScript invalido: " + url)
+              seen.add(url)
+              pending.extend(urljoin(url, item) for item in pattern.findall(body))
+          try:
+              fetch(base + "chunk-SPAFLOW-NOT-FOUND.js")
+          except HTTPError as error:
+              if error.code != 404:
+                  raise
+          else:
+              raise SystemExit("Chunk inexistente retornou sucesso")
+          print(f"JavaScript validado: {len(seen)} arquivos")
+          PYCODE
